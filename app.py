@@ -1795,6 +1795,75 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     st.success(f"Macro alimentari salvati per {ath_plan}!")
                     st.rerun()
 
+
+            st.divider()
+            st.markdown("#### 🖼️ Foto & File Riservati Coach (solo per te)")
+            st.caption(
+                "Carica foto (es. check fisici, esecuzione esercizi, referti/appunti) associate a "
+                f"**{ath_plan}**. Visibili solo nella Lavagna Coach."
+            )
+            cartella_ath_files = Path("file_coach") / ath_plan
+            cartella_ath_files.mkdir(parents=True, exist_ok=True)
+
+            foto_up = st.file_uploader(
+                f"Carica foto per {ath_plan}",
+                type=["png", "jpg", "jpeg", "webp"],
+                accept_multiple_files=True,
+                key=f"up_foto_coach_{ath_plan}",
+            )
+            didascalia_foto = st.text_input(
+                "Nota / etichetta opzionale (es. check_mattina, esecuzione_squat)",
+                key=f"note_foto_coach_{ath_plan}",
+            )
+
+            if foto_up:
+                if st.button(
+                    f"💾 Salva {len(foto_up)} foto per {ath_plan}",
+                    key=f"btn_salva_foto_{ath_plan}",
+                    use_container_width=True,
+                ):
+                    data_oggi = datetime.date.today().isoformat()
+                    tag_pulito = "".join(
+                        ch if ch.isalnum() or ch in ("_", "-") else "_"
+                        for ch in didascalia_foto.strip()
+                    ).strip("_")
+                    for idx_f, f_obj in enumerate(foto_up, start=1):
+                        ext = Path(f_obj.name).suffix.lower() or ".jpg"
+                        nome_base = f"{data_oggi}_{tag_pulito}_{idx_f}" if tag_pulito else f"{data_oggi}_{idx_f}_{Path(f_obj.name).stem}"
+                        nome_pulito = "".join(
+                            ch if ch.isalnum() or ch in ("_", "-") else "_"
+                            for ch in nome_base
+                        )
+                        dest = cartella_ath_files / f"{nome_pulito}{ext}"
+                        dest.write_bytes(f_obj.getvalue())
+                    st.success(f"Salvate {len(foto_up)} foto per {ath_plan}!")
+                    st.rerun()
+
+            foto_salvate = sorted(
+                [
+                    f for f in cartella_ath_files.iterdir()
+                    if f.is_file() and f.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
+                ],
+                key=lambda x: x.stat().st_mtime,
+                reverse=True,
+            )
+            if foto_salvate:
+                st.markdown(f"**Foto salvate per {ath_plan} ({len(foto_salvate)}):**")
+                for f_path in foto_salvate:
+                    col_img, col_act = st.columns([4, 1])
+                    with col_img:
+                        st.image(str(f_path), caption=f_path.name, use_container_width=True)
+                    with col_act:
+                        if st.button(
+                            "🗑️ Elimina",
+                            key=f"del_foto_{ath_plan}_{f_path.name}",
+                            use_container_width=True,
+                        ):
+                            f_path.unlink(missing_ok=True)
+                            st.rerun()
+            else:
+                st.caption("Nessuna foto caricata ancora per questo atleta.")
+
             st.divider()
             st.markdown("#### 📄 Carica o modifica Scheda di Allenamento")
 
