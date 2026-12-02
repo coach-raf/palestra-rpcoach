@@ -1,7 +1,10 @@
 import base64
 import datetime
 import hashlib
+import hmac
 import os
+import secrets
+import time
 import pandas as pd
 from PIL import Image
 import streamlit as st
@@ -66,6 +69,8 @@ COLONNE_SCHEDA = [
 ]
 
 COACH_USERS = {"coach", "admin", "coachrp"}
+VITASTRONG_CODE = "RAFFAP99"
+VITASTRONG_DISCOUNT = "20%"
 
 LISTA_ESERCIZI_ESTESA = [
     # --- PETTO ---
@@ -75,73 +80,108 @@ LISTA_ESERCIZI_ESTESA = [
     "Panca Piana con Manubri",
     "Panca Inclinata con Manubri",
     "Panca Inclinata con Manubri (30°/45°)",
+    "Panca Declinata con Manubri",
     "Croci ai Cavi",
     "Croci ai Cavi Alti",
     "Croci ai Cavi Bassi",
     "Croci con Manubri",
     "Chest Press",
+    "Chest Press Convergente",
     "Pectoral Machine",
     "Dip alle Parallele (Petto)",
     "Piegamenti sulle Braccia (Push-up)",
     "Push-up con Zavorra",
+    "Pullover con Manubrio",
     # --- DORSO ---
     "Trazioni alla Sbarra (Pull-up)",
     "Trazioni Zavorrate",
     "Lat Machine Avanti",
     "Lat Machine Presa Inversa",
     "Lat Machine Presa Neutra",
+    "Lat Machine Unilaterale",
     "Rematore con Bilanciere",
     "Pendlay Row",
     "Rematore con Manubrio",
     "Rematore su Panca (Chest-Supported Row)",
     "Pulley Basso",
+    "Pulley Basso Presa Neutra / Triangolo",
     "T-Bar Row",
     "Pulldown a Braccia Tese",
     "Chin-up",
+    "Hyperextension / Back Extension",
     # --- GAMBE ---
     "Squat con Bilanciere",
     "Low Bar Squat",
     "High Bar Squat",
     "Front Squat",
     "Goblet Squat",
+    "Belt Squat",
     "Leg Press 45°",
+    "Leg Press 45° Piedi Alti",
+    "Leg Press 45° Piedi Bassi",
+    "Leg Press 45° Piedi Stretti",
+    "Leg Press 45° Piedi Larghi",
+    "Leg Press 45° Unilaterale (1 Gamba)",
+    "Leg Press Orizzontale",
+    "Leg Press Orizzontale Unilaterale",
+    "Leg Press Verticale",
     "Hack Squat",
+    "Hack Squat Inverso (Reverse)",
+    "Hack Squat Unilaterale",
     "Pendulum Squat",
     "Affondi con Manubri",
+    "Affondi con Bilanciere",
     "Affondi in Camminata",
-    "Bulgarian Split Squat",
+    "Affondi Bulgari (Bulgarian Split Squat)",
+    "Step-up su Box / Panca",
     "Stacco da Terra (Conventional)",
     "Trap Bar Deadlift",
     "Stacco Sumo",
     "Stacco Romeno (RDL)",
     "Stacco Romeno con Manubri",
+    "Stacco Romeno Unilaterale",
+    "Good Morning con Bilanciere",
     "Leg Extension",
+    "Leg Extension Unilaterale",
     "Leg Curl Sdraiato",
     "Leg Curl Seduto",
-    "Hip Thrust",
+    "Leg Curl Unilaterale",
+    "Nordic Curl",
+    "Hip Thrust con Bilanciere",
+    "Hip Thrust alla Macchina",
     "Glute Bridge",
     "Calf Raise in Piedi",
     "Calf Raise Seduto",
     "Calf Raise alla Leg Press",
+    "Calf Raise Unilaterale",
+    "Abductor Machine",
+    "Adductor Machine",
     # --- SPALLE ---
     "Military Press (Lento Avanti)",
+    "Push Press",
     "Lento con Manubri da Seduto",
     "Lento con Manubri in Piedi",
+    "Shoulder Press Machine",
     "Arnold Press",
     "Alzate Laterali con Manubri",
     "Alzate Laterali ai Cavi",
     "Alzate Laterali su Panca Inclinata",
+    "Alzate Laterali alla Macchina",
     "Alzate Laterali 90° (Posteriori)",
+    "Rear Delt Machine (Pectoral Reverse)",
     "Face Pull",
     "Alzate Frontali",
-    "Scrollate (Shrugs)",
+    "Scrollate con Bilanciere (Shrugs)",
+    "Scrollate con Manubri (Shrugs)",
     # --- BRACCIA ---
     "Drag Curl",
     "Curl con Bilanciere",
     "Curl con Bilanciere EZ",
+    "Curl con Manubri",
     "Curl con Manubri su Panca Inclinata",
     "Curl a Martello (Hammer Curl)",
     "Curl ai Cavi",
+    "Curl ai Cavi con Corda",
     "Curl Concentrato",
     "Preacher Curl (Scott Curl)",
     "Spider Curl",
@@ -150,7 +190,8 @@ LISTA_ESERCIZI_ESTESA = [
     "Skullcrusher con Manubri",
     "Pushdown ai Cavi per Tricipiti",
     "Pushdown con Corda ai Cavi",
-    "Estensioni Tricipiti Sopra la Testa",
+    "Pushdown Presa Inversa ai Cavi",
+    "Estensioni Tricipiti Sopra la Testa (Manubrio/Cavo)",
     "Kickback Tricipiti",
     "Dip alle Parallele (Tricipiti)",
     # --- CORE ---
@@ -254,6 +295,13 @@ st.markdown(
             padding: 14px 16px;
             margin: 10px 0 14px 0;
         }
+        .rp-promo {
+            background: linear-gradient(135deg, rgba(225, 29, 72, 0.14), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(225, 29, 72, 0.38);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 12px 0 14px 0;
+        }
         div[data-testid="stMetric"] {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.08);
@@ -270,8 +318,90 @@ st.markdown(
 )
 
 
-def hash_pin(pin: str) -> str:
-    return hashlib.sha256(pin.encode("utf-8")).hexdigest()
+def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
+    cartella = os.path.dirname(os.path.abspath(percorso))
+    if cartella and not os.path.exists(cartella):
+        os.makedirs(cartella, exist_ok=True)
+    tmp_path = f"{percorso}.tmp.{secrets.token_hex(6)}"
+    df.to_csv(tmp_path, index=False)
+    os.replace(tmp_path, percorso)
+
+
+def hash_pin_sicuro(pin: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac(
+        "sha256", pin.encode("utf-8"), salt.encode("utf-8"), 120_000
+    )
+    return f"pbkdf2${salt}${dk.hex()}"
+
+
+def verifica_pin(pin_inserito: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return False
+    if stored_hash.startswith("pbkdf2$"):
+        parts = stored_hash.split("$")
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        dk = hashlib.pbkdf2_hmac(
+            "sha256", pin_inserito.encode("utf-8"), salt.encode("utf-8"), 120_000
+        )
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    legacy_hash = hashlib.sha256(pin_inserito.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hash, stored_hash)
+
+
+def genera_auth_token(username: str, pin_hash: str) -> str:
+    chiave = f"rp-coaching-session::{pin_hash}".encode("utf-8")
+    return hmac.new(
+        chiave, username.strip().lower().encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def verifica_auth_token(username: str, token: str, df_utenti: pd.DataFrame) -> bool:
+    u = username.strip().lower()
+    if not u or not token:
+        return False
+    riga = df_utenti[df_utenti["Username"] == u]
+    if riga.empty:
+        return False
+    pin_hash = str(riga.iloc[0]["PinHash"])
+    stato = str(riga.iloc[0]["Stato"]).strip().lower()
+    scad = str(riga.iloc[0]["Scadenza"]).strip()
+    if u not in COACH_USERS:
+        if stato != "attivo" or scadenza_superata(scad):
+            return False
+    atteso = genera_auth_token(u, pin_hash)
+    return hmac.compare_digest(token, atteso)
+
+
+def imposta_sessione_persistente(username: str, df_utenti: pd.DataFrame):
+    u = username.strip().lower()
+    riga = df_utenti[df_utenti["Username"] == u]
+    if riga.empty:
+        return
+    pin_hash = str(riga.iloc[0]["PinHash"])
+    st.session_state.utente_loggato = u
+    st.query_params["rp_u"] = u
+    st.query_params["rp_t"] = genera_auth_token(u, pin_hash)
+
+
+def pulisci_sessione_persistente():
+    st.session_state.utente_loggato = None
+    for k in ["rp_u", "rp_t"]:
+        if k in st.query_params:
+            del st.query_params[k]
+
+
+def scadenza_superata(scadenza_str: str) -> bool:
+    s = str(scadenza_str).strip()
+    if not s:
+        return False
+    try:
+        dt_scad = datetime.date.fromisoformat(s[:10])
+        return datetime.date.today() > dt_scad
+    except Exception:
+        return False
 
 
 def calcola_1rm(peso, reps) -> float:
@@ -383,7 +513,6 @@ def carica_utenti() -> pd.DataFrame:
         .astype(int)
         .astype(str)
     )
-
     return df[COLONNE_UTENTI]
 
 
@@ -431,7 +560,6 @@ def carica_dati_carichi() -> pd.DataFrame:
     df["1RM Stimato (kg)"] = (
         rm_esistente.fillna(pd.Series(rm_calcolato, index=df.index)).round(1)
     )
-
     return df[COLONNE_DATI]
 
 
@@ -461,7 +589,6 @@ def carica_diario() -> pd.DataFrame:
     for num_col in ["Voto Allenamento", "Fatica", "Stress", "Sonno"]:
         df[num_col] = pd.to_numeric(df[num_col], errors="coerce").fillna(0).astype(int)
     df["Note Coach"] = df["Note Coach"].fillna("").astype(str)
-
     return df[COLONNE_DIARIO]
 
 
@@ -499,7 +626,6 @@ def carica_profilo() -> pd.DataFrame:
     df["Dettagli Digestione / Alimentazione"] = (
         df["Dettagli Digestione / Alimentazione"].fillna("").astype(str)
     )
-
     return df[COLONNE_PROFILO]
 
 
@@ -521,7 +647,6 @@ def carica_scheda() -> pd.DataFrame:
     df["Ripetizioni Target"] = df["Ripetizioni Target"].fillna("").astype(str).str.strip()
     df["RPE / Recupero"] = df["RPE / Recupero"].fillna("").astype(str).str.strip()
     df["Note Scheda"] = df["Note Scheda"].fillna("").astype(str).str.strip()
-
     return df[COLONNE_SCHEDA]
 
 
@@ -567,6 +692,91 @@ def riallinea_settimane_atleta(
     return df_dati, df_diario, df_profilo
 
 
+def render_cronometro():
+    if "timer_durata" not in st.session_state:
+        st.session_state.timer_durata = 90
+    if "timer_running" not in st.session_state:
+        st.session_state.timer_running = False
+    if "timer_end_ts" not in st.session_state:
+        st.session_state.timer_end_ts = 0.0
+    if "timer_residui" not in st.session_state:
+        st.session_state.timer_residui = 90
+
+    with st.expander("⏱️ Cronometro Recupero Serie", expanded=False):
+        p1, p2, p3, p4 = st.columns(4)
+        for col_p, sec_p in zip([p1, p2, p3, p4], [60, 90, 120, 180]):
+            with col_p:
+                if st.button(f"{sec_p}s", key=f"preset_{sec_p}", use_container_width=True):
+                    st.session_state.timer_running = False
+                    st.session_state.timer_durata = sec_p
+                    st.session_state.timer_residui = sec_p
+                    st.rerun()
+
+        custom_sec = st.number_input(
+            "Durata personalizzata (secondi)",
+            min_value=5,
+            max_value=900,
+            step=5,
+            value=int(st.session_state.timer_residui)
+            if not st.session_state.timer_running
+            else int(st.session_state.timer_durata),
+            key="input_timer_sec",
+        )
+
+        if st.session_state.timer_running:
+            rimanenti = max(0, int(round(st.session_state.timer_end_ts - time.time())))
+            st.session_state.timer_residui = rimanenti
+            if rimanenti <= 0:
+                st.session_state.timer_running = False
+                st.success("⏰ Recupero terminato! Pronti per la prossima serie.")
+        else:
+            rimanenti = int(st.session_state.timer_residui)
+
+        minuti = rimanenti // 60
+        secondi = rimanenti % 60
+        st.markdown(f"### `{minuti:02d}:{secondi:02d}`")
+
+        c_t1, c_t2, c_t3 = st.columns(3)
+        with c_t1:
+            if not st.session_state.timer_running:
+                if st.button("▶️ Avvia", use_container_width=True, key="btn_timer_start"):
+                    base_sec = rimanenti if rimanenti > 0 else int(custom_sec)
+                    st.session_state.timer_durata = base_sec
+                    st.session_state.timer_residui = base_sec
+                    st.session_state.timer_end_ts = time.time() + base_sec
+                    st.session_state.timer_running = True
+                    st.rerun()
+            else:
+                if st.button("⏸️ Pausa", use_container_width=True, key="btn_timer_pause"):
+                    st.session_state.timer_residui = max(
+                        0, int(round(st.session_state.timer_end_ts - time.time()))
+                    )
+                    st.session_state.timer_running = False
+                    st.rerun()
+        with c_t2:
+            if st.button("🔄 Reset", use_container_width=True, key="btn_timer_reset"):
+                st.session_state.timer_running = False
+                st.session_state.timer_residui = int(custom_sec)
+                st.session_state.timer_durata = int(custom_sec)
+                st.rerun()
+        with c_t3:
+            if st.button("🔁 Aggiorna", use_container_width=True, key="btn_timer_tick"):
+                st.rerun()
+
+
+def render_box_vitastrong():
+    st.markdown(
+        f"""
+        <div class="rp-promo">
+            <strong>💪 Partner Vitastrong — Codice Sconto {VITASTRONG_DISCOUNT}</strong><br/>
+            <small>Usa il codice <code>{VITASTRONG_CODE}</code> sul sito Vitastrong per ottenere il <strong>{VITASTRONG_DISCOUNT} di sconto</strong>.</small>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.code(VITASTRONG_CODE, language=None)
+
+
 df_utenti = carica_utenti()
 df_dati = carica_dati_carichi()
 df_diario = carica_diario()
@@ -583,15 +793,27 @@ if not df_dati.empty:
 
 if "utente_loggato" not in st.session_state:
     st.session_state.utente_loggato = None
+if "login_tentativi" not in st.session_state:
+    st.session_state.login_tentativi = 0
+if "login_blocco_fino" not in st.session_state:
+    st.session_state.login_blocco_fino = 0.0
+
+if st.session_state.utente_loggato is None:
+    qp_user = str(st.query_params.get("rp_u", "")).strip().lower()
+    qp_token = str(st.query_params.get("rp_t", "")).strip()
+    if qp_user and qp_token and verifica_auth_token(qp_user, qp_token, df_utenti):
+        st.session_state.utente_loggato = qp_user
+    elif qp_user or qp_token:
+        pulisci_sessione_persistente()
 
 st.markdown(
     f"""
     <div class="rp-hero">
         {logo_html}
         <div>
-            <span class="rp-hero-badge">RP Coaching System</span>
+            <span class="rp-hero-badge">RP Coaching System · Codice Vitastrong: {VITASTRONG_CODE} ({VITASTRONG_DISCOUNT})</span>
             <p class="rp-hero-title">RP Coaching — Performance & Coaching</p>
-            <p class="rp-hero-sub">Settimane individuali dalla 1, sessioni divise, scheda atleta, progressi, peso e digestione</p>
+            <p class="rp-hero-sub">Settimane individuali dalla 1, sessioni divise, scheda atleta, cronometro, progressi, peso e digestione</p>
         </div>
     </div>
     """,
@@ -600,56 +822,114 @@ st.markdown(
 
 # --- SCHERMATA DI ACCESSO / REGISTRAZIONE ---
 if st.session_state.utente_loggato is None:
-    tab_login, tab_reg = st.tabs(["🔐 Accedi", "✨ Registrati"])
+    tab_login, tab_reg = st.tabs(["🔐 Accedi", "✨ Registrati (In Approvazione)"])
 
     with tab_login:
-        with st.form("form_login"):
-            st.subheader("Accedi alla tua area")
-            user_in = st.text_input("Nome Utente").strip().lower()
-            pin_in = st.text_input("PIN personale", type="password")
-            if st.form_submit_button("Entra", use_container_width=True):
-                utente = df_utenti[df_utenti["Username"] == user_in]
-                if utente.empty or utente.iloc[0]["PinHash"] != hash_pin(pin_in):
-                    st.error("Nome utente o PIN errati.")
-                elif (
-                    user_in not in COACH_USERS
-                    and str(utente.iloc[0]["Stato"]).strip().lower() != "attivo"
-                ):
-                    st.error(
-                        "Account sospeso o abbonamento non rinnovato. Contatta il coach per riattivare l'accesso."
-                    )
-                else:
-                    st.session_state.utente_loggato = user_in
-                    st.rerun()
+        ora_attuale = time.time()
+        if ora_attuale < st.session_state.login_blocco_fino:
+            sec_rimasti = int(st.session_state.login_blocco_fino - ora_attuale)
+            st.error(f"Troppi tentativi errati. Riprova tra {sec_rimasti} secondi.")
+        else:
+            with st.form("form_login"):
+                st.subheader("Accedi alla tua area")
+                user_in = st.text_input("Nome Utente").strip().lower()
+                pin_in = st.text_input("PIN / Password", type="password")
+                if st.form_submit_button("Entra", use_container_width=True):
+                    utente = df_utenti[df_utenti["Username"] == user_in]
+                    if utente.empty or not verifica_pin(
+                        pin_in, str(utente.iloc[0]["PinHash"])
+                    ):
+                        st.session_state.login_tentativi += 1
+                        if st.session_state.login_tentativi >= 5:
+                            st.session_state.login_blocco_fino = time.time() + 180
+                            st.session_state.login_tentativi = 0
+                            st.error(
+                                "Troppi tentativi errati: accesso temporaneamente bloccato per 3 minuti."
+                            )
+                        else:
+                            st.error("Nome utente o PIN errati.")
+                    else:
+                        stato_ut = str(utente.iloc[0]["Stato"]).strip().lower()
+                        scad_ut = str(utente.iloc[0]["Scadenza"]).strip()
+                        if user_in not in COACH_USERS and stato_ut == "in attesa":
+                            st.warning(
+                                "Registrazione ricevuta: il tuo account è in attesa di approvazione manuale da parte del coach."
+                            )
+                        elif user_in not in COACH_USERS and (
+                            stato_ut != "attivo" or scadenza_superata(scad_ut)
+                        ):
+                            st.error(
+                                "Account sospeso o abbonamento scaduto. Contatta il coach per attivare o rinnovare l'accesso."
+                            )
+                        else:
+                            if not str(utente.iloc[0]["PinHash"]).startswith("pbkdf2$"):
+                                df_utenti.loc[
+                                    df_utenti["Username"] == user_in, "PinHash"
+                                ] = hash_pin_sicuro(pin_in)
+                                salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                            st.session_state.login_tentativi = 0
+                            imposta_sessione_persistente(user_in, df_utenti)
+                            st.rerun()
 
     with tab_reg:
         with st.form("form_reg"):
-            st.subheader("Crea il tuo account")
-            new_user = (
-                st.text_input("Scegli un Nome Utente (usa 'coach' per l'area admin)")
-                .strip()
-                .lower()
+            st.subheader("Registrati per il coaching")
+            st.caption(
+                "Puoi registrare il tuo account qui, ma l'accesso sarà attivo solo dopo che il coach avrà approvato manualmente il tuo profilo."
             )
+            new_user = st.text_input("Scegli un Nome Utente").strip().lower()
             giorni_reg = st.selectbox(
                 "Quanti giorni ti alleni a settimana?", [1, 2, 3, 4, 5, 6, 7], index=3
             )
-            new_pin = st.text_input("Scegli un PIN", type="password")
-            conf_pin = st.text_input("Conferma PIN", type="password")
-            if st.form_submit_button("Crea Account", use_container_width=True):
+            new_pin = st.text_input(
+                "Scegli un PIN / Password (minimo 6 caratteri)", type="password"
+            )
+            conf_pin = st.text_input("Conferma PIN / Password", type="password")
+            consenso_privacy = st.checkbox(
+                "Acconsento al trattamento dei miei dati di allenamento e benessere (peso, altezza, digestione) per finalità di coaching."
+            )
+
+            if st.form_submit_button("Invia richiesta di iscrizione", use_container_width=True):
                 if not new_user or not new_pin:
                     st.warning("Compila tutti i campi.")
+                elif len(new_pin) < 6:
+                    st.warning("Inserisci almeno 6 caratteri per il PIN / Password.")
                 elif new_pin != conf_pin:
                     st.error("I due PIN non coincidono.")
+                elif not consenso_privacy:
+                    st.warning("Devi accettare il consenso per inviare la richiesta.")
                 elif new_user in df_utenti["Username"].values:
                     st.error("Questo nome utente è già occupato.")
+                elif new_user in COACH_USERS and not df_utenti[
+                    df_utenti["Username"].isin(COACH_USERS)
+                ].empty:
+                    st.error("Questo nome utente è riservato al coach.")
                 else:
+                    stato_iniziale = (
+                        "Attivo" if new_user in COACH_USERS else "In attesa"
+                    )
                     nuovo_ut = pd.DataFrame(
-                        [[new_user, hash_pin(new_pin), "Attivo", "", str(giorni_reg)]],
+                        [
+                            [
+                                new_user,
+                                hash_pin_sicuro(new_pin),
+                                stato_iniziale,
+                                "",
+                                str(giorni_reg),
+                            ]
+                        ],
                         columns=COLONNE_UTENTI,
                     )
                     df_utenti = pd.concat([df_utenti, nuovo_ut], ignore_index=True)
-                    df_utenti.to_csv(FILE_UTENTI, index=False)
-                    st.success("Account creato! Ora puoi accedere dalla scheda 'Accedi'.")
+                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                    if stato_iniziale == "Attivo":
+                        st.success("Account Coach creato! Ora puoi accedere.")
+                    else:
+                        st.success(
+                            "Richiesta inviata! Il tuo account è in stato 'In attesa' finché il coach non lo approva dalla Lavagna Coach."
+                        )
+
+    render_box_vitastrong()
 
 # --- LAVAGNA DEL COACH (ADMIN) ---
 elif st.session_state.utente_loggato in COACH_USERS:
@@ -658,13 +938,15 @@ elif st.session_state.utente_loggato in COACH_USERS:
         st.subheader("📋 Lavagna Coach — Controllo Atleti")
     with col_out:
         if st.button("Esci", use_container_width=True):
-            st.session_state.utente_loggato = None
+            pulisci_sessione_persistente()
             st.rerun()
+
+    render_cronometro()
 
     if not df_dati.empty:
         m1, m2, m3, m4 = st.columns(4)
         with m1:
-            st.metric("Atleti attivi", df_dati["Atleta"].nunique())
+            st.metric("Atleti con dati", df_dati["Atleta"].nunique())
         with m2:
             st.metric("Giorni totali svolti", df_dati["Data"].nunique())
         with m3:
@@ -729,7 +1011,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
             "💬 Feedback & Note",
             "📄 Schede Atleti",
             "⚖️ Peso & Digestione",
-            "🚫 Rinnovi & Espulsione",
+            "✅ Approvazioni, Rinnovi & Espulsione",
         ]
     )
 
@@ -798,14 +1080,45 @@ elif st.session_state.utente_loggato in COACH_USERS:
             st.info("Nessun check fisico o digestivo registrato dagli atleti finora.")
 
     with tab_c4:
+        st.markdown("#### Approvazione manuale ragazzi registrati")
+        in_attesa = df_utenti[
+            (~df_utenti["Username"].isin(COACH_USERS))
+            & (df_utenti["Stato"].str.lower() == "in attesa")
+        ]
+        if not in_attesa.empty:
+            for _, r_att in in_attesa.iterrows():
+                u_att = r_att["Username"]
+                a_col1, a_col2, a_col3 = st.columns([3, 1.2, 1.2])
+                with a_col1:
+                    st.markdown(
+                        f"**{u_att}** · {r_att['GiorniSettimana']} giorni/sett · Stato: `In attesa`"
+                    )
+                with a_col2:
+                    if st.button("✅ Approva", key=f"app_{u_att}", use_container_width=True):
+                        df_utenti.loc[
+                            df_utenti["Username"] == u_att, "Stato"
+                        ] = "Attivo"
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                        st.success(f"Atleta '{u_att}' approvato e attivato.")
+                        st.rerun()
+                with a_col3:
+                    if st.button("❌ Rifiuta", key=f"rif_{u_att}", use_container_width=True):
+                        df_utenti = df_utenti[
+                            df_utenti["Username"] != u_att
+                        ].reset_index(drop=True)
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                        st.success(f"Richiesta di '{u_att}' rifiutata e rimossa.")
+                        st.rerun()
+            st.divider()
+        else:
+            st.caption("Nessuna richiesta di iscrizione in attesa al momento.")
+
         st.markdown("#### Gestione rinnovi, sospensione e rimozione atleti")
         st.caption(
             "Se un atleta non rinnova, impostalo su **Sospeso** per bloccarne l'accesso o **Elimina account** per rimuoverlo."
         )
 
-        atleti_gestibili = df_utenti[
-            ~df_utenti["Username"].isin(COACH_USERS)
-        ].copy()
+        atleti_gestibili = df_utenti[~df_utenti["Username"].isin(COACH_USERS)].copy()
 
         if not atleti_gestibili.empty:
             st.dataframe(
@@ -825,11 +1138,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     )
                 with ga2:
                     nuovo_stato = st.selectbox(
-                        "Stato accesso", ["Attivo", "Sospeso (Non rinnovato)"]
+                        "Stato accesso",
+                        ["Attivo", "Sospeso (Non rinnovato)", "In attesa"],
                     )
                 with ga3:
                     scadenza_input = st.text_input(
-                        "Data scadenza (opzionale)",
+                        "Data scadenza (AAAA-MM-GG)",
                         placeholder="es. 2026-12-31",
                     )
 
@@ -839,35 +1153,37 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     horizontal=True,
                 )
 
-                if st.form_submit_button(
-                    "Applica modifica", use_container_width=True
-                ):
+                if st.form_submit_button("Applica modifica", use_container_width=True):
                     if azione_scelta == "Elimina account definitivamente":
                         df_utenti = df_utenti[
                             df_utenti["Username"] != target_atleta
                         ].reset_index(drop=True)
-                        df_utenti.to_csv(FILE_UTENTI, index=False)
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
                         st.success(f"Account di '{target_atleta}' eliminato.")
                         st.rerun()
                     else:
-                        stato_salvato = (
-                            "Sospeso"
-                            if nuovo_stato.startswith("Sospeso")
-                            else "Attivo"
-                        )
+                        if nuovo_stato.startswith("Sospeso"):
+                            stato_salvato = "Sospeso"
+                        elif nuovo_stato == "In attesa":
+                            stato_salvato = "In attesa"
+                        else:
+                            stato_salvato = "Attivo"
+
                         idx_ut = df_utenti[
                             df_utenti["Username"] == target_atleta
                         ].index
                         df_utenti.loc[idx_ut, "Stato"] = stato_salvato
                         if scadenza_input.strip():
                             df_utenti.loc[idx_ut, "Scadenza"] = scadenza_input.strip()
-                        df_utenti.to_csv(FILE_UTENTI, index=False)
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
                         st.success(
                             f"Aggiornato '{target_atleta}': stato = {stato_salvato}."
                         )
                         st.rerun()
         else:
             st.info("Non ci sono account atleta registrati al momento.")
+
+    render_box_vitastrong()
 
 # --- AREA PERSONALE DELL'ATLETA ---
 else:
@@ -882,8 +1198,10 @@ else:
         st.subheader(f"🏋️ Area Atleta — {atleta.capitalize()}")
     with col_out:
         if st.button("Esci", use_container_width=True):
-            st.session_state.utente_loggato = None
+            pulisci_sessione_persistente()
             st.rerun()
+
+    render_cronometro()
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
@@ -899,13 +1217,13 @@ else:
                 df_utenti.loc[
                     df_utenti["Username"] == atleta, "GiorniSettimana"
                 ] = str(nuovi_giorni_sett)
-                df_utenti.to_csv(FILE_UTENTI, index=False)
+                salva_csv_sicuro(df_utenti, FILE_UTENTI)
             df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                 df_dati, df_diario, df_profilo, atleta, nuovi_giorni_sett
             )
-            df_dati.to_csv(FILE_DATI, index=False)
-            df_diario.to_csv(FILE_DIARIO, index=False)
-            df_profilo.to_csv(FILE_PROFILO, index=False)
+            salva_csv_sicuro(df_dati, FILE_DATI)
+            salva_csv_sicuro(df_diario, FILE_DIARIO)
+            salva_csv_sicuro(df_profilo, FILE_PROFILO)
             st.success(
                 f"Impostati {nuovi_giorni_sett} giorni a settimana e ricalcolate le settimane dalla Settimana 1."
             )
@@ -1045,9 +1363,9 @@ else:
                     df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                         df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
                     )
-                    df_dati.to_csv(FILE_DATI, index=False)
-                    df_diario.to_csv(FILE_DIARIO, index=False)
-                    df_profilo.to_csv(FILE_PROFILO, index=False)
+                    salva_csv_sicuro(df_dati, FILE_DATI)
+                    salva_csv_sicuro(df_diario, FILE_DIARIO)
+                    salva_csv_sicuro(df_profilo, FILE_PROFILO)
                     st.success(
                         f"Serie {int(n_serie)} salvata! {esercizio_corrente}: {peso} kg × {reps} rip (1RM stimato: {rm_stimato} kg)"
                     )
@@ -1151,7 +1469,7 @@ else:
                     df_scheda = pd.concat(
                         [df_scheda, nuova_riga_sch], ignore_index=True
                     )
-                    df_scheda.to_csv(FILE_SCHEDA, index=False)
+                    salva_csv_sicuro(df_scheda, FILE_SCHEDA)
                     st.success(f"Aggiunto '{es_fin}' a {sess_fin}.")
                     st.rerun()
                 else:
@@ -1180,7 +1498,7 @@ else:
             if st.button("🗑️ Rimuovi ultima riga trascritta"):
                 ultimo_idx_sch = mia_scheda.index[-1]
                 df_scheda = df_scheda.drop(ultimo_idx_sch)
-                df_scheda.to_csv(FILE_SCHEDA, index=False)
+                salva_csv_sicuro(df_scheda, FILE_SCHEDA)
                 st.rerun()
         else:
             st.info("Non hai ancora trascritto nessuna riga della tua scheda.")
@@ -1250,7 +1568,7 @@ else:
                 df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                     df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
                 )
-                df_diario.to_csv(FILE_DIARIO, index=False)
+                salva_csv_sicuro(df_diario, FILE_DIARIO)
                 st.success("Feedback della sessione e note al coach salvati!")
                 st.rerun()
 
@@ -1354,7 +1672,7 @@ else:
                 df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                     df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
                 )
-                df_profilo.to_csv(FILE_PROFILO, index=False)
+                salva_csv_sicuro(df_profilo, FILE_PROFILO)
                 st.success("Check fisico e digestivo salvato con successo!")
                 st.rerun()
 
@@ -1545,10 +1863,12 @@ else:
             if st.button("🗑️ Elimina ultima serie inserita", use_container_width=True):
                 ultimo_indice = miei_dati.index[-1]
                 df_dati = df_dati.drop(ultimo_indice)
-                df_dati.to_csv(FILE_DATI, index=False)
+                salva_csv_sicuro(df_dati, FILE_DATI)
                 st.rerun()
     else:
         st.info("Non hai ancora registrato nessuna serie. Inizia dalla prima scheda qui sopra.")
+
+    render_box_vitastrong()
 
     st.markdown(
         """
