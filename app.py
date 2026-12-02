@@ -693,6 +693,8 @@ def riallinea_settimane_atleta(
 
 
 def render_cronometro():
+    import streamlit.components.v1 as components
+
     if "timer_durata" not in st.session_state:
         st.session_state.timer_durata = 90
     if "timer_running" not in st.session_state:
@@ -702,7 +704,7 @@ def render_cronometro():
     if "timer_residui" not in st.session_state:
         st.session_state.timer_residui = 90
 
-    with st.expander("⏱️ Cronometro Recupero Serie", expanded=False):
+    with st.expander("⏱️ Cronometro Recupero Serie", expanded=True):
         p1, p2, p3, p4 = st.columns(4)
         for col_p, sec_p in zip([p1, p2, p3, p4], [60, 90, 120, 180]):
             with col_p:
@@ -725,16 +727,12 @@ def render_cronometro():
 
         if st.session_state.timer_running:
             rimanenti = max(0, int(round(st.session_state.timer_end_ts - time.time())))
-            st.session_state.timer_residui = rimanenti
             if rimanenti <= 0:
                 st.session_state.timer_running = False
-                st.success("⏰ Recupero terminato! Pronti per la prossima serie.")
+                st.session_state.timer_residui = 0
+                rimanenti = 0
         else:
             rimanenti = int(st.session_state.timer_residui)
-
-        minuti = rimanenti // 60
-        secondi = rimanenti % 60
-        st.markdown(f"### `{minuti:02d}:{secondi:02d}`")
 
         c_t1, c_t2, c_t3 = st.columns(3)
         with c_t1:
@@ -760,9 +758,106 @@ def render_cronometro():
                 st.session_state.timer_durata = int(custom_sec)
                 st.rerun()
         with c_t3:
-            if st.button("🔁 Aggiorna", use_container_width=True, key="btn_timer_tick"):
-                st.rerun()
+            if st.button("🔔 Test Suono", use_container_width=True, key="btn_timer_test_beep"):
+                components.html(
+                    """
+                    <script>
+                    (function() {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        const ctx = new AudioCtx();
+                        [0, 0.22].forEach((offset) => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = "sine";
+                            osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+                            gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(ctx.currentTime + offset);
+                            osc.stop(ctx.currentTime + offset + 0.19);
+                        });
+                    })();
+                    </script>
+                    """,
+                    height=0,
+                )
 
+        end_ms = int(st.session_state.timer_end_ts * 1000) if st.session_state.timer_running else 0
+        running_js = "true" if st.session_state.timer_running else "false"
+        init_sec = int(rimanenti)
+
+        components.html(
+            f"""
+            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 16px;margin-top:6px;">
+                <div id="rp-timer-display" style="font-family:monospace;font-size:2rem;font-weight:800;color:#fb7185;">00:00</div>
+                <div id="rp-timer-status" style="font-size:0.9rem;color:#e5e7eb;">Pronto</div>
+            </div>
+            <script>
+            (function() {{
+                const displayEl = document.getElementById("rp-timer-display");
+                const statusEl = document.getElementById("rp-timer-status");
+                const isRunning = {running_js};
+                const endMs = {end_ms};
+                let fallbackSec = {init_sec};
+                let alarmPlayed = false;
+
+                function formatTime(sec) {{
+                    const s = Math.max(0, Math.floor(sec));
+                    const m = Math.floor(s / 60);
+                    const r = s % 60;
+                    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+                }}
+
+                function playBeep() {{
+                    if (alarmPlayed) return;
+                    alarmPlayed = true;
+                    try {{
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        const ctx = new AudioCtx();
+                        [0, 0.25, 0.5].forEach((offset) => {{
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = "triangle";
+                            osc.frequency.setValueAtTime(987.77, ctx.currentTime + offset);
+                            gain.gain.setValueAtTime(0.35, ctx.currentTime + offset);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.22);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(ctx.currentTime + offset);
+                            osc.stop(ctx.currentTime + offset + 0.23);
+                        }});
+                    }} catch (e) {{}}
+                }}
+
+                function tick() {{
+                    if (!isRunning) {{
+                        displayEl.textContent = formatTime(fallbackSec);
+                        statusEl.textContent = fallbackSec === 0 ? "⏰ Recupero terminato!" : "In pausa / pronto";
+                        return;
+                    }}
+                    const nowMs = Date.now();
+                    const remSec = Math.ceil((endMs - nowMs) / 1000);
+                    if (remSec <= 0) {{
+                        displayEl.textContent = "00:00";
+                        statusEl.textContent = "⏰ Tempo scaduto! Pronti per la serie";
+                        playBeep();
+                        clearInterval(intervalId);
+                    }} else {{
+                        displayEl.textContent = formatTime(remSec);
+                        statusEl.textContent = "In corso...";
+                    }}
+                }}
+
+                tick();
+                const intervalId = setInterval(tick, 250);
+            }})();
+            </script>
+            """,
+            height=82,
+        )
 
 def render_box_vitastrong():
     st.markdown(
