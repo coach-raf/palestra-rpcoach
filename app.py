@@ -8,6 +8,7 @@ import time
 import pandas as pd
 from PIL import Image
 import streamlit as st
+import streamlit.components.v1 as components
 
 FILE_UTENTI = "utenti.csv"
 FILE_DATI = "carichi_atleti.csv"
@@ -693,8 +694,6 @@ def riallinea_settimane_atleta(
 
 
 def render_cronometro():
-    import streamlit.components.v1 as components
-
     if "timer_durata" not in st.session_state:
         st.session_state.timer_durata = 90
     if "timer_running" not in st.session_state:
@@ -714,14 +713,18 @@ def render_cronometro():
                     st.session_state.timer_residui = sec_p
                     st.rerun()
 
+        valore_input = (
+            int(st.session_state.timer_residui)
+            if not st.session_state.timer_running
+            else int(st.session_state.timer_durata)
+        )
+        valore_input = max(5, min(900, valore_input))
         custom_sec = st.number_input(
             "Durata personalizzata (secondi)",
             min_value=5,
             max_value=900,
             step=5,
-            value=int(st.session_state.timer_residui)
-            if not st.session_state.timer_running
-            else int(st.session_state.timer_durata),
+            value=valore_input,
             key="input_timer_sec",
         )
 
@@ -739,6 +742,7 @@ def render_cronometro():
             if not st.session_state.timer_running:
                 if st.button("▶️ Avvia", use_container_width=True, key="btn_timer_start"):
                     base_sec = rimanenti if rimanenti > 0 else int(custom_sec)
+                    base_sec = max(5, min(900, base_sec))
                     st.session_state.timer_durata = base_sec
                     st.session_state.timer_residui = base_sec
                     st.session_state.timer_end_ts = time.time() + base_sec
@@ -784,7 +788,11 @@ def render_cronometro():
                     height=0,
                 )
 
-        end_ms = int(st.session_state.timer_end_ts * 1000) if st.session_state.timer_running else 0
+        end_ms = (
+            int(st.session_state.timer_end_ts * 1000)
+            if st.session_state.timer_running
+            else 0
+        )
         running_js = "true" if st.session_state.timer_running else "false"
         init_sec = int(rimanenti)
 
@@ -795,7 +803,7 @@ def render_cronometro():
                 <div id="rp-timer-status" style="font-size:0.9rem;color:#e5e7eb;">Pronto</div>
             </div>
             <script>
-            (function() {{
+            (function() {{{{
                 const displayEl = document.getElementById("rp-timer-display");
                 const statusEl = document.getElementById("rp-timer-status");
                 const isRunning = {running_js};
@@ -803,21 +811,21 @@ def render_cronometro():
                 let fallbackSec = {init_sec};
                 let alarmPlayed = false;
 
-                function formatTime(sec) {{
+                function formatTime(sec) {{{{
                     const s = Math.max(0, Math.floor(sec));
                     const m = Math.floor(s / 60);
                     const r = s % 60;
                     return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
-                }}
+                }}}}
 
-                function playBeep() {{
+                function playBeep() {{{{
                     if (alarmPlayed) return;
                     alarmPlayed = true;
-                    try {{
+                    try {{{{
                         const AudioCtx = window.AudioContext || window.webkitAudioContext;
                         if (!AudioCtx) return;
                         const ctx = new AudioCtx();
-                        [0, 0.25, 0.5].forEach((offset) => {{
+                        [0, 0.25, 0.5].forEach((offset) => {{{{
                             const osc = ctx.createOscillator();
                             const gain = ctx.createGain();
                             osc.type = "triangle";
@@ -828,36 +836,37 @@ def render_cronometro():
                             gain.connect(ctx.destination);
                             osc.start(ctx.currentTime + offset);
                             osc.stop(ctx.currentTime + offset + 0.23);
-                        }});
-                    }} catch (e) {{}}
-                }}
+                        }}}});
+                    }}}} catch (e) {{{{}}}}
+                }}}}
 
-                function tick() {{
-                    if (!isRunning) {{
+                function tick() {{{{
+                    if (!isRunning) {{{{
                         displayEl.textContent = formatTime(fallbackSec);
                         statusEl.textContent = fallbackSec === 0 ? "⏰ Recupero terminato!" : "In pausa / pronto";
                         return;
-                    }}
+                    }}}}
                     const nowMs = Date.now();
                     const remSec = Math.ceil((endMs - nowMs) / 1000);
-                    if (remSec <= 0) {{
+                    if (remSec <= 0) {{{{
                         displayEl.textContent = "00:00";
                         statusEl.textContent = "⏰ Tempo scaduto! Pronti per la serie";
                         playBeep();
                         clearInterval(intervalId);
-                    }} else {{
+                    }}}} else {{{{
                         displayEl.textContent = formatTime(remSec);
                         statusEl.textContent = "In corso...";
-                    }}
-                }}
+                    }}}}
+                }}}}
 
                 tick();
                 const intervalId = setInterval(tick, 250);
-            }})();
+            }}}})();
             </script>
             """,
             height=82,
         )
+
 
 def render_box_vitastrong():
     st.markdown(
