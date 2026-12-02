@@ -2455,6 +2455,7 @@ else:
                         )
 
 
+    _ath_doc_dir = Path("file_coach") / str(atleta).strip().lower()
     if _ath_doc_dir.exists() and _ath_doc_dir.is_dir():
         _mat_coach = sorted(
             [
