@@ -2328,12 +2328,6 @@ else:
             pulisci_sessione_persistente()
             st.rerun()
 
-    # --- FOTO & DOCUMENTI CARICATI DAL COACH (VISIBILITA DIRETTA ATLETA) ---
-    _ath_folder_name = str(atleta).strip().lower()
-    _ath_files_dir = Path("file_coach") / _ath_folder_name
-    _est_img = {".png", ".jpg", ".jpeg", ".webp"}
-    _est_doc = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
-    _lista_file_ath = []
     if _ath_files_dir.exists() and _ath_files_dir.is_dir():
         _lista_file_ath = sorted(
             [
@@ -2380,12 +2374,75 @@ else:
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
-    # --- DOCUMENTI E FOTO DAL COACH (SEMPRE CHIUSO ALL'AVVIO) ---
-    _ath_doc_key = str(atleta).strip().lower()
-    _ath_doc_dir = Path("file_coach") / _ath_doc_key
-    _ext_img_d = {".png", ".jpg", ".jpeg", ".webp"}
-    _ext_doc_d = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
-    _mat_coach = []
+    # --- SEZIONE COMPATTA E CHIUSA ALL'AVVIO: DOCUMENTI E FOTO DAL COACH ---
+    _ath_f_id = str(atleta).strip().lower()
+    _ath_f_path = Path("file_coach") / _ath_f_id
+    _img_exts = {".png", ".jpg", ".jpeg", ".webp"}
+    _doc_exts = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
+    _file_trovati = []
+    if _ath_f_path.exists() and _ath_f_path.is_dir():
+        _file_trovati = sorted(
+            [
+                f for f in _ath_f_path.iterdir()
+                if f.is_file() and f.suffix.lower() in (_img_exts | _doc_exts)
+            ],
+            key=lambda x: x.stat().st_mtime,
+            reverse=True,
+        )
+
+    if _file_trovati:
+        with st.expander(f"📁 Documenti e foto dal coach ({len(_file_trovati)})", expanded=False):
+            _solo_foto = [f for f in _file_trovati if f.suffix.lower() in _img_exts]
+            _solo_doc = [f for f in _file_trovati if f.suffix.lower() not in _img_exts]
+
+            if _solo_foto:
+                st.caption("Foto")
+                _grid_cols = st.columns(min(4, len(_solo_foto)))
+                for _idx_i, _im_p in enumerate(_solo_foto):
+                    _raw_im = _im_p.read_bytes()
+                    _ext_im = _im_p.suffix.lower().lstrip(".")
+                    _mime_im = (
+                        "image/png"
+                        if _ext_im == "png"
+                        else ("image/webp" if _ext_im == "webp" else "image/jpeg")
+                    )
+                    _b64_im = base64.b64encode(_raw_im).decode("utf-8")
+                    with _grid_cols[_idx_i % len(_grid_cols)]:
+                        st.markdown(
+                            f"""
+                            <div style="text-align:center;margin-bottom:6px;">
+                                <img src="data:{_mime_im};base64,{_b64_im}" alt="{_im_p.name}"
+                                     style="width:140px;height:140px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,0.12);" />
+                                <div style="font-size:0.75rem;opacity:0.8;margin-top:4px;word-break:break-word;">{_im_p.name}</div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        st.download_button(
+                            label="⬇️ Scarica",
+                            data=_raw_im,
+                            file_name=_im_p.name,
+                            key=f"mini_dl_img_{_ath_f_id}_{_idx_i}_{_im_p.name}",
+                            use_container_width=True,
+                        )
+
+            if _solo_doc:
+                st.caption("Documenti")
+                for _idx_d, _dc_p in enumerate(_solo_doc):
+                    _raw_dc = _dc_p.read_bytes()
+                    _c_n, _c_b = st.columns([4, 1.2])
+                    with _c_n:
+                        st.markdown(f"<small>📄 <strong>{_dc_p.name}</strong></small>", unsafe_allow_html=True)
+                    with _c_b:
+                        st.download_button(
+                            label="⬇️ File",
+                            data=_raw_dc,
+                            file_name=_dc_p.name,
+                            key=f"mini_dl_doc_{_ath_f_id}_{_idx_d}_{_dc_p.name}",
+                            use_container_width=True,
+                        )
+
+
     if _ath_doc_dir.exists() and _ath_doc_dir.is_dir():
         _mat_coach = sorted(
             [
