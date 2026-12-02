@@ -2344,7 +2344,6 @@ else:
             reverse=True,
         )
 
-    st.markdown("### 🖼️ Foto & Documenti dal tuo Coach")
     if _lista_file_ath:
         for _idx_f, _f_item in enumerate(_lista_file_ath):
             _ext_f = _f_item.suffix.lower()
@@ -2381,7 +2380,59 @@ else:
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
-    # --- SEZIONE APPOSITA E COMPATTA: FILE & FOTO DAL COACH ---
+    # --- DOCUMENTI E FOTO DAL COACH (SEMPRE CHIUSO ALL'AVVIO) ---
+    _ath_doc_key = str(atleta).strip().lower()
+    _ath_doc_dir = Path("file_coach") / _ath_doc_key
+    _ext_img_d = {".png", ".jpg", ".jpeg", ".webp"}
+    _ext_doc_d = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
+    _mat_coach = []
+    if _ath_doc_dir.exists() and _ath_doc_dir.is_dir():
+        _mat_coach = sorted(
+            [
+                f for f in _ath_doc_dir.iterdir()
+                if f.is_file() and f.suffix.lower() in (_ext_img_d | _ext_doc_d)
+            ],
+            key=lambda x: x.stat().st_mtime,
+            reverse=True,
+        )
+
+    if _mat_coach:
+        with st.expander(f"📁 Documenti e foto dal coach ({len(_mat_coach)})", expanded=False):
+            _imgs_d = [f for f in _mat_coach if f.suffix.lower() in _ext_img_d]
+            _docs_d = [f for f in _mat_coach if f.suffix.lower() not in _ext_img_d]
+
+            if _imgs_d:
+                st.caption("Foto")
+                _c_img = st.columns(min(3, len(_imgs_d)))
+                for _i, _im in enumerate(_imgs_d):
+                    _b_im = _im.read_bytes()
+                    with _c_img[_i % len(_c_img)]:
+                        st.image(_b_im, caption=_im.name, width=180)
+                        st.download_button(
+                            label="⬇️ Scarica",
+                            data=_b_im,
+                            file_name=_im.name,
+                            key=f"doc_img_{_ath_doc_key}_{_i}_{_im.name}",
+                            use_container_width=True,
+                        )
+
+            if _docs_d:
+                st.caption("Documenti")
+                for _j, _dc in enumerate(_docs_d):
+                    _b_dc = _dc.read_bytes()
+                    _r1, _r2 = st.columns([4, 1.2])
+                    with _r1:
+                        st.markdown(f"<small>📄 <strong>{_dc.name}</strong></small>", unsafe_allow_html=True)
+                    with _r2:
+                        st.download_button(
+                            label="⬇️ File",
+                            data=_b_dc,
+                            file_name=_dc.name,
+                            key=f"doc_file_{_ath_doc_key}_{_j}_{_dc.name}",
+                            use_container_width=True,
+                        )
+
+
     _ath_f_key = str(atleta).strip().lower()
     _ath_f_dir = Path("file_coach") / _ath_f_key
     _ext_img_c = {".png", ".jpg", ".jpeg", ".webp"}
