@@ -15,6 +15,7 @@ FILE_DATI = "carichi_atleti.csv"
 FILE_DIARIO = "diario_sessioni.csv"
 FILE_PROFILO = "profilo_benessere.csv"
 FILE_SCHEDA = "scheda_atleti.csv"
+FILE_MACROS = "macros_atleti.csv"
 
 LOGO_FILES = ["logo_rp.jpg", "logo_rp.png", "logo_rp.jpeg", "unnamed.jpg"]
 
@@ -67,6 +68,18 @@ COLONNE_SCHEDA = [
     "Ripetizioni Target",
     "RPE / Recupero",
     "Note Scheda",
+]
+
+COLONNE_MACROS = [
+    "Atleta",
+    "Obiettivo",
+    "Calorie (kcal)",
+    "Proteine (g)",
+    "Carboidrati (g)",
+    "Grassi (g)",
+    "Acqua (L)",
+    "Ultimo Aggiornamento",
+    "Note Nutrizionali",
 ]
 
 COACH_USERS = {"coach", "admin", "coachrp"}
@@ -692,6 +705,31 @@ def carica_scheda() -> pd.DataFrame:
     return df[COLONNE_SCHEDA]
 
 
+def carica_macros() -> pd.DataFrame:
+    if os.path.exists(FILE_MACROS):
+        df = pd.read_csv(FILE_MACROS)
+    else:
+        df = pd.DataFrame(columns=COLONNE_MACROS)
+
+    for col in COLONNE_MACROS:
+        if col not in df.columns:
+            if col in ["Calorie (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)"]:
+                df[col] = 0
+            elif col == "Acqua (L)":
+                df[col] = 2.5
+            else:
+                df[col] = ""
+
+    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
+    df["Obiettivo"] = df["Obiettivo"].fillna("Mantenimento / Ricomposizione").astype(str).str.strip()
+    for c_int in ["Calorie (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)"]:
+        df[c_int] = pd.to_numeric(df[c_int], errors="coerce").fillna(0).astype(int)
+    df["Acqua (L)"] = pd.to_numeric(df["Acqua (L)"], errors="coerce").fillna(2.5).round(1)
+    df["Ultimo Aggiornamento"] = df["Ultimo Aggiornamento"].fillna("").astype(str).str.strip()
+    df["Note Nutrizionali"] = df["Note Nutrizionali"].fillna("").astype(str)
+    return df[COLONNE_MACROS]
+
+
 def riallinea_settimane_atleta(
     df_dati: pd.DataFrame,
     df_diario: pd.DataFrame,
@@ -858,6 +896,37 @@ def render_allenamento_leggibile(
             "</div>",
             unsafe_allow_html=True,
         )
+
+
+def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
+    r_mac = df_m[df_m["Atleta"] == ath]
+    if r_mac.empty:
+        st.info("Il coach non ha ancora impostato i tuoi macro alimentari.")
+        return
+    u_m = r_mac.iloc[-1]
+    st.markdown(
+        f"""
+        <div class="rp-card">
+            <strong>🥗 Macro Alimentari Assegnati — Obiettivo: {u_m['Obiettivo']}</strong><br/>
+            <small>Aggiornati il: <code>{u_m['Ultimo Aggiornamento'] or '—'}</code></small>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    mc1, mc2, mc3, mc4, mc5 = st.columns(5)
+    with mc1:
+        st.metric("Calorie", f"{int(u_m['Calorie (kcal)'])} kcal")
+    with mc2:
+        st.metric("Proteine", f"{int(u_m['Proteine (g)'])} g")
+    with mc3:
+        st.metric("Carboidrati", f"{int(u_m['Carboidrati (g)'])} g")
+    with mc4:
+        st.metric("Grassi", f"{int(u_m['Grassi (g)'])} g")
+    with mc5:
+        st.metric("Acqua", f"{float(u_m['Acqua (L)']):g} L")
+    if str(u_m["Note Nutrizionali"]).strip():
+        st.caption(f"📌 Note nutrizionali del coach: {u_m['Note Nutrizionali']}")
+
 
 def render_cronometro():
     if "timer_durata" not in st.session_state:
@@ -1070,6 +1139,7 @@ df_dati = carica_dati_carichi()
 df_diario = carica_diario()
 df_profilo = carica_profilo()
 df_scheda = carica_scheda()
+df_macros = carica_macros()
 
 if not df_dati.empty:
     for ath in [a for a in df_dati["Atleta"].unique().tolist() if a]:
@@ -1101,7 +1171,7 @@ st.markdown(
         <div>
             <span class="rp-hero-badge">RP Coaching System · Codice Vitastrong: {VITASTRONG_CODE} ({VITASTRONG_DISCOUNT})</span>
             <p class="rp-hero-title">RP Coaching — Performance & Coaching</p>
-            <p class="rp-hero-sub">Settimane individuali dalla 1, sessioni ordinate, scheda atleta, cronometro, progressi, peso e digestione</p>
+            <p class="rp-hero-sub">Settimane individuali dalla 1, scheda & macros coach, sessioni ordinate, progressi, peso e digestione</p>
         </div>
     </div>
     """,
@@ -1219,17 +1289,24 @@ if st.session_state.utente_loggato is None:
 
     render_box_vitastrong()
 
-# --- LAVAGNA DEL COACH (ADMIN) ---
+# --- LAVAGNA DEL COACH (ADMIN - SENZA CRONOMETRO) ---
 elif st.session_state.utente_loggato in COACH_USERS:
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
-        st.subheader("📋 Lavagna Coach — Controllo Atleti")
+        st.subheader("📋 Lavagna Coach — Controllo & Gestione Atleti")
     with col_out:
         if st.button("Esci", use_container_width=True):
             pulisci_sessione_persistente()
             st.rerun()
 
-    render_cronometro()
+    tutti_atleti_coach = sorted(
+        df_utenti[~df_utenti["Username"].isin(COACH_USERS)]["Username"].unique().tolist()
+    )
+    if not df_dati.empty:
+        tutti_atleti_coach = sorted(
+            set(tutti_atleti_coach)
+            | set([a for a in df_dati["Atleta"].unique().tolist() if a])
+        )
 
     if not df_dati.empty:
         m1, m2, m3, m4 = st.columns(4)
@@ -1245,9 +1322,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
         st.divider()
         f1, f2, f3, f4 = st.columns(4)
         with f1:
-            lista_atleti = ["Tutti gli atleti"] + sorted(
-                [a for a in df_dati["Atleta"].unique().tolist() if a]
-            )
+            lista_atleti = ["Tutti gli atleti"] + tutti_atleti_coach
             filtro_atleta = st.selectbox("Atleta", lista_atleti)
         with f2:
             lista_sett = ["Tutte le settimane"] + sorted(
@@ -1309,14 +1384,563 @@ elif st.session_state.utente_loggato in COACH_USERS:
     st.divider()
     tab_c1, tab_c2, tab_c3, tab_c4 = st.tabs(
         [
-            "💬 Feedback & Note",
-            "📄 Schede Atleti",
-            "⚖️ Peso & Digestione",
+            "✏️ Modifica / Elimina Dati Atleta",
+            "📄 Scheda & Macros Atleta",
+            "💬 Feedback & Benessere",
             "✅ Approvazioni, Rinnovi & Espulsione",
         ]
     )
 
+    # --- TAB COACH 1: MODIFICA / ELIMINA DATI ATLETA ---
     with tab_c1:
+        st.markdown("#### Modifica o elimina i dati registrati di un atleta")
+        if not tutti_atleti_coach:
+            st.info("Nessun atleta disponibile da gestire.")
+        else:
+            ath_edit = st.selectbox(
+                "Seleziona atleta per modificare o eliminare dati",
+                tutti_atleti_coach,
+                key="sel_ath_edit_data",
+            )
+            row_u_ed = df_utenti[df_utenti["Username"] == ath_edit]
+            g_ed = int(row_u_ed.iloc[0]["GiorniSettimana"]) if not row_u_ed.empty else 4
+
+            sub_ed1, sub_ed2, sub_ed3 = st.tabs(
+                ["🏋️ Serie / Carichi", "🩺 Diario Sessione", "⚖️ Peso & Digestione"]
+            )
+
+            with sub_ed1:
+                sub_dati = df_dati[df_dati["Atleta"] == ath_edit].sort_values(
+                    by=["Data", "Sessione", "Esercizio", "N_Serie"],
+                    ascending=[False, True, True, True],
+                )
+                if sub_dati.empty:
+                    st.caption("Nessuna serie registrata per questo atleta.")
+                else:
+                    etichette_serie = {
+                        int(idx): (
+                            f"#{int(idx)} · {r['Data']} · {r['Sessione']} · "
+                            f"{r['Esercizio']} · S{int(r['N_Serie'])}: "
+                            f"{float(r['Peso (kg)']):g} kg x {int(r['Ripetizioni'])} rip ({r['RPE / RIR']})"
+                        )
+                        for idx, r in sub_dati.iterrows()
+                    }
+                    idx_sel_s = st.selectbox(
+                        "Seleziona serie da modificare o eliminare",
+                        options=list(etichette_serie.keys()),
+                        format_func=lambda k: etichehette_serie[k],
+                        key="sel_row_serie_coach",
+                    )
+                    r_cur = df_dati.loc[idx_sel_s]
+
+                    with st.form("form_coach_edit_serie"):
+                        e1, e2, e3 = st.columns([2, 1.5, 1.5])
+                        with e1:
+                            ed_data = st.text_input(
+                                "Data (AAAA-MM-GG)", value=str(r_cur["Data"])
+                            )
+                        with e2:
+                            ed_sess = st.text_input(
+                                "Sessione", value=str(r_cur["Sessione"])
+                            )
+                        with e3:
+                            ed_n_ser = st.number_input(
+                                "N° Serie",
+                                min_value=1,
+                                step=1,
+                                value=int(r_cur["N_Serie"]),
+                            )
+
+                        e4, e5, e6, e7 = st.columns([2.2, 1.2, 1.2, 1.6])
+                        with e4:
+                            ed_es = st.text_input(
+                                "Esercizio", value=str(r_cur["Esercizio"])
+                            )
+                        with e5:
+                            ed_peso = st.number_input(
+                                "Peso (kg)",
+                                min_value=0.0,
+                                step=0.5,
+                                value=float(r_cur["Peso (kg)"]),
+                            )
+                        with e6:
+                            ed_reps = st.number_input(
+                                "Ripetizioni",
+                                min_value=1,
+                                step=1,
+                                value=max(1, int(r_cur["Ripetizioni"])),
+                            )
+                        with e7:
+                            rpe_cur = str(r_cur["RPE / RIR"])
+                            rpe_list = (
+                                OPZIONI_RPE
+                                if rpe_cur in OPZIONI_RPE
+                                else [rpe_cur] + OPZIONI_RPE
+                            )
+                            ed_rpe = st.selectbox("RPE / RIR", rpe_list, index=0)
+
+                        ed_note = st.text_input("Note", value=str(r_cur["Note"]))
+
+                        b_salva_s, b_elim_s = st.columns(2)
+                        with b_salva_s:
+                            salva_s = st.form_submit_button(
+                                "💾 Salva modifiche serie", use_container_width=True
+                            )
+                        with b_elim_s:
+                            elim_s = st.form_submit_button(
+                                "🗑️ Elimina questa serie", use_container_width=True
+                            )
+
+                        if salva_s:
+                            df_dati.loc[idx_sel_s, "Data"] = ed_data.strip()
+                            df_dati.loc[idx_sel_s, "Sessione"] = ed_sess.strip()
+                            df_dati.loc[idx_sel_s, "N_Serie"] = int(ed_n_ser)
+                            df_dati.loc[idx_sel_s, "Esercizio"] = ed_es.strip()
+                            df_dati.loc[idx_sel_s, "Peso (kg)"] = float(ed_peso)
+                            df_dati.loc[idx_sel_s, "Ripetizioni"] = int(ed_reps)
+                            df_dati.loc[idx_sel_s, "RPE / RIR"] = ed_rpe
+                            df_dati.loc[idx_sel_s, "1RM Stimato (kg)"] = calcola_1rm(
+                                ed_peso, ed_reps
+                            )
+                            df_dati.loc[idx_sel_s, "Note"] = ed_note.strip()
+                            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                                df_dati, df_diario, df_profilo, ath_edit, g_ed
+                            )
+                            salva_csv_sicuro(df_dati, FILE_DATI)
+                            st.success("Serie aggiornata con successo!")
+                            st.rerun()
+
+                        if elim_s:
+                            df_dati = df_dati.drop(idx_sel_s).reset_index(drop=True)
+                            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                                df_dati, df_diario, df_profilo, ath_edit, g_ed
+                            )
+                            salva_csv_sicuro(df_dati, FILE_DATI)
+                            st.success("Serie eliminata!")
+                            st.rerun()
+
+            with sub_ed2:
+                sub_diario = df_diario[df_diario["Atleta"] == ath_edit].sort_values(
+                    by="Data", ascending=False
+                )
+                if sub_diario.empty:
+                    st.caption("Nessun feedback di sessione registrato per questo atleta.")
+                else:
+                    etichette_diario = {
+                        int(idx): (
+                            f"#{int(idx)} · {r['Data']} · {r['Sessione']} · "
+                            f"Voto {int(r['Voto Allenamento'])}/10 · Fatica {int(r['Fatica'])}/10"
+                        )
+                        for idx, r in sub_diario.iterrows()
+                    }
+                    idx_sel_d = st.selectbox(
+                        "Seleziona feedback da modificare o eliminare",
+                        options=list(etichette_diario.keys()),
+                        format_func=lambda k: etichehette_diario[k],
+                        key="sel_row_diario_coach",
+                    )
+                    r_d = df_diario.loc[idx_sel_d]
+                    with st.form("form_coach_edit_diario"):
+                        d1, d2 = st.columns(2)
+                        with d1:
+                            ed_d_data = st.text_input("Data", value=str(r_d["Data"]))
+                        with d2:
+                            ed_d_sess = st.text_input(
+                                "Sessione", value=str(r_d["Sessione"])
+                            )
+                        dv1, dv2, dv3, dv4 = st.columns(4)
+                        with dv1:
+                            ed_voto = st.slider(
+                                "Voto", 1, 10, max(1, int(r_d["Voto Allenamento"]))
+                            )
+                        with dv2:
+                            ed_fat = st.slider(
+                                "Fatica", 1, 10, max(1, int(r_d["Fatica"]))
+                            )
+                        with dv3:
+                            ed_str = st.slider(
+                                "Stress", 1, 10, max(1, int(r_d["Stress"]))
+                            )
+                        with dv4:
+                            ed_son = st.slider(
+                                "Sonno", 1, 10, max(1, int(r_d["Sonno"]))
+                            )
+                        ed_nota_c = st.text_area(
+                            "Note Coach", value=str(r_d["Note Coach"])
+                        )
+                        bd_s, bd_e = st.columns(2)
+                        with bd_s:
+                            salva_d = st.form_submit_button(
+                                "💾 Salva feedback", use_container_width=True
+                            )
+                        with bd_e:
+                            elim_d = st.form_submit_button(
+                                "🗑️ Elimina feedback", use_container_width=True
+                            )
+                        if salva_d:
+                            df_diario.loc[idx_sel_d, "Data"] = ed_d_data.strip()
+                            df_diario.loc[idx_sel_d, "Sessione"] = ed_d_sess.strip()
+                            df_diario.loc[idx_sel_d, "Voto Allenamento"] = int(ed_voto)
+                            df_diario.loc[idx_sel_d, "Fatica"] = int(ed_fat)
+                            df_diario.loc[idx_sel_d, "Stress"] = int(ed_str)
+                            df_diario.loc[idx_sel_d, "Sonno"] = int(ed_son)
+                            df_diario.loc[idx_sel_d, "Note Coach"] = ed_nota_c.strip()
+                            salva_csv_sicuro(df_diario, FILE_DIARIO)
+                            st.success("Feedback aggiornato!")
+                            st.rerun()
+                        if elim_d:
+                            df_diario = df_diario.drop(idx_sel_d).reset_index(drop=True)
+                            salva_csv_sicuro(df_diario, FILE_DIARIO)
+                            st.success("Feedback eliminato!")
+                            st.rerun()
+
+            with sub_ed3:
+                sub_prof = df_profilo[df_profilo["Atleta"] == ath_edit].sort_values(
+                    by="Data", ascending=False
+                )
+                if sub_prof.empty:
+                    st.caption("Nessun check fisico/digestivo per questo atleta.")
+                else:
+                    etichette_prof = {
+                        int(idx): (
+                            f"#{int(idx)} · {r['Data']} · {float(r['Peso Corporeo (kg)']):g} kg · "
+                            f"{r['Problemi Digestivi']}"
+                        )
+                        for idx, r in sub_prof.iterrows()
+                    }
+                    idx_sel_p = st.selectbox(
+                        "Seleziona check da modificare o eliminare",
+                        options=list(etichette_prof.keys()),
+                        format_func=lambda k: etichehette_prof[k],
+                        key="sel_row_prof_coach",
+                    )
+                    r_p = df_profilo.loc[idx_sel_p]
+                    with st.form("form_coach_edit_prof"):
+                        ep1, ep2, ep3 = st.columns(3)
+                        with ep1:
+                            ed_p_data = st.text_input("Data", value=str(r_p["Data"]))
+                        with ep2:
+                            ed_p_peso = st.number_input(
+                                "Peso (kg)",
+                                min_value=30.0,
+                                max_value=250.0,
+                                step=0.1,
+                                value=float(r_p["Peso Corporeo (kg)"]),
+                            )
+                        with ep3:
+                            ed_p_alt = st.number_input(
+                                "Altezza (cm)",
+                                min_value=120,
+                                max_value=230,
+                                step=1,
+                                value=max(120, int(r_p["Altezza (cm)"])),
+                            )
+                        ep4, ep5 = st.columns([1.2, 1.8])
+                        with ep4:
+                            ed_p_fame = st.slider(
+                                "Fame (1-10)", 1, 10, max(1, int(r_p["Fame (1-10)"]))
+                            )
+                        with ep5:
+                            ed_p_dig = st.text_input(
+                                "Problemi Digestivi", value=str(r_p["Problemi Digestivi"])
+                            )
+                        ed_p_det = st.text_area(
+                            "Dettagli", value=str(r_p["Dettagli Digestione / Alimentazione"])
+                        )
+                        bp_s, bp_e = st.columns(2)
+                        with bp_s:
+                            salva_p = st.form_submit_button(
+                                "💾 Salva check", use_container_width=True
+                            )
+                        with bp_e:
+                            elim_p = st.form_submit_button(
+                                "🗑️ Elimina check", use_container_width=True
+                            )
+                        if salva_p:
+                            df_profilo.loc[idx_sel_p, "Data"] = ed_p_data.strip()
+                            df_profilo.loc[idx_sel_p, "Peso Corporeo (kg)"] = float(
+                                ed_p_peso
+                            )
+                            df_profilo.loc[idx_sel_p, "Altezza (cm)"] = int(ed_p_alt)
+                            df_profilo.loc[idx_sel_p, "Fame (1-10)"] = int(ed_p_fame)
+                            df_profilo.loc[idx_sel_p, "Problemi Digestivi"] = (
+                                ed_p_dig.strip()
+                            )
+                            df_profilo.loc[
+                                idx_sel_p, "Dettagli Digestione / Alimentazione"
+                            ] = ed_p_det.strip()
+                            salva_csv_sicuro(df_profilo, FILE_PROFILO)
+                            st.success("Check aggiornato!")
+                            st.rerun()
+                        if elim_p:
+                            df_profilo = df_profilo.drop(idx_sel_p).reset_index(drop=True)
+                            salva_csv_sicuro(df_profilo, FILE_PROFILO)
+                            st.success("Check eliminato!")
+                            st.rerun()
+
+    # --- TAB COACH 2: CARICA E MODIFICA SCHEDA & MACROS ATLETA ---
+    with tab_c2:
+        if not tutti_atleti_coach:
+            st.info("Nessun atleta registrato a cui assegnare scheda o macro.")
+        else:
+            ath_plan = st.selectbox(
+                "Seleziona atleta per Scheda & Macros",
+                tutti_atleti_coach,
+                key="sel_ath_plan_coach",
+            )
+            row_u_pl = df_utenti[df_utenti["Username"] == ath_plan]
+            g_pl = int(row_u_pl.iloc[0]["GiorniSettimana"]) if not row_u_pl.empty else 4
+            sess_opts_pl = [
+                s for s in opzioni_sessioni_da_giorni(g_pl) if s != "Sessione Personalizzata..."
+            ] + ["Sessione Extra..."]
+
+            st.markdown("#### 🥗 Imposta / Modifica Macro Alimentari")
+            mac_att = df_macros[df_macros["Atleta"] == ath_plan]
+            m_last = mac_att.iloc[-1] if not mac_att.empty else None
+
+            with st.form("form_coach_macros"):
+                mo1, mo2 = st.columns([2, 2])
+                with mo1:
+                    m_ob = st.text_input(
+                        "Obiettivo",
+                        value=str(m_last["Obiettivo"])
+                        if m_last is not None
+                        else "Ipertrofia / Ricomposizione",
+                    )
+                with mo2:
+                    m_kcal = st.number_input(
+                        "Calorie (kcal)",
+                        min_value=0,
+                        max_value=8000,
+                        step=25,
+                        value=int(m_last["Calorie (kcal)"]) if m_last is not None else 2500,
+                    )
+
+                mm1, mm2, mm3, mm4 = st.columns(4)
+                with mm1:
+                    m_pro = st.number_input(
+                        "Proteine (g)",
+                        min_value=0,
+                        max_value=600,
+                        step=5,
+                        value=int(m_last["Proteine (g)"]) if m_last is not None else 180,
+                    )
+                with mm2:
+                    m_cho = st.number_input(
+                        "Carboidrati (g)",
+                        min_value=0,
+                        max_value=1200,
+                        step=5,
+                        value=int(m_last["Carboidrati (g)"])
+                        if m_last is not None
+                        else 280,
+                    )
+                with mm3:
+                    m_fat = st.number_input(
+                        "Grassi (g)",
+                        min_value=0,
+                        max_value=400,
+                        step=5,
+                        value=int(m_last["Grassi (g)"]) if m_last is not None else 70,
+                    )
+                with mm4:
+                    m_wat = st.number_input(
+                        "Acqua (L)",
+                        min_value=0.0,
+                        max_value=15.0,
+                        step=0.5,
+                        value=float(m_last["Acqua (L)"]) if m_last is not None else 3.0,
+                    )
+
+                m_note = st.text_area(
+                    "Note nutrizionali / indicazioni pasti",
+                    value=str(m_last["Note Nutrizionali"]) if m_last is not None else "",
+                    height=75,
+                )
+
+                if st.form_submit_button(
+                    "💾 Salva Macro Alimentari", use_container_width=True
+                ):
+                    nuova_r_mac = pd.DataFrame(
+                        [
+                            [
+                                ath_plan,
+                                m_ob.strip() or "Coaching",
+                                int(m_kcal),
+                                int(m_pro),
+                                int(m_cho),
+                                int(m_fat),
+                                float(m_wat),
+                                str(datetime.date.today()),
+                                m_note.strip(),
+                            ]
+                        ],
+                        columns=COLONNE_MACROS,
+                    )
+                    df_macros = df_macros[df_macros["Atleta"] != ath_plan]
+                    df_macros = pd.concat([df_macros, nuova_r_mac], ignore_index=True)
+                    salva_csv_sicuro(df_macros, FILE_MACROS)
+                    st.success(f"Macro alimentari salvati per {ath_plan}!")
+                    st.rerun()
+
+            st.divider()
+            st.markdown("#### 📄 Carica o modifica Scheda di Allenamento")
+
+            with st.form("form_coach_add_scheda", clear_on_submit=True):
+                cs1, cs2 = st.columns([2.5, 1])
+                with cs1:
+                    sch_sess = st.selectbox("Sessione", sess_opts_pl)
+                with cs2:
+                    sch_ord = st.number_input("Ordine", min_value=1, step=1, value=1)
+                sch_sess_ex = st.text_input("Nome sessione (se scelto 'Sessione Extra...')")
+
+                ce1, ce2 = st.columns([2.5, 1.5])
+                with ce1:
+                    sch_es_sel = st.selectbox("Esercizio", LISTA_ESERCIZI_ESTESA)
+                with ce2:
+                    sch_es_txt = st.text_input("Oppure scrivi esercizio")
+
+                ct1, ct2, ct3 = st.columns(3)
+                with ct1:
+                    sch_ser = st.text_input("Serie Target", value="3")
+                with ct2:
+                    sch_rep = st.text_input("Ripetizioni Target", value="8-10")
+                with ct3:
+                    sch_rpe = st.text_input("RPE / Recupero", value="RPE 8 · 2'")
+
+                sch_note = st.text_input("Note esecuzione / progressione")
+
+                if st.form_submit_button(
+                    "➕ Aggiungi esercizio in scheda", use_container_width=True
+                ):
+                    s_fin = (
+                        sch_sess_ex.strip()
+                        if sch_sess == "Sessione Extra..."
+                        else sch_sess
+                    )
+                    e_fin = (
+                        sch_es_txt.strip()
+                        if sch_es_sel == "Altro (scrivi tu...)"
+                        else sch_es_sel
+                    )
+                    if s_fin and e_fin:
+                        riga_nuova_sc = pd.DataFrame(
+                            [
+                                [
+                                    ath_plan,
+                                    s_fin,
+                                    int(sch_ord),
+                                    e_fin,
+                                    sch_ser.strip(),
+                                    sch_rep.strip(),
+                                    sch_rpe.strip(),
+                                    sch_note.strip(),
+                                ]
+                            ],
+                            columns=COLONNE_SCHEDA,
+                        )
+                        df_scheda = pd.concat(
+                            [df_scheda, riga_nuova_sc], ignore_index=True
+                        )
+                        salva_csv_sicuro(df_scheda, FILE_SCHEDA)
+                        st.success(f"Aggiunto '{e_fin}' alla scheda di {ath_plan}.")
+                        st.rerun()
+                    else:
+                        st.warning("Inserisci sessione ed esercizio.")
+
+            sch_ath_df = df_scheda[df_scheda["Atleta"] == ath_plan].sort_values(
+                by=["Sessione", "Ordine"]
+            )
+            if not sch_ath_df.empty:
+                st.dataframe(
+                    sch_ath_df.drop(columns=["Atleta"]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                map_sch_rows = {
+                    int(idx): (
+                        f"#{int(idx)} · {r['Sessione']} · Ord {int(r['Ordine'])} · "
+                        f"{r['Esercizio']} ({r['Serie Target']}x{r['Ripetizioni Target']})"
+                    )
+                    for idx, r in sch_ath_df.iterrows()
+                }
+                idx_sch_ed = st.selectbox(
+                    "Seleziona riga scheda da modificare o eliminare",
+                    options=list(map_sch_rows.keys()),
+                    format_func=lambda k: map_sch_rows[k],
+                    key="sel_sch_row_coach",
+                )
+                r_sc_cur = df_scheda.loc[idx_sch_ed]
+                with st.form("form_coach_edit_scheda"):
+                    us1, us2, us3 = st.columns([2, 1, 2])
+                    with us1:
+                        ed_sc_sess = st.text_input(
+                            "Sessione", value=str(r_sc_cur["Sessione"])
+                        )
+                    with us2:
+                        ed_sc_ord = st.number_input(
+                            "Ordine",
+                            min_value=1,
+                            step=1,
+                            value=int(r_sc_cur["Ordine"]),
+                        )
+                    with us3:
+                        ed_sc_es = st.text_input(
+                            "Esercizio", value=str(r_sc_cur["Esercizio"])
+                        )
+
+                    ut1, ut2, ut3 = st.columns(3)
+                    with ut1:
+                        ed_sc_ser = st.text_input(
+                            "Serie Target", value=str(r_sc_cur["Serie Target"])
+                        )
+                    with ut2:
+                        ed_sc_rep = st.text_input(
+                            "Ripetizioni Target",
+                            value=str(r_sc_cur["Ripetizioni Target"]),
+                        )
+                    with ut3:
+                        ed_sc_rpe = st.text_input(
+                            "RPE / Recupero", value=str(r_sc_cur["RPE / Recupero"])
+                        )
+
+                    ed_sc_note = st.text_input(
+                        "Note Scheda", value=str(r_sc_cur["Note Scheda"])
+                    )
+
+                    bsc_s, bsc_e = st.columns(2)
+                    with bsc_s:
+                        salva_sc = st.form_submit_button(
+                            "💾 Salva riga scheda", use_container_width=True
+                        )
+                    with bsc_e:
+                        elim_sc = st.form_submit_button(
+                            "🗑️ Elimina riga scheda", use_container_width=True
+                        )
+
+                    if salva_sc:
+                        df_scheda.loc[idx_sch_ed, "Sessione"] = ed_sc_sess.strip()
+                        df_scheda.loc[idx_sch_ed, "Ordine"] = int(ed_sc_ord)
+                        df_scheda.loc[idx_sch_ed, "Esercizio"] = ed_sc_es.strip()
+                        df_scheda.loc[idx_sch_ed, "Serie Target"] = ed_sc_ser.strip()
+                        df_scheda.loc[idx_sch_ed, "Ripetizioni Target"] = (
+                            ed_sc_rep.strip()
+                        )
+                        df_scheda.loc[idx_sch_ed, "RPE / Recupero"] = ed_sc_rpe.strip()
+                        df_scheda.loc[idx_sch_ed, "Note Scheda"] = ed_sc_note.strip()
+                        salva_csv_sicuro(df_scheda, FILE_SCHEDA)
+                        st.success("Riga scheda aggiornata!")
+                        st.rerun()
+
+                    if elim_sc:
+                        df_scheda = df_scheda.drop(idx_sch_ed).reset_index(drop=True)
+                        salva_csv_sicuro(df_scheda, FILE_SCHEDA)
+                        st.success("Riga scheda eliminata!")
+                        st.rerun()
+
+    # --- TAB COACH 3: FEEDBACK & BENESSERE ---
+    with tab_c3:
         if not df_diario.empty:
             diario_coach = df_diario.copy()
             if "filtro_atleta" in locals() and filtro_atleta != "Tutti gli atleti":
@@ -1351,35 +1975,23 @@ elif st.session_state.utente_loggato in COACH_USERS:
         else:
             st.info("Nessun feedback di sessione inviato finora.")
 
-    with tab_c2:
-        if not df_scheda.empty:
-            scheda_coach = df_scheda.copy()
-            if "filtro_atleta" in locals() and filtro_atleta != "Tutti gli atleti":
-                scheda_coach = scheda_coach[scheda_coach["Atleta"] == filtro_atleta]
-            st.dataframe(
-                scheda_coach.sort_values(by=["Atleta", "Sessione", "Ordine"]),
-                use_container_width=True,
-                hide_index=True,
-            )
-        else:
-            st.info("Nessuna scheda trascritta dagli atleti finora.")
-
-    with tab_c3:
+        st.divider()
         if not df_profilo.empty:
             prof_coach = df_profilo.copy()
             if "filtro_atleta" in locals() and filtro_atleta != "Tutti gli atleti":
                 prof_coach = prof_coach[prof_coach["Atleta"] == filtro_atleta]
             if "filtro_sett" in locals() and filtro_sett != "Tutte le settimane":
                 prof_coach = prof_coach[prof_coach["Settimana"] == filtro_sett]
-
+            st.markdown("**Check peso, appetito e digestione:**")
             st.dataframe(
                 prof_coach.sort_values(by="Data", ascending=False),
                 use_container_width=True,
                 hide_index=True,
             )
         else:
-            st.info("Nessun check fisico o digestivo registrato dagli atleti finora.")
+            st.info("Nessun check fisico o digestivo registrato finora.")
 
+    # --- TAB COACH 4: APPROVAZIONI, RINNOVI & ESPULSIONE ---
     with tab_c4:
         st.markdown("#### Approvazione manuale ragazzi registrati")
         in_attesa = df_utenti[
@@ -1503,6 +2115,29 @@ else:
             st.rerun()
 
     render_cronometro()
+    render_box_macros_atleta(df_macros, atleta)
+
+    mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta].sort_values(
+        by=["Sessione", "Ordine"]
+    )
+    if not mia_scheda_coach.empty:
+        with st.expander("📄 La tua Scheda Assegnata dal Coach", expanded=False):
+            for sess_sc, grp_sc in mia_scheda_coach.groupby("Sessione", sort=False):
+                st.markdown(f"**{sess_sc}**")
+                st.dataframe(
+                    grp_sc[
+                        [
+                            "Ordine",
+                            "Esercizio",
+                            "Serie Target",
+                            "Ripetizioni Target",
+                            "RPE / Recupero",
+                            "Note Scheda",
+                        ]
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
@@ -1766,9 +2401,9 @@ else:
 
     # --- TAB 2: TRASCRIZIONE SCHEDA ---
     with tab_scheda:
-        st.markdown("#### Trascrivi la tua scheda di allenamento")
+        st.markdown("#### Trascrivi o consulta la tua scheda")
         st.caption(
-            "Inserisci gli esercizi previsti per ciascuna sessione così hai sempre la scheda a portata di mano e il coach può consultarla."
+            "Puoi trascrivere qui i tuoi esercizi per sessione; se il coach ha caricato una scheda ufficiale, la trovi anche nel riquadro qui sopra."
         )
 
         with st.form("form_trascrivi_scheda", clear_on_submit=True):
@@ -1860,7 +2495,16 @@ else:
             ).groupby("Sessione", sort=False):
                 st.markdown(f"**📌 {sess_n}**")
                 st.dataframe(
-                    g_sch[["Ordine", "Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]],
+                    g_sch[
+                        [
+                            "Ordine",
+                            "Esercizio",
+                            "Serie Target",
+                            "Ripetizioni Target",
+                            "RPE / Recupero",
+                            "Note Scheda",
+                        ]
+                    ],
                     use_container_width=True,
                     hide_index=True,
                 )
