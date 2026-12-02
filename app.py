@@ -1537,10 +1537,14 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         )
                         for idx, r in sub_diario.iterrows()
                     }
+                    etichette_diario = {
+                        int(idx): f"#{int(idx)} · {r['Data']} · {r['Sessione']} · Voto {int(r['Voto Allenamento'])}/10 · Fatica {int(r['Fatica'])}/10"
+                        for idx, r in sub_diario.iterrows()
+                    }
                     idx_sel_d = st.selectbox(
                         "Seleziona feedback da modificare o eliminare",
                         options=list(etichette_diario.keys()),
-                        format_func=lambda k: etichehette_diario[k],
+                        format_func=lambda k, m=etichette_diario: m.get(k, str(k)),
                         key="sel_row_diario_coach",
                     )
                     r_d = df_diario.loc[idx_sel_d]
@@ -1612,10 +1616,14 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         )
                         for idx, r in sub_prof.iterrows()
                     }
+                    etichette_prof = {
+                        int(idx): f"#{int(idx)} · {r['Data']} · {float(r['Peso Corporeo (kg)']):g} kg · {r['Problemi Digestivi']}"
+                        for idx, r in sub_prof.iterrows()
+                    }
                     idx_sel_p = st.selectbox(
                         "Seleziona check da modificare o eliminare",
                         options=list(etichette_prof.keys()),
-                        format_func=lambda k: etichehette_prof[k],
+                        format_func=lambda k, m=etichette_prof: m.get(k, str(k)),
                         key="sel_row_prof_coach",
                     )
                     r_p = df_profilo.loc[idx_sel_p]
@@ -1869,10 +1877,14 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     )
                     for idx, r in sch_ath_df.iterrows()
                 }
+                map_sch_rows = {
+                    int(idx): f"#{int(idx)} · {r['Sessione']} · Ord {int(r['Ordine'])} · {r['Esercizio']} ({r['Serie Target']}x{r['Ripetizioni Target']})"
+                    for idx, r in sch_ath_df.iterrows()
+                }
                 idx_sch_ed = st.selectbox(
                     "Seleziona riga scheda da modificare o eliminare",
                     options=list(map_sch_rows.keys()),
-                    format_func=lambda k: map_sch_rows[k],
+                    format_func=lambda k, m=map_sch_rows: m.get(k, str(k)),
                     key="sel_sch_row_coach",
                 )
                 r_sc_cur = df_scheda.loc[idx_sch_ed]
