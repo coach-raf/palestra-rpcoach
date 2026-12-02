@@ -2328,6 +2328,56 @@ else:
             pulisci_sessione_persistente()
             st.rerun()
 
+    # --- FOTO & DOCUMENTI CARICATI DAL COACH (VISIBILITA DIRETTA ATLETA) ---
+    _ath_folder_name = str(atleta).strip().lower()
+    _ath_files_dir = Path("file_coach") / _ath_folder_name
+    _est_img = {".png", ".jpg", ".jpeg", ".webp"}
+    _est_doc = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
+    _lista_file_ath = []
+    if _ath_files_dir.exists() and _ath_files_dir.is_dir():
+        _lista_file_ath = sorted(
+            [
+                f for f in _ath_files_dir.iterdir()
+                if f.is_file() and f.suffix.lower() in (_est_img | _est_doc)
+            ],
+            key=lambda x: x.stat().st_mtime,
+            reverse=True,
+        )
+
+    st.markdown("### 🖼️ Foto & Documenti dal tuo Coach")
+    if _lista_file_ath:
+        for _idx_f, _f_item in enumerate(_lista_file_ath):
+            _ext_f = _f_item.suffix.lower()
+            _bytes_f = _f_item.read_bytes()
+            if _ext_f in _est_img:
+                st.image(_bytes_f, caption=_f_item.name, use_container_width=True)
+                st.download_button(
+                    label=f"⬇️ Scarica foto ({_f_item.name})",
+                    data=_bytes_f,
+                    file_name=_f_item.name,
+                    key=f"dl_foto_ath_{_ath_folder_name}_{_idx_f}_{_f_item.name}",
+                )
+            else:
+                _c1, _c2 = st.columns([3.5, 1.5])
+                with _c1:
+                    st.markdown(f"📄 **{_f_item.name}**")
+                with _c2:
+                    st.download_button(
+                        label="⬇️ Scarica",
+                        data=_bytes_f,
+                        file_name=_f_item.name,
+                        key=f"dl_doc_ath_{_ath_folder_name}_{_idx_f}_{_f_item.name}",
+                        use_container_width=True,
+                    )
+                if _ext_f in {".txt", ".csv"}:
+                    with st.expander(f"👁️ Leggi {_f_item.name}", expanded=False):
+                        st.code(_bytes_f.decode("utf-8", errors="replace")[:15000], language=None)
+    else:
+        st.caption(
+            f"Nessuna foto o documento presente al momento in `file_coach/{_ath_folder_name}`."
+        )
+
+
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
