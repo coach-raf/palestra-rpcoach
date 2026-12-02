@@ -17,6 +17,8 @@ FILE_DIARIO = "diario_sessioni.csv"
 FILE_PROFILO = "profilo_benessere.csv"
 FILE_SCHEDA = "scheda_atleti.csv"
 FILE_MACROS = "macros_atleti.csv"
+FILE_CHAT = "chat_privata.csv"
+COLONNE_CHAT = ["Timestamp", "Atleta", "Mittente", "Ruolo", "Messaggio"]
 
 LOGO_FILES = ["logo_rp.jpg", "logo_rp.png", "logo_rp.jpeg", "unnamed.jpg"]
 
@@ -1122,6 +1124,66 @@ def render_cronometro():
         )
 
 
+
+def carica_chat() -> pd.DataFrame:
+    if os.path.exists(FILE_CHAT):
+        df = pd.read_csv(FILE_CHAT, dtype=str).fillna("")
+    else:
+        df = pd.DataFrame(columns=COLONNE_CHAT)
+    for col in COLONNE_CHAT:
+        if col not in df.columns:
+            df[col] = ""
+    df["Atleta"] = df["Atleta"].astype(str).str.strip().str.lower()
+    df["Mittente"] = df["Mittente"].astype(str).str.strip()
+    df["Ruolo"] = df["Ruolo"].astype(str).str.strip().str.lower()
+    df["Messaggio"] = df["Messaggio"].astype(str)
+    df["Timestamp"] = df["Timestamp"].astype(str)
+    return df[COLONNE_CHAT]
+
+
+def render_thread_chat(df_c: pd.DataFrame, atleta: str, chiave_prefisso: str, consenti_elimina: bool = False):
+    sub_c = df_c[df_c["Atleta"] == str(atleta).strip().lower()].copy()
+    if sub_c.empty:
+        st.info("Nessun messaggio ancora in questa chat privata. Scrivi il primo messaggio qui sotto!")
+        return df_c
+
+    for idx_m, r_m in sub_c.iterrows():
+        is_coach = str(r_m["Ruolo"]).strip().lower() == "coach"
+        autore_lbl = f"🐺 Coach ({r_m['Mittente'] or 'coach'})" if is_coach else f"🏋️ {str(r_m['Atleta']).capitalize()}"
+        ts_lbl = str(r_m["Timestamp"])
+        msg_txt = str(r_m["Messaggio"])
+        bordo_col = "#e11d48" if is_coach else "#38bdf8"
+
+        if consenti_elimina:
+            c_msg, c_del = st.columns([6.5, 1])
+            with c_msg:
+                st.markdown(
+                    f"""
+                    <div class="rp-card-soft" style="border-left:3px solid {bordo_col};padding:10px 14px;margin:6px 0;">
+                        <strong>{autore_lbl}</strong> · <small style="opacity:0.7;">{ts_lbl}</small>
+                        <p style="margin:6px 0 0 0;white-space:pre-wrap;">{msg_txt}</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with c_del:
+                if st.button("🗑️", key=f"{chiave_prefisso}_del_{idx_m}", help="Elimina messaggio"):
+                    df_c = df_c.drop(idx_m).reset_index(drop=True)
+                    salva_csv_sicuro(df_c, FILE_CHAT)
+                    st.rerun()
+        else:
+            st.markdown(
+                f"""
+                <div class="rp-card-soft" style="border-left:3px solid {bordo_col};padding:10px 14px;margin:6px 0;">
+                    <strong>{autore_lbl}</strong> · <small style="opacity:0.7;">{ts_lbl}</small>
+                    <p style="margin:6px 0 0 0;white-space:pre-wrap;">{msg_txt}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+    return df_c
+
+
 def render_box_vitastrong():
     st.markdown(
         f"""
@@ -1141,6 +1203,7 @@ df_diario = carica_diario()
 df_profilo = carica_profilo()
 df_scheda = carica_scheda()
 df_macros = carica_macros()
+df_chat = carica_chat()
 
 if not df_dati.empty:
     for ath in [a for a in df_dati["Atleta"].unique().tolist() if a]:
@@ -2182,6 +2245,71 @@ elif st.session_state.utente_loggato in COACH_USERS:
         else:
             st.info("Non ci sono account atleta registrati al momento.")
 
+
+    st.divider()
+    st.markdown("### 💬 Chat Privata con gli Atleti")
+    if not tutti_atleti_coach:
+        st.info("Nessun atleta registrato con cui chattare.")
+    else:
+        # Ordina mettendo prima gli atleti il cui ultimo messaggio è dell'atleta
+        def _ha_risposta_atleta(ath_name: str) -> bool:
+            s_m = df_chat[df_chat["Atleta"] == ath_name]
+            if s_m.empty:
+                return False
+            return str(s_m.iloc[-1]["Ruolo"]).strip().lower() != "coach"
+
+        atleti_ordinati_chat = sorted(
+            tutti_atleti_coach,
+            key=lambda a: (0 if _ha_risposta_atleta(a) else 1, a),
+        )
+        pendenti_chat = [a for a in atleti_ordinati_chat if _ha_risposta_atleta(a)]
+        if pendenti_chat:
+            st.info(
+                "✉️ Ultimo messaggio da leggere/rispondere dall'atleta: "
+                + ", ".join([f"**{a.capitalize()}**" for a in pendenti_chat])
+            )
+
+        ath_chat_sel = st.selectbox(
+            "Seleziona chat privata atleta",
+            atleti_ordinati_chat,
+            format_func=lambda a: f"{'✉️ ' if _ha_risposta_atleta(a) else '💬 '}{a.capitalize()}",
+            key="sel_ath_chat_coach",
+        )
+
+        df_chat = render_thread_chat(
+            df_chat,
+            ath_chat_sel,
+            chiave_prefisso=f"coach_chat_{ath_chat_sel}",
+            consenti_elimina=True,
+        )
+
+        with st.form(f"form_chat_coach_{ath_chat_sel}", clear_on_submit=True):
+            msg_coach_in = st.text_area(
+                f"Rispondi in privato a {ath_chat_sel.capitalize()}",
+                height=80,
+                placeholder="Scrivi qui indicazioni su scheda, carichi, alimentazione o recupero...",
+            )
+            if st.form_submit_button("📤 Invia messaggio privato", use_container_width=True):
+                if msg_coach_in.strip():
+                    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                    nuova_m = pd.DataFrame(
+                        [
+                            [
+                                now_str,
+                                ath_chat_sel,
+                                str(st.session_state.utente_loggato),
+                                "coach",
+                                msg_coach_in.strip(),
+                            ]
+                        ],
+                        columns=COLONNE_CHAT,
+                    )
+                    df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
+                    salva_csv_sicuro(df_chat, FILE_CHAT)
+                    st.rerun()
+                else:
+                    st.warning("Scrivi un messaggio prima di inviare.")
+
     render_box_vitastrong()
 
 # --- AREA PERSONALE DELL'ATLETA ---
@@ -2953,6 +3081,43 @@ else:
                 st.rerun()
     else:
         st.info("Non hai ancora registrato nessuna serie. Inizia dalla prima scheda qui sopra.")
+
+
+    st.divider()
+    st.markdown("### 💬 Chat Privata con il Coach")
+    st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
+    df_chat = render_thread_chat(
+        df_chat,
+        atleta,
+        chiave_prefisso=f"ath_chat_{atleta}",
+        consenti_elimina=False,
+    )
+    with st.form(f"form_chat_atleta_{atleta}", clear_on_submit=True):
+        msg_ath_in = st.text_area(
+            "Il tuo messaggio per il coach",
+            height=80,
+            placeholder="Chiedi chiarimenti sulla scheda, sui macro, su un esercizio o aggiorna su come ti senti...",
+        )
+        if st.form_submit_button("📤 Invia al coach", use_container_width=True):
+            if msg_ath_in.strip():
+                now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                nuova_m = pd.DataFrame(
+                    [
+                        [
+                            now_str,
+                            atleta,
+                            atleta,
+                            "atleta",
+                            msg_ath_in.strip(),
+                        ]
+                    ],
+                    columns=COLONNE_CHAT,
+                )
+                df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
+                salva_csv_sicuro(df_chat, FILE_CHAT)
+                st.rerun()
+            else:
+                st.warning("Scrivi un messaggio prima di inviare.")
 
     render_box_vitastrong()
 
