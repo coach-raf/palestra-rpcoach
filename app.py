@@ -2381,6 +2381,59 @@ else:
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
+    # --- SEZIONE APPOSITA E COMPATTA: FILE & FOTO DAL COACH ---
+    _ath_f_key = str(atleta).strip().lower()
+    _ath_f_dir = Path("file_coach") / _ath_f_key
+    _ext_img_c = {".png", ".jpg", ".jpeg", ".webp"}
+    _ext_doc_c = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
+    _files_c = []
+    if _ath_f_dir.exists() and _ath_f_dir.is_dir():
+        _files_c = sorted(
+            [
+                f for f in _ath_f_dir.iterdir()
+                if f.is_file() and f.suffix.lower() in (_ext_img_c | _ext_doc_c)
+            ],
+            key=lambda x: x.stat().st_mtime,
+            reverse=True,
+        )
+
+    if _files_c:
+        with st.expander(f"🗂️ Materiali dal Coach ({len(_files_c)} file)", expanded=False):
+            _imgs_c = [f for f in _files_c if f.suffix.lower() in _ext_img_c]
+            _docs_c = [f for f in _files_c if f.suffix.lower() not in _ext_img_c]
+
+            if _imgs_c:
+                st.caption("Foto")
+                _cols_img = st.columns(min(3, len(_imgs_c)))
+                for _i, _im in enumerate(_imgs_c):
+                    _b_im = _im.read_bytes()
+                    with _cols_img[_i % len(_cols_img)]:
+                        st.image(_b_im, caption=_im.name, width=190)
+                        st.download_button(
+                            label="⬇️ Scarica",
+                            data=_b_im,
+                            file_name=_im.name,
+                            key=f"cmp_dl_img_{_ath_f_key}_{_i}_{_im.name}",
+                            use_container_width=True,
+                        )
+
+            if _docs_c:
+                st.caption("Documenti")
+                for _j, _dc in enumerate(_docs_c):
+                    _b_dc = _dc.read_bytes()
+                    _r1, _r2 = st.columns([4, 1.2])
+                    with _r1:
+                        st.markdown(f"<small>📄 <strong>{_dc.name}</strong></small>", unsafe_allow_html=True)
+                    with _r2:
+                        st.download_button(
+                            label="⬇️ File",
+                            data=_b_dc,
+                            file_name=_dc.name,
+                            key=f"cmp_dl_doc_{_ath_f_key}_{_j}_{_dc.name}",
+                            use_container_width=True,
+                        )
+
+
     mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta].sort_values(
         by=["Sessione", "Ordine"]
     )
