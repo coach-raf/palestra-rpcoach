@@ -2345,8 +2345,8 @@ else:
     )
     if _file_coach_ath:
         with st.expander(f"📁 Documenti e foto dal coach ({len(_file_coach_ath)})", expanded=False):
-            _f_imgs = [f for f in _file_coach_ath if f.suffix.lower() in _img_ext_c]
-            _f_docs = [f for f in _file_coach_ath if f.suffix.lower() not in _img_ext_c]
+            _f_imgs = [Path(f) for f in _file_coach_ath if Path(f).suffix.lower() in _img_ext_c]
+            _f_docs = [Path(f) for f in _file_coach_ath if Path(f).suffix.lower() not in _img_ext_c]
             if _f_imgs:
                 st.caption("Foto")
                 _cols_i = st.columns(min(4, len(_f_imgs)))
