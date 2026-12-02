@@ -2328,11 +2328,6 @@ else:
             pulisci_sessione_persistente()
             st.rerun()
 
-    if _ath_files_dir.exists() and _ath_files_dir.is_dir():
-        _lista_file_ath = sorted(
-            [
-                f for f in _ath_files_dir.iterdir()
-                if f.is_file() and f.suffix.lower() in (_est_img | _est_doc)
             ],
             key=lambda x: x.stat().st_mtime,
             reverse=True,
