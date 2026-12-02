@@ -1425,10 +1425,14 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         )
                         for idx, r in sub_dati.iterrows()
                     }
+                    etichette_serie = {
+                        int(idx): f"#{int(idx)} · {r['Data']} · {r['Sessione']} · {r['Esercizio']} · S{int(r['N_Serie'])}: {float(r['Peso (kg)']):g} kg x {int(r['Ripetizioni'])} rip"
+                        for idx, r in sub_dati.iterrows()
+                    }
                     idx_sel_s = st.selectbox(
                         "Seleziona serie da modificare o eliminare",
                         options=list(etichette_serie.keys()),
-                        format_func=lambda k: etichehette_serie[k],
+                        format_func=lambda k, m=etichette_serie: m.get(k, str(k)),
                         key="sel_row_serie_coach",
                     )
                     r_cur = df_dati.loc[idx_sel_s]
