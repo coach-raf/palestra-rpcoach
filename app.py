@@ -739,7 +739,6 @@ def render_allenamento_leggibile(
     df_diario_sub: pd.DataFrame | None = None,
     df_scheda_sub: pd.DataFrame | None = None,
 ):
-    """Renderizza l'allenamento in modo ordinato e umano: raggruppato per Data/Sessione/Esercizio."""
     if df_serie.empty:
         st.info("Nessun allenamento trovato con i filtri selezionati.")
         return
@@ -758,7 +757,6 @@ def render_allenamento_leggibile(
         num_ser_sess = len(grp_sess)
         num_es_sess = grp_sess["Esercizio"].nunique()
 
-        # Eventuale feedback associato a quel giorno/sessione
         fb_riga = None
         if df_diario_sub is not None and not df_diario_sub.empty:
             match_fb = df_diario_sub[
@@ -772,11 +770,9 @@ def render_allenamento_leggibile(
 
         fb_html = ""
         if fb_riga is not None:
-            nota_txt = (
-                str(fb_riga["Note Coach"]).strip() or "Nessuna nota aggiuntiva"
-            )
+            nota_txt = str(fb_riga["Note Coach"]).strip() or "Nessuna nota aggiuntiva"
             fb_html = (
-                f'<div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,0.1);font-size:0.88rem;">'
+                '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,0.1);font-size:0.88rem;">'
                 f'<strong>Check sessione:</strong> Voto <strong>{fb_riga["Voto Allenamento"]}/10</strong> · '
                 f'Fatica <strong>{fb_riga["Fatica"]}/10</strong> · Stress <strong>{fb_riga["Stress"]}/10</strong> · '
                 f'Sonno <strong>{fb_riga["Sonno"]}/10</strong><br/>'
@@ -792,7 +788,6 @@ def render_allenamento_leggibile(
             max_1rm_es = grp_es["1RM Stimato (kg)"].max()
             max_peso_es = grp_es["Peso (kg)"].max()
 
-            # Target in scheda se trascritto
             target_html = ""
             if df_scheda_sub is not None and not df_scheda_sub.empty:
                 match_sch = df_scheda_sub[
@@ -804,8 +799,8 @@ def render_allenamento_leggibile(
                 if not match_sch.empty:
                     r_s = match_sch.iloc[0]
                     target_html = (
-                        f' <span style="opacity:0.72;font-size:0.82rem;">'
-                        f'[Target: {r_s["Serie Target"]}×{r_s["Ripetizioni Target"]} · {r_s["RPE / Recupero"]}]</span>'
+                        ' <span style="opacity:0.72;font-size:0.82rem;">'
+                        f'[Target: {r_s["Serie Target"]}x{r_s["Ripetizioni Target"]} · {r_s["RPE / Recupero"]}]</span>'
                     )
 
             chips = []
@@ -813,10 +808,10 @@ def render_allenamento_leggibile(
             for _, s_row in grp_es.iterrows():
                 rpe_short = str(s_row["RPE / RIR"]).split("(")[0].strip()
                 chips.append(
-                    f'<span class="rp-set-chip">'
-                    f'<strong>S{int(s_row["N_Serie"])}</strong>: {s_row["Peso (kg)"]:g} kg × {int(s_row["Ripetizioni"])} rip'
+                    '<span class="rp-set-chip">'
+                    f'<strong>S{int(s_row["N_Serie"])}</strong>: {s_row["Peso (kg)"]:g} kg x {int(s_row["Ripetizioni"])} rip'
                     f' <span style="opacity:0.75;">({rpe_short})</span>'
-                    f'</span>'
+                    '</span>'
                 )
                 if str(s_row["Note"]).strip():
                     note_serie.append(
@@ -826,42 +821,43 @@ def render_allenamento_leggibile(
             note_html = ""
             if note_serie:
                 note_html = (
-                    f'<div style="margin-top:6px;font-size:0.84rem;color:#fda4af;">'
-                    f'📝 {' | '.join(note_serie)}</div>'
+                    '<div style="margin-top:6px;font-size:0.84rem;color:#fda4af;">'
+                    "Note: " + " | ".join(note_serie) + "</div>"
                 )
 
+            stats_es = (
+                f"{len(grp_es)} serie · Max {max_peso_es:g} kg · "
+                f"1RM ~{max_1rm_es:g} kg · Vol {vol_es:,.0f} kg"
+            )
+
             righe_esercizi_html.append(
-                f'<div class="rp-exercise-row">'
-                f'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">'
+                '<div class="rp-exercise-row">'
+                '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">'
                 f'<div><strong>{es_nome}</strong>{target_html}</div>'
-                f'<div style="font-size:0.84rem;opacity:0.85;">'
-                f"{len(grp_es)} serie · Max {max_peso_es:g} kg · 1RM ~{max_1rm_es:g} kg · Vol {vol_es:,.0f} kg'
-                f'</div></div>'
-                f'<div style="margin-top:6px;">{''.join(chips)}</div>'
-                f'{note_html}'
-                f'</div>'
+                f'<div style="font-size:0.84rem;opacity:0.85;">{stats_es}</div>'
+                "</div>"
+                f'<div style="margin-top:6px;">{"".join(chips)}</div>'
+                f"{note_html}"
+                "</div>"
             )
 
         st.markdown(
-            f"""
-            <div class="rp-session-box">
-                <div class="rp-session-header">
-                    <div>
-                        <span class="rp-hero-badge" style="margin-bottom:4px;">{sett_g} · {data_g}</span><br/>
-                        <strong style="font-size:1.08rem;">{sess_g}</strong>
-                    </div>
-                    <div style="text-align:right;font-size:0.86rem;opacity:0.88;">
-                        <strong>{num_es_sess}</strong> esercizi · <strong>{num_ser_sess}</strong> serie<br/>
-                        Volume sessione: <strong>{vol_sess:,.0f} kg</strong>
-                    </div>
-                </div>
-                {''.join(righe_esercizi_html)}
-                {fb_html}
-            </div>
-            """,
+            '<div class="rp-session-box">'
+            '<div class="rp-session-header">'
+            "<div>"
+            f'<span class="rp-hero-badge" style="margin-bottom:4px;">{sett_g} · {data_g}</span><br/>'
+            f'<strong style="font-size:1.08rem;">{sess_g}</strong>'
+            "</div>"
+            '<div style="text-align:right;font-size:0.86rem;opacity:0.88;">'
+            f"<strong>{num_es_sess}</strong> esercizi · <strong>{num_ser_sess}</strong> serie<br/>"
+            f"Volume sessione: <strong>{vol_sess:,.0f} kg</strong>"
+            "</div>"
+            "</div>"
+            f'{"".join(righe_esercizi_html)}'
+            f"{fb_html}"
+            "</div>",
             unsafe_allow_html=True,
         )
-
 
 def render_cronometro():
     if "timer_durata" not in st.session_state:
