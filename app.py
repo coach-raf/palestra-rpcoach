@@ -2317,8 +2317,7 @@ else:
     atleta = st.session_state.utente_loggato
     riga_ut = df_utenti[df_utenti["Username"] == atleta]
     giorni_sett_attuale = (
-        int(riga_ut.iloc[0]["GiorniSettimana"]) if not riga_ut.empty else 4
-    )
+        int(riga_ut.iloc[0]["GiorniSettimana"]) if not riga_ut.empty else 4)
 
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
@@ -2328,44 +2327,61 @@ else:
             pulisci_sessione_persistente()
             st.rerun()
 
+
+    _ath_dir_chiuso = Path("file_coach") / str(atleta).strip().lower()
+    _img_ext_c = {".png", ".jpg", ".jpeg", ".webp"}
+    _doc_ext_c = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
+    _file_coach_ath = (
+        sorted(
+            [
+                f for f in _ath_dir_chiuso.iterdir()
+                if f.is_file() and f.suffix.lower() in (_img_ext_c | _doc_ext_c)
             ],
             key=lambda x: x.stat().st_mtime,
             reverse=True,
         )
-
-    if _lista_file_ath:
-        for _idx_f, _f_item in enumerate(_lista_file_ath):
-            _ext_f = _f_item.suffix.lower()
-            _bytes_f = _f_item.read_bytes()
-            if _ext_f in _est_img:
-                st.image(_bytes_f, caption=_f_item.name, use_container_width=True)
-                st.download_button(
-                    label=f"⬇️ Scarica foto ({_f_item.name})",
-                    data=_bytes_f,
-                    file_name=_f_item.name,
-                    key=f"dl_foto_ath_{_ath_folder_name}_{_idx_f}_{_f_item.name}",
-                )
-            else:
-                _c1, _c2 = st.columns([3.5, 1.5])
-                with _c1:
-                    st.markdown(f"📄 **{_f_item.name}**")
-                with _c2:
-                    st.download_button(
-                        label="⬇️ Scarica",
-                        data=_bytes_f,
-                        file_name=_f_item.name,
-                        key=f"dl_doc_ath_{_ath_folder_name}_{_idx_f}_{_f_item.name}",
-                        use_container_width=True,
-                    )
-                if _ext_f in {".txt", ".csv"}:
-                    with st.expander(f"👁️ Leggi {_f_item.name}", expanded=False):
-                        st.code(_bytes_f.decode("utf-8", errors="replace")[:15000], language=None)
-    else:
-        st.caption(
-            f"Nessuna foto o documento presente al momento in `file_coach/{_ath_folder_name}`."
-        )
-
-
+        if _ath_dir_chiuso.exists() and _ath_dir_chiuso.is_dir()
+        else [],
+    )
+    if _file_coach_ath:
+        with st.expander(f"📁 Documenti e foto dal coach ({len(_file_coach_ath)})", expanded=False):
+            _f_imgs = [f for f in _file_coach_ath if f.suffix.lower() in _img_ext_c]
+            _f_docs = [f for f in _file_coach_ath if f.suffix.lower() not in _img_ext_c]
+            if _f_imgs:
+                st.caption("Foto")
+                _cols_i = st.columns(min(4, len(_f_imgs)))
+                for _idx_i, _im_f in enumerate(_f_imgs):
+                    _b_im = _im_f.read_bytes()
+                    _ext_i = _im_f.suffix.lower().lstrip(".")
+                    _mime_i = "image/png" if _ext_i == "png" else ("image/webp" if _ext_i == "webp" else "image/jpeg")
+                    _b64_i = base64.b64encode(_b_im).decode("utf-8")
+                    with _cols_i[_idx_i % len(_cols_i)]:
+                        st.markdown(
+                            f"""<div style="text-align:center;margin-bottom:4px;"><img src="data:{_mime_i};base64,{_b64_i}" alt="{_im_f.name}" style="width:130px;height:130px;object-fit:cover;border-radius:8px;" /><div style="font-size:0.75rem;opacity:0.8;">{_im_f.name}</div></div>""",
+                            unsafe_allow_html=True,
+                        )
+                        st.download_button(
+                            label="⬇️ Scarica",
+                            data=_b_im,
+                            file_name=_im_f.name,
+                            key=f"dl_ath_img_{str(atleta).strip().lower()}_{_idx_i}_{_im_f.name}",
+                            use_container_width=True,
+                        )
+            if _f_docs:
+                st.caption("Documenti")
+                for _idx_d, _dc_f in enumerate(_f_docs):
+                    _b_dc = _dc_f.read_bytes()
+                    _c1, _c2 = st.columns([4, 1.2])
+                    with _c1:
+                        st.markdown(f"<small>📄 <strong>{_dc_f.name}</strong></small>", unsafe_allow_html=True)
+                    with _c2:
+                        st.download_button(
+                            label="⬇️ File",
+                            data=_b_dc,
+                            file_name=_dc_f.name,
+                            key=f"dl_ath_doc_{str(atleta).strip().lower()}_{_idx_d}_{_dc_f.name}",
+                            use_container_width=True,
+                        )
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
