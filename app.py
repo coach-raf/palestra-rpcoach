@@ -1453,6 +1453,36 @@ if st.session_state.utente_loggato is None:
 
 # --- LAVAGNA DEL COACH (ADMIN - SENZA CRONOMETRO) ---
 elif st.session_state.utente_loggato in COACH_USERS:
+
+    # --- RICHIESTE DI ACCESSO PRIORITARIE IN CIMA ALLA LAVAGNA COACH ---
+    _in_attesa_top = df_utenti[
+        (~df_utenti["Username"].isin(COACH_USERS))
+        & (df_utenti["Stato"].astype(str).str.strip().str.lower() == "in attesa")
+    ]
+    if not _in_attesa_top.empty:
+        with st.container(border=True):
+            st.markdown(f"### 🚨 Richieste di accesso in attesa ({len(_in_attesa_top)})")
+            st.caption("Approvazione rapida in cima alla lavagna senza dover scorrere le schede.")
+            for _, _r_att in _in_attesa_top.iterrows():
+                _u_att = _r_att["Username"]
+                _email_att = str(_r_att["Email"]).strip() if "Email" in _r_att and pd.notna(_r_att["Email"]) else ""
+                _c1, _c2, _c3 = st.columns([3.2, 1.2, 1.2])
+                with _c1:
+                    _info_extra = f" · `{_email_att}`" if _email_att else ""
+                    st.markdown(f"**{_u_att}** · {_r_att['GiorniSettimana']} giorni/sett{_info_extra}")
+                with _c2:
+                    if st.button("✅ Approva", key=f"top_app_{_u_att}", use_container_width=True):
+                        df_utenti.loc[df_utenti["Username"] == _u_att, "Stato"] = "Attivo"
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                        st.success(f"Atleta '{_u_att}' approvato e attivato!")
+                        st.rerun()
+                with _c3:
+                    if st.button("❌ Rifiuta", key=f"top_rif_{_u_att}", use_container_width=True):
+                        df_utenti = df_utenti[df_utenti["Username"] != _u_att].reset_index(drop=True)
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                        st.success(f"Richiesta di '{_u_att}' rifiutata.")
+                        st.rerun()
+
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
         st.subheader("📋 Lavagna Coach — Controllo & Gestione Atleti")
