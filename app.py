@@ -1442,6 +1442,35 @@ elif st.session_state.utente_loggato in COACH_USERS:
             file_name="registro_carichi_rp_coaching.csv",
             mime="text/csv",
         )
+
+        import io, zipfile
+        zip_buf = io.BytesIO()
+        csv_files = [
+            FILE_UTENTI,
+            FILE_DATI,
+            FILE_DIARIO,
+            FILE_PROFILO,
+            FILE_SCHEDA,
+            FILE_MACROS,
+            FILE_CHAT,
+        ]
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for fname in csv_files:
+                if os.path.exists(fname):
+                    zf.write(fname, arcname=f"csv/{fname}")
+            if os.path.isdir("file_coach"):
+                for root, _, files in os.walk("file_coach"):
+                    for file in files:
+                        full_path = os.path.join(root, file)
+                        rel_path = os.path.relpath(full_path, ".")
+                        zf.write(full_path, arcname=rel_path)
+        zip_buf.seek(0)
+        st.download_button(
+            label="📦 Scarica Backup Completo (ZIP)",
+            data=zip_buf.getvalue(),
+            file_name="backup_rp_coaching.zip",
+            mime="application/zip",
+        )
     else:
         st.info("Nessun carico registrato dagli atleti finora.")
 
