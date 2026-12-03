@@ -3344,3 +3344,15 @@ else:
         """,
         unsafe_allow_html=True,
     )
+
+st.markdown("""
+<style>
+  [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"], #MainMenu, header[data-testid="stHeader"] {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .stApp, [data-testid="stAppViewContainer"], .main .block-container {
+    padding-top: 0.75rem !important;
+  }
+</style>
+""", unsafe_allow_html=True)
