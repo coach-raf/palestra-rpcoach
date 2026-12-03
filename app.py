@@ -237,7 +237,7 @@ page_icon_val = Image.open(logo_path) if logo_path else "🐺"
 
 st.set_page_config(
     page_title="RP Coaching - Performance & Coaching",
-    page_icon=page_icon_val,
+    page_icon="logo_rp.jpg" if Path("logo_rp.jpg").exists() else "🐺",
     layout="centered",
 )
 st.markdown("""
