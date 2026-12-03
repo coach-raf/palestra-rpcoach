@@ -1295,7 +1295,6 @@ st.markdown(
         <div>
             <span class="rp-hero-badge">RP Coaching System · Codice Vitastrong: {VITASTRONG_CODE} ({VITASTRONG_DISCOUNT})</span>
             <p class="rp-hero-title">RP Coaching — Performance & Coaching</p>
-            <p class="rp-hero-sub">Settimane individuali dalla 1, scheda & macros coach, sessioni ordinate, progressi, peso e digestione</p>
             <p class="rp-hero-sub" style="margin-top:6px;color:#f3f4f6;font-weight:500;">Benvenuto in RP Coaching: costanza, metodo e dati concreti trasformano ogni singolo allenamento in risultati reali.</p>
         </div>
     </div>
