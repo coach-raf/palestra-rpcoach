@@ -240,6 +240,35 @@ st.set_page_config(
     page_icon=page_icon_val,
     layout="centered",
 )
+st.markdown("""
+<style>
+  :root, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    color-scheme: dark !important;
+  }
+  .stApp, [data-testid="stAppViewContainer"] {
+    background-color: #0E1117 !important;
+    color: #F8FAFC !important;
+  }
+  [data-testid="stSidebar"] {
+    background-color: #161B22 !important;
+    color: #F8FAFC !important;
+  }
+  [data-testid="stExpander"], [data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #161B22 !important;
+    color: #F8FAFC !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+  p, span, label, h1, h2, h3, h4, .stMarkdown, .stCaption {
+    color: #F8FAFC !important;
+  }
+  input, textarea, [data-baseweb="select"] > div {
+    background-color: #1E2430 !important;
+    color: #F8FAFC !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+  }
+</style>
+""", unsafe_allow_html=True)
+
 
 
 def logo_data_uri(path: str | None) -> str | None:
