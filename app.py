@@ -22,7 +22,7 @@ COLONNE_CHAT = ["Timestamp", "Atleta", "Mittente", "Ruolo", "Messaggio"]
 
 LOGO_FILES = ["logo_rp.jpg", "logo_rp.png", "logo_rp.jpeg", "unnamed.jpg"]
 
-COLONNE_UTENTI = ["Username", "PinHash", "Stato", "Scadenza", "GiorniSettimana"]
+COLONNE_UTENTI = ["Username", "PinHash", "Stato", "Scadenza", "GiorniSettimana", "Email"]
 
 COLONNE_DATI = [
     "Atleta",
@@ -570,6 +570,9 @@ def carica_utenti() -> pd.DataFrame:
                 df[col] = ""
 
     df["Username"] = df["Username"].astype(str).str.strip().str.lower()
+    if "Email" not in df.columns:
+        df["Email"] = ""
+    df["Email"] = df["Email"].fillna("").astype(str).str.strip()
     df["PinHash"] = df["PinHash"].astype(str).str.strip()
     df["Stato"] = df["Stato"].astype(str).str.strip()
     df.loc[df["Stato"] == "", "Stato"] = "Attivo"
@@ -1335,6 +1338,7 @@ if st.session_state.utente_loggato is None:
                 "Scegli un PIN / Password (minimo 6 caratteri)", type="password"
             )
             conf_pin = st.text_input("Conferma PIN / Password", type="password")
+            email_reg = st.text_input("Email (consigliata per recupero password)", placeholder="nome@esempio.com").strip()
             consenso_privacy = st.checkbox(
                 "Acconsento al trattamento dei miei dati di allenamento e benessere (peso, altezza, digestione) per finalità di coaching."
             )
@@ -1366,6 +1370,7 @@ if st.session_state.utente_loggato is None:
                                 stato_iniziale,
                                 "",
                                 str(giorni_reg),
+                                email_reg,
                             ]
                         ],
                         columns=COLONNE_UTENTI,
@@ -2498,6 +2503,30 @@ else:
                 f"Impostati {nuovi_giorni_sett} giorni a settimana e ricalcolate le settimane dalla Settimana 1."
             )
             st.rerun()
+
+    if "Email" not in df_utenti.columns:
+        df_utenti["Email"] = ""
+    df_utenti["Email"] = df_utenti["Email"].fillna("").astype(str).str.strip()
+    mask_ath_acc = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
+    if mask_ath_acc.any():
+        email_corr = str(df_utenti.loc[mask_ath_acc, "Email"].iloc[0]).strip()
+        with st.expander("📧 Email account & Recupero password", expanded=not bool(email_corr)):
+            st.caption("Associa o aggiorna la tua email per poter recuperare la password in autonomia.")
+            nuova_email_ath = st.text_input(
+                "Indirizzo email",
+                value=email_corr,
+                key=f"email_ath_{atleta}",
+                placeholder="nome@esempio.com",
+            ).strip()
+            if st.button("Salva email", key=f"salva_email_ath_{atleta}"):
+                if nuova_email_ath and ("@" not in nuova_email_ath or "." not in nuova_email_ath.split("@")[-1]):
+                    st.error("Inserisci un indirizzo email valido.")
+                else:
+                    df_utenti.loc[mask_ath_acc, "Email"] = nuova_email_ath
+                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                    st.success("Email aggiornata e salvata!")
+                    st.rerun()
+
 
     opzioni_sessioni = opzioni_sessioni_da_giorni(giorni_sett_attuale)
     date_atleta_lista = []
