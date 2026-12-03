@@ -1324,6 +1324,42 @@ if st.session_state.utente_loggato is None:
                             imposta_sessione_persistente(user_in, df_utenti)
                             st.rerun()
 
+        with st.expander("🔑 Password dimenticata? Recupera account"):
+            st.caption(
+                "Inserisci il tuo Username e l'Email associata al tuo account per impostare una nuova password."
+            )
+            rec_user = st.text_input("Username", key="rec_user_in").strip()
+            rec_email = st.text_input("Email associata all'account", key="rec_email_in").strip().lower()
+            rec_new_pin = st.text_input("Nuova password / PIN (minimo 6 caratteri)", type="password", key="rec_new_pin").strip()
+            rec_conf_pin = st.text_input("Conferma nuova password / PIN", type="password", key="rec_conf_pin").strip()
+
+            if st.button("Reimposta password", key="btn_reset_pwd_atleta"):
+                if not rec_user or not rec_email:
+                    st.error("Inserisci sia Username che Email.")
+                elif len(rec_new_pin) < 6:
+                    st.error("La nuova password / PIN deve avere almeno 6 caratteri.")
+                elif rec_new_pin != rec_conf_pin:
+                    st.error("Le due password non coincidono.")
+                else:
+                    if "Email" not in df_utenti.columns:
+                        df_utenti["Email"] = ""
+                    mask_rec = (
+                        df_utenti["Username"].astype(str).str.strip().str.lower() == rec_user.lower()
+                    ) & (
+                        df_utenti["Email"].fillna("").astype(str).str.strip().str.lower() == rec_email
+                    )
+                    if not mask_rec.any():
+                        st.error(
+                            "Nessun account trovato con questa combinazione di Username ed Email. "
+                            "Se non avevi ancora associato l'email, chiedi al coach di aggiungerla."
+                        )
+                    else:
+                        df_utenti.loc[mask_rec, "PinHash"] = hash_pin_sicuro(rec_new_pin)
+                        salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                        st.session_state.login_tentativi = 0
+                        st.session_state.login_blocco_fino = 0.0
+                        st.success("Password reimpostata! Ora puoi accedere con la nuova password.")
+
     with tab_reg:
         with st.form("form_reg"):
             st.subheader("Registrati per il coaching")
