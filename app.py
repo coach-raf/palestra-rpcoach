@@ -376,6 +376,9 @@ st.markdown(
 )
 
 
+from gsheets_db import gsheets_attivo, leggi_tabella, salva_tabella
+
+
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     cartella = os.path.dirname(os.path.abspath(percorso))
     if cartella and not os.path.exists(cartella):
@@ -383,6 +386,10 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     tmp_path = f"{percorso}.tmp.{secrets.token_hex(6)}"
     df.to_csv(tmp_path, index=False)
     os.replace(tmp_path, percorso)
+    try:
+        salva_tabella(df, percorso)
+    except Exception as e:
+        st.warning(f"Sync Google Sheets ({percorso}) fallita: {e}")
 
 
 def hash_pin_sicuro(pin: str) -> str:
@@ -545,7 +552,10 @@ def calcola_settimana_atleta(
 
 
 def carica_utenti() -> pd.DataFrame:
-    if os.path.exists(FILE_UTENTI):
+    _gs = leggi_tabella(FILE_UTENTI)
+    if _gs is not None and not _gs.empty:
+        df = _gs.fillna("")
+    elif os.path.exists(FILE_UTENTI):
         df = pd.read_csv(FILE_UTENTI, dtype=str).fillna("")
     else:
         df = pd.DataFrame(columns=COLONNE_UTENTI)
@@ -575,7 +585,10 @@ def carica_utenti() -> pd.DataFrame:
 
 
 def carica_dati_carichi() -> pd.DataFrame:
-    if os.path.exists(FILE_DATI):
+    _gs = leggi_tabella(FILE_DATI)
+    if _gs is not None and not _gs.empty:
+        df = _gs
+    elif os.path.exists(FILE_DATI):
         df = pd.read_csv(FILE_DATI)
     else:
         df = pd.DataFrame(columns=COLONNE_DATI)
@@ -622,7 +635,10 @@ def carica_dati_carichi() -> pd.DataFrame:
 
 
 def carica_diario() -> pd.DataFrame:
-    if os.path.exists(FILE_DIARIO):
+    _gs = leggi_tabella(FILE_DIARIO)
+    if _gs is not None and not _gs.empty:
+        df = _gs
+    elif os.path.exists(FILE_DIARIO):
         df = pd.read_csv(FILE_DIARIO)
     else:
         df = pd.DataFrame(columns=COLONNE_DIARIO)
@@ -651,7 +667,10 @@ def carica_diario() -> pd.DataFrame:
 
 
 def carica_profilo() -> pd.DataFrame:
-    if os.path.exists(FILE_PROFILO):
+    _gs = leggi_tabella(FILE_PROFILO)
+    if _gs is not None and not _gs.empty:
+        df = _gs
+    elif os.path.exists(FILE_PROFILO):
         df = pd.read_csv(FILE_PROFILO)
     else:
         df = pd.DataFrame(columns=COLONNE_PROFILO)
@@ -688,7 +707,10 @@ def carica_profilo() -> pd.DataFrame:
 
 
 def carica_scheda() -> pd.DataFrame:
-    if os.path.exists(FILE_SCHEDA):
+    _gs = leggi_tabella(FILE_SCHEDA)
+    if _gs is not None and not _gs.empty:
+        df = _gs
+    elif os.path.exists(FILE_SCHEDA):
         df = pd.read_csv(FILE_SCHEDA)
     else:
         df = pd.DataFrame(columns=COLONNE_SCHEDA)
@@ -709,7 +731,10 @@ def carica_scheda() -> pd.DataFrame:
 
 
 def carica_macros() -> pd.DataFrame:
-    if os.path.exists(FILE_MACROS):
+    _gs = leggi_tabella(FILE_MACROS)
+    if _gs is not None and not _gs.empty:
+        df = _gs
+    elif os.path.exists(FILE_MACROS):
         df = pd.read_csv(FILE_MACROS)
     else:
         df = pd.DataFrame(columns=COLONNE_MACROS)
@@ -1126,7 +1151,10 @@ def render_cronometro():
 
 
 def carica_chat() -> pd.DataFrame:
-    if os.path.exists(FILE_CHAT):
+    _gs = leggi_tabella(FILE_CHAT)
+    if _gs is not None and not _gs.empty:
+        df = _gs.fillna("")
+    elif os.path.exists(FILE_CHAT):
         df = pd.read_csv(FILE_CHAT, dtype=str).fillna("")
     else:
         df = pd.DataFrame(columns=COLONNE_CHAT)
