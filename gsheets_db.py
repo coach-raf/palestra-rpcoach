@@ -38,34 +38,37 @@ def _client_gspread():
 
 
 @st.cache_resource(show_spinner=False)
-def _apri_o_crea_foglio():
+def _apri_foglio():
     gc = _client_gspread()
-    folder_id = str(st.secrets["DRIVE_FOLDER_ID"]).strip()
-    try:
-        return gc.open(GSHEET_TITLE)
-    except Exception:
-        return gc.create(GSHEET_TITLE, folder_id=folder_id)
+    if "GSHEET_ID" in st.secrets and str(st.secrets["GSHEET_ID"]).strip():
+        return gc.open_by_key(str(st.secrets["GSHEET_ID"]).strip())
+    return gc.open(GSHEET_TITLE)
 
 
-def _worksheet_tab(tab_name: str, cols: list[str] | None = None):
-    sh = _apri_o_crea_foglio()
-    try:
-        ws = sh.worksheet(tab_name)
-    except Exception:
-        ws = sh.add_worksheet(
-            title=tab_name,
-            rows=max(200, (len(cols) if cols else 10) + 20),
-            cols=max(20, (len(cols) if cols else 10) + 2),
-        )
-        if cols:
-            ws.update("A1", [cols])
-    if len(sh.worksheets()) > 1:
-        for w in sh.worksheets():
-            if w.title == "Sheet1" and not w.get_all_values():
-                try:
-                    sh.del_worksheet(w)
-                except Exception:
-                    pass
+def _worksheet_tab(tab_name: str, cols: list[str] | None = None, create_if_missing: bool = False):
+    sh = _apri_foglio()
+    worksheets = sh.worksheets()
+    for ws in worksheets:
+        if ws.title == tab_name:
+            return ws
+
+    if not create_if_missing:
+        raise RuntimeError(f"Scheda '{tab_name}' non trovata in {GSHEET_TITLE}")
+
+    ws = sh.add_worksheet(
+        title=tab_name,
+        rows=max(200, (len(cols) if cols else 10) + 20),
+        cols=max(20, (len(cols) if cols else 10) + 2),
+    )
+    if cols:
+        ws.update("A1", [cols])
+
+    for w in sh.worksheets():
+        if w.title == "Sheet1" and not w.get_all_values():
+            try:
+                sh.del_worksheet(w)
+            except Exception:
+                pass
     return ws
 
 
@@ -77,7 +80,8 @@ def leggi_tabella(percorso: str) -> pd.DataFrame | None:
     if key in st.session_state:
         return st.session_state[key].copy()
     try:
-        vals = _worksheet_tab(tab).get_all_values()
+        ws = _worksheet_tab(tab, create_if_missing=True)
+        vals = ws.get_all_values()
         if not vals:
             df = pd.DataFrame()
         else:
@@ -96,7 +100,7 @@ def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
         return
     tab = GSHEET_TAB_MAP[percorso]
     cols = [str(c) for c in df.columns]
-    ws = _worksheet_tab(tab, cols=cols)
+    ws = _worksheet_tab(tab, cols=cols, create_if_missing=True)
     clean = df.copy().fillna("")
     for c in clean.columns:
         clean[c] = clean[c].apply(
