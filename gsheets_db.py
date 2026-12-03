@@ -96,9 +96,13 @@ def leggi_tabella(percorso: str) -> pd.DataFrame | None:
 
 
 def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
-    if not gsheets_attivo() or percorso not in GSHEET_TAB_MAP:
+    if not gsheets_attivo():
         return
-    tab = GSHEET_TAB_MAP[percorso]
+    nome_file = Path(str(percorso)).name
+    if nome_file not in GSHEET_TAB_MAP:
+        st.warning(f"File '{percorso}' non mappato in GSHEET_TAB_MAP.")
+        return
+    tab = GSHEET_TAB_MAP[nome_file]
     cols = [str(c) for c in df.columns]
     ws = _worksheet_tab(tab, cols=cols, create_if_missing=True)
     clean = df.copy().fillna("")
@@ -106,6 +110,9 @@ def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
         clean[c] = clean[c].apply(
             lambda v: v.isoformat() if hasattr(v, "isoformat") else str(v)
         )
-    ws.clear()
-    ws.update("A1", [cols] + clean.values.tolist())
-    st.session_state[f"__gs_cache_{tab}"] = clean.copy()
+    try:
+        ws.clear()
+        ws.update("A1", [cols] + clean.values.tolist())
+        st.session_state[f"__gs_cache_{tab}"] = clean.copy()
+    except Exception as e:
+        st.error(f"Salvataggio Google Sheets ({tab}) non riuscito: {e}")
