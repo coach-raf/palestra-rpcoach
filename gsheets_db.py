@@ -73,6 +73,17 @@ def _worksheet_tab(tab_name: str, cols: list[str] | None = None, create_if_missi
     return ws
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _scarica_tab_remota(tab: str) -> pd.DataFrame:
+    ws = _worksheet_tab(tab, create_if_missing=True)
+    vals = ws.get_all_values()
+    if not vals:
+        return pd.DataFrame()
+    headers = vals[0]
+    body = [r + [""] * (len(headers) - len(r)) for r in vals[1:]]
+    return pd.DataFrame(body, columns=headers)
+
+
 def leggi_tabella(percorso: str) -> pd.DataFrame | None:
     if not gsheets_attivo() or percorso not in GSHEET_TAB_MAP:
         return None
@@ -81,14 +92,7 @@ def leggi_tabella(percorso: str) -> pd.DataFrame | None:
     if key in st.session_state:
         return st.session_state[key].copy()
     try:
-        ws = _worksheet_tab(tab, create_if_missing=True)
-        vals = ws.get_all_values()
-        if not vals:
-            df = pd.DataFrame()
-        else:
-            headers = vals[0]
-            body = [r + [""] * (len(headers) - len(r)) for r in vals[1:]]
-            df = pd.DataFrame(body, columns=headers)
+        df = _scarica_tab_remota(tab).copy()
         st.session_state[key] = df.copy()
         return df
     except Exception as e:
@@ -114,6 +118,7 @@ def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
     try:
         ws.clear()
         ws.update("A1", [cols] + clean.values.tolist())
+        _scarica_tab_remota.clear()
         st.session_state[f"__gs_cache_{tab}"] = clean.copy()
     except Exception as e:
         st.error(f"Salvataggio Google Sheets ({tab}) non riuscito: {e}")
