@@ -997,6 +997,8 @@ def render_cronometro():
         st.session_state.timer_end_ts = 0.0
     if "timer_residui" not in st.session_state:
         st.session_state.timer_residui = 90
+    if "timer_paused" not in st.session_state:
+        st.session_state.timer_paused = False
 
     if st.session_state.timer_running:
         rimanenti = max(0, int(round(st.session_state.timer_end_ts - time.time())))
@@ -1010,18 +1012,23 @@ def render_cronometro():
     stato_etichetta = (
         f" · In corso ({rimanenti}s)"
         if st.session_state.timer_running
-        else " · Chiuso (clicca per aprire)"
+        else (
+            f" · In pausa ({rimanenti}s)"
+            if st.session_state.timer_paused
+            else " · Chiuso (clicca per aprire)"
+        )
     )
 
     with st.expander(
         f"⏱️ Cronometro Recupero Serie{stato_etichetta}",
-        expanded=bool(st.session_state.timer_running),
+        expanded=bool(st.session_state.timer_running or st.session_state.timer_paused),
     ):
         p1, p2, p3, p4 = st.columns(4)
         for col_p, sec_p in zip([p1, p2, p3, p4], [60, 90, 120, 180]):
             with col_p:
                 if st.button(f"{sec_p}s", key=f"preset_{sec_p}", use_container_width=True):
                     st.session_state.timer_running = False
+                    st.session_state.timer_paused = False
                     st.session_state.timer_durata = sec_p
                     st.session_state.timer_residui = sec_p
                     st.rerun()
@@ -1060,6 +1067,7 @@ def render_cronometro():
                     st.session_state.timer_residui = base_sec
                     st.session_state.timer_end_ts = time.time() + base_sec
                     st.session_state.timer_running = True
+                    st.session_state.timer_paused = False
                     st.rerun()
             else:
                 if st.button("⏸️ Pausa", use_container_width=True, key="btn_timer_pause"):
@@ -1067,10 +1075,12 @@ def render_cronometro():
                         0, int(round(st.session_state.timer_end_ts - time.time()))
                     )
                     st.session_state.timer_running = False
+                    st.session_state.timer_paused = True
                     st.rerun()
         with c_t2:
             if st.button("🔄 Reset", use_container_width=True, key="btn_timer_reset"):
                 st.session_state.timer_running = False
+                st.session_state.timer_paused = False
                 st.session_state.timer_residui = int(custom_sec)
                 st.session_state.timer_durata = int(custom_sec)
                 st.rerun()
@@ -1350,6 +1360,8 @@ if st.session_state.utente_loggato is None:
                                 ] = hash_pin_sicuro(pin_in)
                                 salva_csv_sicuro(df_utenti, FILE_UTENTI)
                             st.session_state.login_tentativi = 0
+                            for _k_tmp in ("rec_user_in", "rec_email_in", "rec_new_pin", "rec_conf_pin"):
+                                st.session_state.pop(_k_tmp, None)
                             imposta_sessione_persistente(user_in, df_utenti)
                             st.rerun()
 
@@ -2605,7 +2617,7 @@ else:
     mask_ath_acc = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
     if mask_ath_acc.any():
         email_corr = str(df_utenti.loc[mask_ath_acc, "Email"].iloc[0]).strip()
-        with st.expander("📧 Email account & Recupero password", expanded=not bool(email_corr)):
+        with st.expander("📧 Email account & Recupero password", expanded=False):
             st.caption("Associa o aggiorna la tua email per poter recuperare la password in autonomia.")
             nuova_email_ath = st.text_input(
                 "Indirizzo email",
