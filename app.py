@@ -3343,11 +3343,9 @@ else:
         miei_dati = miei_dati.copy()
         miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
         miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Giorni di allenamento", miei_dati["Data"].nunique())
-        c2.metric("Serie totali", len(miei_dati))
-        c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
-        c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
+        _vol_tot = f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg"
+        _rm_max = f"{miei_dati['1RM Stimato (kg)'].max()} kg"
+        st.table(pd.DataFrame([{"Giorni": int(miei_dati["Data"].nunique()), "Serie": int(len(miei_dati)), "Volume": _vol_tot, "1RM Max": _rm_max}]))
         fm, fs1 = st.columns(2)
         fs2, fs3, fs4 = st.columns(3)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
@@ -3371,11 +3369,7 @@ else:
         miei_dati = miei_dati.copy()
         miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
         miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Giorni di allenamento", miei_dati["Data"].nunique())
-        c2.metric("Serie totali", len(miei_dati))
-        c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
-        c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
+
         fm, fs1 = st.columns(2)
         fs2, fs3, fs4 = st.columns(3)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
