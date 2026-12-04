@@ -832,6 +832,40 @@ def riallinea_settimane_atleta(
     return df_dati, df_diario, df_profilo
 
 
+def grafico_mobile_pulito(serie_or_df, y_col: str, titolo_y: str):
+    if hasattr(serie_or_df, "empty") and serie_or_df.empty:
+        return
+    if hasattr(serie_or_df, "reset_index") and not isinstance(serie_or_df, pd.DataFrame):
+        df_g = serie_or_df.reset_index()
+        x_col = df_g.columns[0]
+        y_c = df_g.columns[1]
+    else:
+        df_g = serie_or_df.copy()
+        x_col = "Data"
+        y_c = y_col
+    df_g[y_c] = pd.to_numeric(df_g[y_c], errors="coerce")
+    df_g = df_g.dropna(subset=[y_c]).copy()
+    if len(df_g) < 2:
+        return
+    y_min = float(df_g[y_c].min())
+    y_max = float(df_g[y_c].max())
+    margine = max((y_max - y_min) * 0.15, 2.0)
+    dominio = [round(max(0.0, y_min - margine), 1), round(y_max + margine, 1)]
+    import altair as alt
+    chart = (
+        alt.Chart(df_g)
+        .mark_line(point=True, strokeWidth=2.5)
+        .encode(
+            x=alt.X(f"{x_col}:N", title="Data", axis=alt.Axis(labelAngle=-25)),
+            y=alt.Y(f"{y_c}:Q", title=titolo_y, scale=alt.Scale(domain=dominio, zero=False)),
+            tooltip=alt.value(None),
+        )
+        .properties(height=210)
+        .configure_view(strokeWidth=0)
+    )
+    st.altair_chart(chart, use_container_width=True)
+
+
 def render_allenamento_leggibile(
     df_serie: pd.DataFrame,
     df_diario_sub: pd.DataFrame | None = None,
@@ -2984,6 +3018,83 @@ else:
                 else:
                     st.warning("Inserisci correttamente la sessione e l'esercizio.")
 
+        _serie_gestibili = df_dati[df_dati["Atleta"] == atleta].copy()
+        if not _serie_gestibili.empty:
+            _serie_gestibili["_orig_idx"] = _serie_gestibili.index
+            _serie_gestibili = _serie_gestibili.sort_values(
+                by=["Data", "Sessione", "Esercizio", "N_Serie"],
+                ascending=[False, True, True, True],
+            )
+            with st.expander("✏️ Modifica o 🗑️ Elimina una serie registrata", expanded=False):
+                _opzioni_map = {}
+                for _, _r in _serie_gestibili.iterrows():
+                    _lbl = (
+                        f"{_r['Data']} · {_r['Sessione']} · {_r['Esercizio']} "
+                        f"S{int(_r['N_Serie'])}: {_r['Peso (kg)']:g} kg × {int(_r['Ripetizioni'])} rip"
+                    )
+                    _opzioni_map[_lbl] = int(_r["_orig_idx"])
+                _sel_lbl = st.selectbox(
+                    "Seleziona serie",
+                    list(_opzioni_map.keys()),
+                    key=f"sel_ed_ser_{atleta}",
+                )
+                _idx_target = _opzioni_map[_sel_lbl]
+                _riga_ed = df_dati.loc[_idx_target]
+                _e1, _e2, _e3 = st.columns(3)
+                with _e1:
+                    _ed_peso = st.number_input(
+                        "Peso (kg)",
+                        min_value=0.0,
+                        step=0.5,
+                        value=float(_riga_ed["Peso (kg)"]),
+                        key=f"ed_peso_{atleta}_{_idx_target}",
+                    )
+                with _e2:
+                    _ed_reps = st.number_input(
+                        "Ripetizioni",
+                        min_value=1,
+                        step=1,
+                        value=int(_riga_ed["Ripetizioni"]),
+                        key=f"ed_reps_{atleta}_{_idx_target}",
+                    )
+                with _e3:
+                    _rpe_curr = str(_riga_ed["RPE / RIR"])
+                    _rpe_i = OPZIONI_RPE.index(_rpe_curr) if _rpe_curr in OPZIONI_RPE else 2
+                    _ed_rpe = st.selectbox(
+                        "RPE / RIR",
+                        OPZIONI_RPE,
+                        index=_rpe_i,
+                        key=f"ed_rpe_{atleta}_{_idx_target}",
+                    )
+                _ed_note = st.text_input(
+                    "Note serie",
+                    value=str(_riga_ed["Note"]) if pd.notna(_riga_ed["Note"]) else "",
+                    key=f"ed_note_{atleta}_{_idx_target}",
+                )
+                _b1, _b2 = st.columns(2)
+                with _b1:
+                    if st.button("💾 Salva modifica", key=f"btn_save_ed_{atleta}_{_idx_target}", use_container_width=True):
+                        df_dati.loc[_idx_target, "Peso (kg)"] = float(_ed_peso)
+                        df_dati.loc[_idx_target, "Ripetizioni"] = int(_ed_reps)
+                        df_dati.loc[_idx_target, "RPE / RIR"] = _ed_rpe
+                        df_dati.loc[_idx_target, "1RM Stimato (kg)"] = calcola_1rm(float(_ed_peso), int(_ed_reps))
+                        df_dati.loc[_idx_target, "Note"] = _ed_note.strip()
+                        df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                            df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
+                        )
+                        salva_csv_sicuro(df_dati, FILE_DATI)
+                        st.success("Serie aggiornata!")
+                        st.rerun()
+                with _b2:
+                    if st.button("🗑️ Elimina serie", key=f"btn_del_ed_{atleta}_{_idx_target}", use_container_width=True):
+                        df_dati = df_dati.drop(index=_idx_target).reset_index(drop=True)
+                        df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                            df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
+                        )
+                        salva_csv_sicuro(df_dati, FILE_DATI)
+                        st.success("Serie eliminata!")
+                        st.rerun()
+
         if not serie_oggi_atleta.empty:
             st.markdown(f"**📋 Riepilogo ordinato del {data}:**")
             render_allenamento_leggibile(
@@ -3306,7 +3417,7 @@ else:
                 st.metric("Fame", f"{ultimo['Fame (1-10)']}/10")
 
             if len(miei_prof) > 1:
-                st.line_chart(miei_prof.set_index("Data")["Peso Corporeo (kg)"])
+                grafico_mobile_pulito(miei_prof.sort_values("Data")[["Data", "Peso Corporeo (kg)"]], "Peso Corporeo (kg)", "Peso (kg)")
 
             st.dataframe(
                 miei_prof.drop(columns=["Atleta"]).sort_values(
@@ -3377,8 +3488,12 @@ else:
                 a_kg = sp.groupby("Data")["Peso (kg)"].max()
                 st.caption(f"Progresso {sel_e} · Delta 1RM: {round(float(a_1rm.iloc[-1] - a_1rm.iloc[0]), 1):+g} kg")
                 pc1, pc2 = st.columns(2)
-                pc1.caption("1RM Stimato (kg)"); pc1.line_chart(a_1rm)
-                pc2.caption("Carico Massimo Giornaliero (kg)"); pc2.line_chart(a_kg)
+                with pc1:
+                    st.caption("1RM Stimato (kg)")
+                    grafico_mobile_pulito(a_1rm, "1RM Stimato (kg)", "1RM (kg)")
+                with pc2:
+                    st.caption("Carico Massimo Giornaliero (kg)")
+                    grafico_mobile_pulito(a_kg, "Peso (kg)", "Carico (kg)")
     else:
         st.info("Non hai ancora registrato nessuna serie. Qui sotto trovi il tuo allenamento settimanale assegnato.")
         _scheda_sett_ref(mia_scheda_tot, "🗓️ Il tuo Allenamento Settimanale (Scheda Assegnata)")
