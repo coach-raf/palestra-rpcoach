@@ -3365,30 +3365,6 @@ else:
         if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
         if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
 
-    if not miei_dati.empty:
-        miei_dati = miei_dati.copy()
-        miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
-        miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
-
-        fm, fs1 = st.columns(2)
-        fs2, fs3, fs4 = st.columns(3)
-        mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
-        sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3379")
-        d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
-        setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
-        sel_s = fs1.selectbox("Settimana", setts, key=f"ath_s_{atleta}_3382")
-        d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
-        sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
-        sel_sess = fs2.selectbox("Sessione", sesss, key=f"ath_sess_{atleta}_3385")
-        giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
-        sel_g = fs3.selectbox("Giorno", giorni, key=f"ath_g_{atleta}_3387")
-        es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
-        sel_e = fs4.selectbox("Esercizio", es_list, key=f"ath_e_{atleta}_3389")
-        mostrati = d_ms.copy()
-        if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
-        if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
-        if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
-
         st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana")
         for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "Data", "Sessione"], ascending=[False, True, False, True]).groupby(["Mese", "Settimana"], sort=False):
             with st.expander(f"🗓️ {m_g} · {s_g}  ({grp['Sessione'].nunique()} sessioni · {len(grp)} serie)", expanded=(sel_m != "Tutti i mesi" or sel_s != "Tutte le settimane")):
