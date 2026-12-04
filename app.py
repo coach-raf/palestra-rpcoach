@@ -1942,7 +1942,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     value=str(cur_m["Note Nutrizionali"]) if cur_m is not None else "",
                 )
                 if st.form_submit_button("💾 Salva Macros Atleta", use_container_width=True):
-                    ts_now = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    ts_now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                     ob_v = cm_ob.strip() or "Mantenimento / Ricomposizione"
                     if mod_mac_1 == "Giorno ON e Giorno OFF":
                         righe_nuove = [
