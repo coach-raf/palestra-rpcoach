@@ -2970,7 +2970,7 @@ else:
     tab_carichi, tab_scheda, tab_sessione, tab_check = st.tabs(
         [
             "➕ Registra Serie",
-            "📄 Trascrivi Scheda",
+            "Scheda di allenamento",
             "🩺 Voto, Fatica, Stress & Note",
             "⚖️ Peso, Altezza & Digestione",
         ]
