@@ -3323,145 +3323,93 @@ else:
     mia_scheda_tot = df_scheda[df_scheda["Atleta"] == atleta].copy()
     st.subheader("📖 Allenamento Completo, Settimane & Progresso")
 
+    def _scheda_sett_ref(df_sch: pd.DataFrame, titolo: str):
+        if df_sch is None or df_sch.empty:
+            return
+        with st.expander(titolo, expanded=True):
+            for s_n, g_s in df_sch.sort_values(by=["Sessione", "Ordine", "Esercizio"]).groupby("Sessione", sort=True):
+                st.markdown(f"**{s_n}**")
+                for _, r in g_s.iterrows():
+                    st_t = str(r.get("Serie Target", "")).strip()
+                    rp_t = str(r.get("Ripetizioni Target", "")).strip()
+                    rpe_t = str(r.get("RPE / Recupero", "")).strip()
+                    info = [x for x in [f"{st_t} serie" if st_t else "", f"{rp_t} rip" if rp_t else "", rpe_t] if x]
+                    m_txt = " — `" + " · ".join(info) + "`" if info else ""
+                    n_raw = str(r.get("Note Scheda", "")).strip()
+                    n_txt = f" *(Note: {n_raw})*" if n_raw else ""
+                    st.markdown(f"- **{r['Esercizio']}**{m_txt}{n_txt}")
+
     if not miei_dati.empty:
-        totale_giorni_allenamento = miei_dati["Data"].nunique()
-        totale_serie_storico = len(miei_dati)
-        volume_storico = (
-            miei_dati["Peso (kg)"] * miei_dati["Serie"] * miei_dati["Ripetizioni"]
-        ).sum()
-        best_1rm_storico = miei_dati["1RM Stimato (kg)"].max()
+        miei_dati = miei_dati.copy()
+        miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
+        miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Giorni di allenamento", miei_dati["Data"].nunique())
+        c2.metric("Serie totali", len(miei_dati))
+        c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
+        c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
+        fm, fs1, fs2, fs3, fs4 = st.columns(5)
+        mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
+        sel_m = fm.selectbox("Mese", mesi, key="ath_m")
+        d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
+        setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
+        sel_s = fs1.selectbox("Settimana", setts, key="ath_s")
+        d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
+        sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
+        sel_sess = fs2.selectbox("Sessione", sesss, key="ath_sess")
+        giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
+        sel_g = fs3.selectbox("Giorno", giorni, key="ath_g")
+        es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
+        sel_e = fs4.selectbox("Esercizio", es_list, key="ath_e")
+        mostrati = d_ms.copy()
+        if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
+        if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
+        if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
 
-        g_m1, g_m2, g_m3, g_m4 = st.columns(4)
-        with g_m1:
-            st.metric("Giorni di allenamento", totale_giorni_allenamento)
-        with g_m2:
-            st.metric("Serie totali", totale_serie_storico)
-        with g_m3:
-            st.metric("Volume totale", f"{volume_storico:,.0f} kg")
-        with g_m4:
-            st.metric("Miglior 1RM", f"{best_1rm_storico} kg")
+    if not miei_dati.empty:
+        miei_dati = miei_dati.copy()
+        miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
+        miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Giorni di allenamento", miei_dati["Data"].nunique())
+        c2.metric("Serie totali", len(miei_dati))
+        c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
+        c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
+        fm, fs1, fs2, fs3, fs4 = st.columns(5)
+        mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
+        sel_m = fm.selectbox("Mese", mesi, key="ath_m")
+        d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
+        setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
+        sel_s = fs1.selectbox("Settimana", setts, key="ath_s")
+        d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
+        sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
+        sel_sess = fs2.selectbox("Sessione", sesss, key="ath_sess")
+        giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
+        sel_g = fs3.selectbox("Giorno", giorni, key="ath_g")
+        es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
+        sel_e = fs4.selectbox("Esercizio", es_list, key="ath_e")
+        mostrati = d_ms.copy()
+        if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
+        if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
+        if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
 
-        f_s1, f_s2, f_s3, f_s4 = st.columns(4)
-        with f_s1:
-            settimane_disp = ["Tutte le settimane"] + sorted(
-                [s for s in miei_dati["Settimana"].unique().tolist() if s]
-            )
-            scelta_sett = st.selectbox("Settimana", settimane_disp)
-        with f_s2:
-            base_sess = (
-                miei_dati[miei_dati["Settimana"] == scelta_sett]
-                if scelta_sett != "Tutte le settimane"
-                else miei_dati
-            )
-            sessioni_disp = ["Tutte le sessioni"] + sorted(
-                [s for s in base_sess["Sessione"].unique().tolist() if s]
-            )
-            scelta_filtro_sess = st.selectbox("Sessione", sessioni_disp)
-        with f_s3:
-            date_disponibili = ["Tutti i giorni"] + sorted(
-                [d for d in base_sess["Data"].unique().tolist() if d], reverse=True
-            )
-            scelta_filtro_data = st.selectbox("Giorno", date_disponibili)
-        with f_s4:
-            esercizi_disponibili = ["Tutti gli esercizi"] + sorted(
-                [e for e in base_sess["Esercizio"].unique().tolist() if e]
-            )
-            scelta_es = st.selectbox("Esercizio", esercizi_disponibili)
-
-        dati_mostrati = miei_dati.copy()
-        if scelta_sett != "Tutte le settimane":
-            dati_mostrati = dati_mostrati[dati_mostrati["Settimana"] == scelta_sett]
-        if scelta_filtro_sess != "Tutte le sessioni":
-            dati_mostrati = dati_mostrati[
-                dati_mostrati["Sessione"] == scelta_filtro_sess
-            ]
-        if scelta_filtro_data != "Tutti i giorni":
-            dati_mostrati = dati_mostrati[dati_mostrati["Data"] == scelta_filtro_data]
-        if scelta_es != "Tutti gli esercizi":
-            dati_mostrati = dati_mostrati[dati_mostrati["Esercizio"] == scelta_es]
-
-        render_allenamento_leggibile(dati_mostrati, miei_diari, mia_scheda_tot)
-
-        if scelta_es != "Tutti gli esercizi":
-            serie_prog = miei_dati[miei_dati["Esercizio"] == scelta_es].sort_values(
-                by="Data"
-            )
-            if len(serie_prog) > 1:
-                andamento_1rm = serie_prog.groupby("Data", as_index=True)[
-                    "1RM Stimato (kg)"
-                ].max()
-                andamento_peso = serie_prog.groupby("Data", as_index=True)[
-                    "Peso (kg)"
-                ].max()
-                delta_1rm = round(
-                    float(andamento_1rm.iloc[-1] - andamento_1rm.iloc[0]), 1
-                )
-                st.caption(
-                    f"Progresso {scelta_es} · Variazione 1RM stimato dal primo al più recente giorno: {delta_1rm:+g} kg"
-                )
-                p_col1, p_col2 = st.columns(2)
-                with p_col1:
-                    st.caption("1RM Stimato (kg)")
-                    st.line_chart(andamento_1rm)
-                with p_col2:
-                    st.caption("Carico massimo di giornata (kg)")
-                    st.line_chart(andamento_peso)
-        else:
-            vol_giorno = miei_dati.groupby("Data", as_index=True).apply(
-                lambda g_df: (
-                    g_df["Peso (kg)"] * g_df["Serie"] * g_df["Ripetizioni"]
-                ).sum(),
-                include_groups=False,
-            )
-            if len(vol_giorno) > 1:
-                st.caption("Progresso volume giornaliero (kg)")
-                st.line_chart(vol_giorno)
-
-        with st.expander("📋 Vista tabellare completa / export", expanded=False):
-            st.dataframe(
-                dati_mostrati[
-                    [
-                        "Settimana",
-                        "Sessione",
-                        "Data",
-                        "Esercizio",
-                        "N_Serie",
-                        "Peso (kg)",
-                        "Ripetizioni",
-                        "RPE / RIR",
-                        "1RM Stimato (kg)",
-                        "Note",
-                    ]
-                ].sort_values(
-                    by=["Data", "Sessione", "Esercizio", "N_Serie"],
-                    ascending=[False, True, True, True],
-                ),
-                use_container_width=True,
-                hide_index=True,
-            )
-
-        act1, act2 = st.columns(2)
-        with act1:
-            csv_atleta = (
-                miei_dati.drop(columns=["Atleta"]).to_csv(index=False).encode("utf-8")
-            )
-            st.download_button(
-                label="📥 Scarica storico completo (CSV)",
-                data=csv_atleta,
-                file_name=f"storico_allenamento_{atleta}.csv",
-                mime="text/csv",
-                use_container_width=True,
-            )
-        with act2:
-            if st.button("🗑️ Elimina ultima serie inserita", use_container_width=True):
-                ultimo_indice = miei_dati.index[-1]
-                df_dati = df_dati.drop(ultimo_indice)
-                salva_csv_sicuro(df_dati, FILE_DATI)
-                st.rerun()
+        st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana")
+        for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "Data", "Sessione"], ascending=[False, True, False, True]).groupby(["Mese", "Settimana"], sort=False):
+            with st.expander(f"🗓️ {m_g} · {s_g}  ({grp['Sessione'].nunique()} sessioni · {len(grp)} serie)", expanded=(sel_m != "Tutti i mesi" or sel_s != "Tutte le settimane")):
+                render_allenamento_leggibile(grp, miei_diari, mia_scheda_tot)
+        _scheda_sett_ref(mia_scheda_tot, "📋 Programma / Scheda Settimanale Assegnata")
+        if sel_e != "Tutti gli esercizi":
+            sp = miei_dati[miei_dati["Esercizio"] == sel_e].sort_values(by="Data")
+            if len(sp) > 1:
+                a_1rm = sp.groupby("Data")["1RM Stimato (kg)"].max()
+                a_kg = sp.groupby("Data")["Peso (kg)"].max()
+                st.caption(f"Progresso {sel_e} · Delta 1RM: {round(float(a_1rm.iloc[-1] - a_1rm.iloc[0]), 1):+g} kg")
+                pc1, pc2 = st.columns(2)
+                pc1.caption("1RM Stimato (kg)"); pc1.line_chart(a_1rm)
+                pc2.caption("Carico Massimo Giornaliero (kg)"); pc2.line_chart(a_kg)
     else:
-        st.info("Non hai ancora registrato nessuna serie. Inizia dalla prima scheda qui sopra.")
-
-
+        st.info("Non hai ancora registrato nessuna serie. Qui sotto trovi il tuo allenamento settimanale assegnato.")
+        _scheda_sett_ref(mia_scheda_tot, "🗓️ Il tuo Allenamento Settimanale (Scheda Assegnata)")
     st.divider()
     st.markdown("### 💬 Chat Privata con il Coach")
     st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
