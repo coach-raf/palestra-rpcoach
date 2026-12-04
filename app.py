@@ -3350,17 +3350,17 @@ else:
         c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
         fm, fs1, fs2, fs3, fs4 = st.columns(5)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
-        sel_m = fm.selectbox("Mese", mesi, key="ath_m")
+        sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3352")
         d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
         setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
-        sel_s = fs1.selectbox("Settimana", setts, key="ath_s")
+        sel_s = fs1.selectbox("Settimana", setts, key=f"ath_s_{atleta}_3355")
         d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
         sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
-        sel_sess = fs2.selectbox("Sessione", sesss, key="ath_sess")
+        sel_sess = fs2.selectbox("Sessione", sesss, key=f"ath_sess_{atleta}_3358")
         giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
-        sel_g = fs3.selectbox("Giorno", giorni, key="ath_g")
+        sel_g = fs3.selectbox("Giorno", giorni, key=f"ath_g_{atleta}_3360")
         es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
-        sel_e = fs4.selectbox("Esercizio", es_list, key="ath_e")
+        sel_e = fs4.selectbox("Esercizio", es_list, key=f"ath_e_{atleta}_3362")
         mostrati = d_ms.copy()
         if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
         if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
@@ -3377,17 +3377,17 @@ else:
         c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
         fm, fs1, fs2, fs3, fs4 = st.columns(5)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
-        sel_m = fm.selectbox("Mese", mesi, key="ath_m")
+        sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3379")
         d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
         setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
-        sel_s = fs1.selectbox("Settimana", setts, key="ath_s")
+        sel_s = fs1.selectbox("Settimana", setts, key=f"ath_s_{atleta}_3382")
         d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
         sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
-        sel_sess = fs2.selectbox("Sessione", sesss, key="ath_sess")
+        sel_sess = fs2.selectbox("Sessione", sesss, key=f"ath_sess_{atleta}_3385")
         giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
-        sel_g = fs3.selectbox("Giorno", giorni, key="ath_g")
+        sel_g = fs3.selectbox("Giorno", giorni, key=f"ath_g_{atleta}_3387")
         es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
-        sel_e = fs4.selectbox("Esercizio", es_list, key="ath_e")
+        sel_e = fs4.selectbox("Esercizio", es_list, key=f"ath_e_{atleta}_3389")
         mostrati = d_ms.copy()
         if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
         if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
