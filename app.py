@@ -409,6 +409,7 @@ from gsheets_db import gsheets_attivo, leggi_tabella, salva_tabella
 
 
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
+    st.session_state.pop(f"__df_norm_{Path(str(percorso)).name}", None)
     cartella = os.path.dirname(os.path.abspath(percorso))
     if cartella and not os.path.exists(cartella):
         os.makedirs(cartella, exist_ok=True)
@@ -575,30 +576,36 @@ def calcola_settimana_atleta(
     date_riferimento: list[str] | None = None,
 ) -> str:
     g = max(1, min(7, int(giorni_sett)))
+    target_iso = str(data_str).strip()[:10]
     try:
-        dt = datetime.date.fromisoformat(str(data_str).strip()[:10])
+        dt = datetime.date.fromisoformat(target_iso)
+        target_iso = dt.isoformat()
     except Exception:
         dt = datetime.date.today()
+        target_iso = dt.isoformat()
 
-    date_valide = []
+    date_uniche = set()
     if date_riferimento:
         for d in date_riferimento:
+            s = str(d).strip()[:10]
+            if not s:
+                continue
             try:
-                date_valide.append(datetime.date.fromisoformat(str(d).strip()[:10]))
+                date_uniche.add(datetime.date.fromisoformat(s).isoformat())
             except Exception:
                 pass
+    date_uniche.add(target_iso)
 
-    inizio = min(date_valide) if date_valide else dt
-    giorni_trascorsi = (dt - inizio).days
-    if giorni_trascorsi < 0:
-        return "Settimana 1"
-
-    span_giorni = max(7, g)
-    num_settimana = (giorni_trascorsi // span_giorni) + 1
+    ordinate = sorted(date_uniche)
+    idx_seduta = ordinate.index(target_iso)
+    num_settimana = (idx_seduta // g) + 1
     return f"Settimana {num_settimana}"
 
 
 def carica_utenti() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_UTENTI}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_UTENTI)
     if _gs is not None and not _gs.empty:
         df = _gs.fillna("")
@@ -631,10 +638,15 @@ def carica_utenti() -> pd.DataFrame:
         .astype(int)
         .astype(str)
     )
-    return df[COLONNE_UTENTI]
+    res = df[COLONNE_UTENTI]
+    st.session_state[f"__df_norm_{FILE_UTENTI}"] = res
+    return res.copy()
 
 
 def carica_dati_carichi() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_DATI}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_DATI)
     if _gs is not None and not _gs.empty:
         df = _gs
@@ -681,10 +693,15 @@ def carica_dati_carichi() -> pd.DataFrame:
     df["1RM Stimato (kg)"] = (
         rm_esistente.fillna(pd.Series(rm_calcolato, index=df.index)).round(1)
     )
-    return df[COLONNE_DATI]
+    res = df[COLONNE_DATI]
+    st.session_state[f"__df_norm_{FILE_DATI}"] = res
+    return res.copy()
 
 
 def carica_diario() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_DIARIO}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_DIARIO)
     if _gs is not None and not _gs.empty:
         df = _gs
@@ -713,10 +730,15 @@ def carica_diario() -> pd.DataFrame:
     for num_col in ["Voto Allenamento", "Fatica", "Stress", "Sonno"]:
         df[num_col] = pd.to_numeric(df[num_col], errors="coerce").fillna(0).astype(int)
     df["Note Coach"] = df["Note Coach"].fillna("").astype(str)
-    return df[COLONNE_DIARIO]
+    res = df[COLONNE_DIARIO]
+    st.session_state[f"__df_norm_{FILE_DIARIO}"] = res
+    return res.copy()
 
 
 def carica_profilo() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_PROFILO}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_PROFILO)
     if _gs is not None and not _gs.empty:
         df = _gs
@@ -753,10 +775,15 @@ def carica_profilo() -> pd.DataFrame:
     df["Dettagli Digestione / Alimentazione"] = (
         df["Dettagli Digestione / Alimentazione"].fillna("").astype(str)
     )
-    return df[COLONNE_PROFILO]
+    res = df[COLONNE_PROFILO]
+    st.session_state[f"__df_norm_{FILE_PROFILO}"] = res
+    return res.copy()
 
 
 def carica_scheda() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_SCHEDA}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_SCHEDA)
     if _gs is not None and not _gs.empty:
         df = _gs
@@ -777,10 +804,15 @@ def carica_scheda() -> pd.DataFrame:
     df["Ripetizioni Target"] = df["Ripetizioni Target"].fillna("").astype(str).str.strip()
     df["RPE / Recupero"] = df["RPE / Recupero"].fillna("").astype(str).str.strip()
     df["Note Scheda"] = df["Note Scheda"].fillna("").astype(str).str.strip()
-    return df[COLONNE_SCHEDA]
+    res = df[COLONNE_SCHEDA]
+    st.session_state[f"__df_norm_{FILE_SCHEDA}"] = res
+    return res.copy()
 
 
 def carica_macros() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_MACROS}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_MACROS)
     if _gs is not None and not _gs.empty:
         df = _gs
@@ -805,7 +837,9 @@ def carica_macros() -> pd.DataFrame:
     df["Acqua (L)"] = pd.to_numeric(df["Acqua (L)"], errors="coerce").fillna(2.5).round(1)
     df["Ultimo Aggiornamento"] = df["Ultimo Aggiornamento"].fillna("").astype(str).str.strip()
     df["Note Nutrizionali"] = df["Note Nutrizionali"].fillna("").astype(str)
-    return df[COLONNE_MACROS]
+    res = df[COLONNE_MACROS]
+    st.session_state[f"__df_norm_{FILE_MACROS}"] = res
+    return res.copy()
 
 
 def riallinea_settimane_atleta(
@@ -1240,6 +1274,9 @@ def render_cronometro():
 
 
 def carica_chat() -> pd.DataFrame:
+    _ck = f"__df_norm_{FILE_CHAT}"
+    if _ck in st.session_state:
+        return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_CHAT)
     if _gs is not None and not _gs.empty:
         df = _gs.fillna("")
@@ -1255,7 +1292,9 @@ def carica_chat() -> pd.DataFrame:
     df["Ruolo"] = df["Ruolo"].astype(str).str.strip().str.lower()
     df["Messaggio"] = df["Messaggio"].astype(str)
     df["Timestamp"] = df["Timestamp"].astype(str)
-    return df[COLONNE_CHAT]
+    res = df[COLONNE_CHAT]
+    st.session_state[f"__df_norm_{FILE_CHAT}"] = res
+    return res.copy()
 
 
 def render_thread_chat(df_c: pd.DataFrame, atleta: str, chiave_prefisso: str, consenti_elimina: bool = False):
@@ -3030,8 +3069,10 @@ else:
                         df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
                     )
                     salva_csv_sicuro(df_dati, FILE_DATI)
-                    salva_csv_sicuro(df_diario, FILE_DIARIO)
-                    salva_csv_sicuro(df_profilo, FILE_PROFILO)
+                    if not df_diario.empty and (df_diario["Atleta"] == atleta).any():
+                        salva_csv_sicuro(df_diario, FILE_DIARIO)
+                    if not df_profilo.empty and (df_profilo["Atleta"] == atleta).any():
+                        salva_csv_sicuro(df_profilo, FILE_PROFILO)
                     st.success(
                         f"Serie {int(n_serie)} salvata · {esercizio_corrente}: {peso} kg × {reps} rip "
                         f"(Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"

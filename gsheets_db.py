@@ -15,12 +15,16 @@ GSHEET_TAB_MAP = {
 
 
 def gsheets_attivo() -> bool:
+    if "__gs_attivo_flag" in st.session_state:
+        return st.session_state["__gs_attivo_flag"]
     try:
-        return "gcp_service_account" in st.secrets and bool(
+        res = "gcp_service_account" in st.secrets and bool(
             str(st.secrets.get("DRIVE_FOLDER_ID", "")).strip()
         )
     except Exception:
-        return False
+        res = False
+    st.session_state["__gs_attivo_flag"] = res
+    return res
 
 
 @st.cache_resource(show_spinner=False)
@@ -47,11 +51,15 @@ def _apri_foglio():
 
 
 def _worksheet_tab(tab_name: str, cols: list[str] | None = None, create_if_missing: bool = False):
+    ws_cache = st.session_state.setdefault("__gs_ws_handles", {})
+    if tab_name in ws_cache:
+        return ws_cache[tab_name]
+
     sh = _apri_foglio()
-    worksheets = sh.worksheets()
-    for ws in worksheets:
-        if ws.title == tab_name:
-            return ws
+    for ws in sh.worksheets():
+        ws_cache[ws.title] = ws
+    if tab_name in ws_cache:
+        return ws_cache[tab_name]
 
     if not create_if_missing:
         raise RuntimeError(f"Scheda '{tab_name}' non trovata in {GSHEET_TITLE}")
@@ -63,13 +71,7 @@ def _worksheet_tab(tab_name: str, cols: list[str] | None = None, create_if_missi
     )
     if cols:
         ws.update("A1", [cols])
-
-    for w in sh.worksheets():
-        if w.title == "Sheet1" and not w.get_all_values():
-            try:
-                sh.del_worksheet(w)
-            except Exception:
-                pass
+    ws_cache[tab_name] = ws
     return ws
 
 
@@ -85,15 +87,16 @@ def _scarica_tab_remota(tab: str) -> pd.DataFrame:
 
 
 def leggi_tabella(percorso: str) -> pd.DataFrame | None:
-    if not gsheets_attivo() or percorso not in GSHEET_TAB_MAP:
+    nome_file = Path(str(percorso)).name
+    if not gsheets_attivo() or nome_file not in GSHEET_TAB_MAP:
         return None
-    tab = GSHEET_TAB_MAP[percorso]
+    tab = GSHEET_TAB_MAP[nome_file]
     key = f"__gs_cache_{tab}"
     if key in st.session_state:
-        return st.session_state[key].copy()
+        return st.session_state[key]
     try:
-        df = _scarica_tab_remota(tab).copy()
-        st.session_state[key] = df.copy()
+        df = _scarica_tab_remota(tab)
+        st.session_state[key] = df
         return df
     except Exception as e:
         st.warning(f"Lettura Google Sheets ({tab}) non riuscita: {e}")
@@ -120,5 +123,6 @@ def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
         ws.update("A1", [cols] + clean.values.tolist())
         _scarica_tab_remota.clear()
         st.session_state[f"__gs_cache_{tab}"] = clean.copy()
+        st.session_state.pop(f"__df_norm_{nome_file}", None)
     except Exception as e:
         st.error(f"Salvataggio Google Sheets ({tab}) non riuscito: {e}")
