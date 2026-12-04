@@ -1196,18 +1196,16 @@ def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
             else ""
         )
         out.append(
-            f"""
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 6px 0;font-size:0.86rem;">
-                {tag_g}
-                <span>🥗 <strong>{u_m['Obiettivo']}</strong></span>
-                <span>🔥 <strong>{int(u_m['Calorie (kcal)'])}</strong> kcal</span>
-                <span>🥩 <strong>{int(u_m['Proteine (g)'])}</strong>g P</span>
-                <span>🍚 <strong>{int(u_m['Carboidrati (g)'])}</strong>g C</span>
-                <span>🥑 <strong>{int(u_m['Grassi (g)'])}</strong>g G</span>
-                <span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>
-                <span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>
-            </div>
-            """
+            f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 6px 0;font-size:0.86rem;">'
+            f'{tag_g}'
+            f"<span>🥗 <strong>{u_m['Obiettivo']}</strong></span>"
+            f"<span>🔥 <strong>{int(u_m['Calorie (kcal)'])}</strong> kcal</span>"
+            f"<span>🥩 <strong>{int(u_m['Proteine (g)'])}</strong>g P</span>"
+            f"<span>🍚 <strong>{int(u_m['Carboidrati (g)'])}</strong>g C</span>"
+            f"<span>🥑 <strong>{int(u_m['Grassi (g)'])}</strong>g G</span>"
+            f"<span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>"
+            f'<span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>'
+            f'</div>'
         )
     st.markdown("".join(out), unsafe_allow_html=True)
 
@@ -2852,47 +2850,27 @@ else:
         else [],
     )
     if _file_coach_ath:
-        with st.expander(f"📁 Documenti e foto dal coach ({len(_file_coach_ath)})", expanded=False):
+        with st.expander(f"📁 Documenti e file ({len(_file_coach_ath)})", expanded=False):
             _f_paths = []
             for _f in _file_coach_ath:
                 _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
                 if isinstance(_raw, (str, Path)) and str(_raw).strip():
                     _f_paths.append(Path(str(_raw)))
-            _f_imgs = [_p for _p in _f_paths if _p.suffix.lower() in _img_ext_c]
-            _f_docs = [_p for _p in _f_paths if _p.suffix.lower() not in _img_ext_c]
-            if _f_imgs:
-                st.caption("Foto")
-                _cols_i = st.columns(min(4, len(_f_imgs)))
-                for _idx_i, _im_f in enumerate(_f_imgs):
-                    _b_im = _im_f.read_bytes()
-                    _ext_i = _im_f.suffix.lower().lstrip(".")
-                    _mime_i = "image/png" if _ext_i == "png" else ("image/webp" if _ext_i == "webp" else "image/jpeg")
-                    _b64_i = base64.b64encode(_b_im).decode("utf-8")
-                    with _cols_i[_idx_i % len(_cols_i)]:
-                        st.markdown(
-                            f"""<div style="text-align:center;margin-bottom:4px;"><img src="data:{_mime_i};base64,{_b64_i}" alt="{_im_f.name}" style="width:130px;height:130px;object-fit:cover;border-radius:8px;" /><div style="font-size:0.75rem;opacity:0.8;">{_im_f.name}</div></div>""",
-                            unsafe_allow_html=True,
-                        )
-                        st.download_button(
-                            label="⬇️ Scarica",
-                            data=_b_im,
-                            file_name=_im_f.name,
-                            key=f"dl_ath_img_{str(atleta).strip().lower()}_{_idx_i}_{_im_f.name}",
-                            use_container_width=True,
-                        )
-            if _f_docs:
-                st.caption("Documenti")
-                for _idx_d, _dc_f in enumerate(_f_docs):
-                    _b_dc = _dc_f.read_bytes()
-                    _c1, _c2 = st.columns([4, 1.2])
-                    with _c1:
-                        st.markdown(f"<small>📄 <strong>{_dc_f.name}</strong></small>", unsafe_allow_html=True)
-                    with _c2:
-                        st.download_button(
-                            label="⬇️ File",
-                            data=_b_dc,
-                            file_name=_dc_f.name,
-                            key=f"dl_ath_doc_{str(atleta).strip().lower()}_{_idx_d}_{_dc_f.name}",
+            for _idx_f, _f_item in enumerate(_f_paths):
+                if not _f_item.exists() or not _f_item.is_file():
+                    continue
+                _b_f = _f_item.read_bytes()
+                _is_img = _f_item.suffix.lower() in _img_ext_c
+                _ico_f = "🖼️" if _is_img else "📄"
+                _c1, _c2 = st.columns([4, 1.3])
+                with _c1:
+                    st.markdown(f"<small>{_ico_f} <strong>{_f_item.name}</strong></small>", unsafe_allow_html=True)
+                with _c2:
+                    st.download_button(
+                        label="⬇️ Scarica",
+                        data=_b_f,
+                        file_name=_f_item.name,
+                        key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
                             use_container_width=True,
                         )
     render_cronometro()
