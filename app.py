@@ -75,6 +75,7 @@ COLONNE_SCHEDA = [
 
 COLONNE_MACROS = [
     "Atleta",
+    "Tipo Giorno",
     "Obiettivo",
     "Calorie (kcal)",
     "Proteine (g)",
@@ -831,6 +832,8 @@ def carica_macros() -> pd.DataFrame:
                 df[col] = ""
 
     df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
+    df["Tipo Giorno"] = df["Tipo Giorno"].fillna("Macros").astype(str).str.strip()
+    df.loc[df["Tipo Giorno"] == "", "Tipo Giorno"] = "Macros"
     df["Obiettivo"] = df["Obiettivo"].fillna("Mantenimento / Ricomposizione").astype(str).str.strip()
     for c_int in ["Calorie (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)"]:
         df[c_int] = pd.to_numeric(df[c_int], errors="coerce").fillna(0).astype(int)
@@ -1162,28 +1165,51 @@ def render_allenamento_leggibile(
 
 
 def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
-    r_mac = df_m[df_m["Atleta"] == ath]
+    r_mac = df_m[df_m["Atleta"] == ath].copy()
     if r_mac.empty:
         st.caption("🥗 Macro non ancora impostati dal coach.")
         return
-    u_m = r_mac.iloc[-1]
-    note_txt = str(u_m["Note Nutrizionali"]).strip()
-    note_html = f" · <em>{note_txt}</em>" if note_txt else ""
-    agg_txt = str(u_m["Ultimo Aggiornamento"]).strip() or "—"
-    st.markdown(
-        f"""
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 10px 0;font-size:0.86rem;">
-            <span>🥗 <strong>{u_m['Obiettivo']}</strong></span>
-            <span>🔥 <strong>{int(u_m['Calorie (kcal)'])}</strong> kcal</span>
-            <span>🥩 <strong>{int(u_m['Proteine (g)'])}</strong>g P</span>
-            <span>🍚 <strong>{int(u_m['Carboidrati (g)'])}</strong>g C</span>
-            <span>🥑 <strong>{int(u_m['Grassi (g)'])}</strong>g G</span>
-            <span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>
-            <span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if "Tipo Giorno" not in r_mac.columns:
+        r_mac["Tipo Giorno"] = "Macros"
+    r_mac["Tipo Giorno"] = r_mac["Tipo Giorno"].fillna("Macros").astype(str).str.strip()
+    r_mac.loc[r_mac["Tipo Giorno"] == "", "Tipo Giorno"] = "Macros"
+
+    r_on = r_mac[r_mac["Tipo Giorno"].str.lower() == "giorno on"]
+    r_off = r_mac[r_mac["Tipo Giorno"].str.lower() == "giorno off"]
+    righe = []
+    if not r_on.empty or not r_off.empty:
+        if not r_on.empty:
+            righe.append(("Giorno ON", r_on.iloc[-1]))
+        if not r_off.empty:
+            righe.append(("Giorno OFF", r_off.iloc[-1]))
+    else:
+        righe.append(("Macros", r_mac.iloc[-1]))
+
+    out = []
+    for lbl_g, u_m in righe:
+        note_txt = str(u_m["Note Nutrizionali"]).strip()
+        note_html = f" · <em>{note_txt}</em>" if note_txt else ""
+        agg_txt = str(u_m["Ultimo Aggiornamento"]).strip() or "—"
+        tag_g = (
+            f'<span style="background:rgba(225,29,72,0.18);border:1px solid rgba(225,29,72,0.45);border-radius:6px;padding:1px 7px;font-weight:700;font-size:0.78rem;">{lbl_g}</span>'
+            if lbl_g != "Macros"
+            else ""
+        )
+        out.append(
+            f"""
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 6px 0;font-size:0.86rem;">
+                {tag_g}
+                <span>🥗 <strong>{u_m['Obiettivo']}</strong></span>
+                <span>🔥 <strong>{int(u_m['Calorie (kcal)'])}</strong> kcal</span>
+                <span>🥩 <strong>{int(u_m['Proteine (g)'])}</strong>g P</span>
+                <span>🍚 <strong>{int(u_m['Carboidrati (g)'])}</strong>g C</span>
+                <span>🥑 <strong>{int(u_m['Grassi (g)'])}</strong>g G</span>
+                <span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>
+                <span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>
+            </div>
+            """
+        )
+    st.markdown("".join(out), unsafe_allow_html=True)
 
 
 def render_cronometro():
@@ -1866,75 +1892,70 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 key="coach_sel_macros_ath",
             )
             sub_cur = df_macros[df_macros["Atleta"] == ath_sel_mac]
-            cur_m = sub_cur.iloc[-1] if not sub_cur.empty else None
+            cur_on = sub_cur[sub_cur["Tipo Giorno"].str.lower() == "giorno on"]
+            cur_off = sub_cur[sub_cur["Tipo Giorno"].str.lower() == "giorno off"]
+            ha_on_off_1 = not cur_on.empty or not cur_off.empty
+            cur_m = cur_on.iloc[-1] if not cur_on.empty else (sub_cur.iloc[-1] if not sub_cur.empty else None)
+            cur_m_off = cur_off.iloc[-1] if not cur_off.empty else cur_m
+
+            mod_mac_1 = st.radio(
+                "Modalità macro",
+                ["Macros unici", "Giorno ON e Giorno OFF"],
+                index=1 if ha_on_off_1 else 0,
+                horizontal=True,
+                key=f"rad_mac_1_{ath_sel_mac}",
+            )
 
             with st.form(f"form_coach_macros_{ath_sel_mac}"):
                 cm_ob = st.text_input(
                     "Obiettivo nutrizionale",
                     value=str(cur_m["Obiettivo"]) if cur_m is not None else "Mantenimento / Ricomposizione",
                 )
+                if mod_mac_1 == "Giorno ON e Giorno OFF":
+                    st.caption("⚡ Giorno ON")
                 cm1, cm2, cm3, cm4, cm5 = st.columns(5)
                 with cm1:
-                    cm_kcal = st.number_input(
-                        "Calorie (kcal)",
-                        min_value=0,
-                        max_value=10000,
-                        step=50,
-                        value=int(cur_m["Calorie (kcal)"]) if cur_m is not None else 2200,
-                    )
+                    cm_kcal = st.number_input("Calorie (kcal)", min_value=0, max_value=10000, step=50, value=int(cur_m["Calorie (kcal)"]) if cur_m is not None else 2200)
                 with cm2:
-                    cm_pro = st.number_input(
-                        "Proteine (g)",
-                        min_value=0,
-                        max_value=600,
-                        step=5,
-                        value=int(cur_m["Proteine (g)"]) if cur_m is not None else 160,
-                    )
+                    cm_pro = st.number_input("Proteine (g)", min_value=0, max_value=600, step=5, value=int(cur_m["Proteine (g)"]) if cur_m is not None else 160)
                 with cm3:
-                    cm_cho = st.number_input(
-                        "Carboidrati (g)",
-                        min_value=0,
-                        max_value=1200,
-                        step=10,
-                        value=int(cur_m["Carboidrati (g)"]) if cur_m is not None else 240,
-                    )
+                    cm_cho = st.number_input("Carboidrati (g)", min_value=0, max_value=1200, step=10, value=int(cur_m["Carboidrati (g)"]) if cur_m is not None else 240)
                 with cm4:
-                    cm_fat = st.number_input(
-                        "Grassi (g)",
-                        min_value=0,
-                        max_value=400,
-                        step=5,
-                        value=int(cur_m["Grassi (g)"]) if cur_m is not None else 65,
-                    )
+                    cm_fat = st.number_input("Grassi (g)", min_value=0, max_value=400, step=5, value=int(cur_m["Grassi (g)"]) if cur_m is not None else 65)
                 with cm5:
-                    cm_wat = st.number_input(
-                        "Acqua (L)",
-                        min_value=0.0,
-                        max_value=15.0,
-                        step=0.5,
-                        value=float(cur_m["Acqua (L)"]) if cur_m is not None else 3.0,
-                    )
+                    cm_wat = st.number_input("Acqua (L)", min_value=0.0, max_value=15.0, step=0.5, value=float(cur_m["Acqua (L)"]) if cur_m is not None else 3.0)
+
+                if mod_mac_1 == "Giorno ON e Giorno OFF":
+                    st.caption("🛌 Giorno OFF")
+                    off1, off2, off3, off4, off5 = st.columns(5)
+                    with off1:
+                        cm_kcal_off = st.number_input("Calorie OFF (kcal)", min_value=0, max_value=10000, step=50, value=int(cur_m_off["Calorie (kcal)"]) if cur_m_off is not None else 1900)
+                    with off2:
+                        cm_pro_off = st.number_input("Proteine OFF (g)", min_value=0, max_value=600, step=5, value=int(cur_m_off["Proteine (g)"]) if cur_m_off is not None else 160)
+                    with off3:
+                        cm_cho_off = st.number_input("Carboidrati OFF (g)", min_value=0, max_value=1200, step=10, value=int(cur_m_off["Carboidrati (g)"]) if cur_m_off is not None else 170)
+                    with off4:
+                        cm_fat_off = st.number_input("Grassi OFF (g)", min_value=0, max_value=400, step=5, value=int(cur_m_off["Grassi (g)"]) if cur_m_off is not None else 65)
+                    with off5:
+                        cm_wat_off = st.number_input("Acqua OFF (L)", min_value=0.0, max_value=15.0, step=0.5, value=float(cur_m_off["Acqua (L)"]) if cur_m_off is not None else 3.0)
+
                 cm_note = st.text_input(
                     "Note nutrizionali per l'atleta",
                     value=str(cur_m["Note Nutrizionali"]) if cur_m is not None else "",
                 )
                 if st.form_submit_button("💾 Salva Macros Atleta", use_container_width=True):
-                    nuova_riga_mac = pd.DataFrame(
-                        [
-                            [
-                                ath_sel_mac,
-                                cm_ob.strip() or "Mantenimento / Ricomposizione",
-                                int(cm_kcal),
-                                int(cm_pro),
-                                int(cm_cho),
-                                int(cm_fat),
-                                float(cm_wat),
-                                datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                cm_note.strip(),
-                            ]
-                        ],
-                        columns=COLONNE_MACROS,
-                    )
+                    ts_now = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    ob_v = cm_ob.strip() or "Mantenimento / Ricomposizione"
+                    if mod_mac_1 == "Giorno ON e Giorno OFF":
+                        righe_nuove = [
+                            [ath_sel_mac, "Giorno ON", ob_v, int(cm_kcal), int(cm_pro), int(cm_cho), int(cm_fat), float(cm_wat), ts_now, cm_note.strip()],
+                            [ath_sel_mac, "Giorno OFF", ob_v, int(cm_kcal_off), int(cm_pro_off), int(cm_cho_off), int(cm_fat_off), float(cm_wat_off), ts_now, cm_note.strip()],
+                        ]
+                    else:
+                        righe_nuove = [
+                            [ath_sel_mac, "Macros", ob_v, int(cm_kcal), int(cm_pro), int(cm_cho), int(cm_fat), float(cm_wat), ts_now, cm_note.strip()],
+                        ]
+                    nuova_riga_mac = pd.DataFrame(righe_nuove, columns=COLONNE_MACROS)
                     df_macros_agg = pd.concat(
                         [df_macros[df_macros["Atleta"] != ath_sel_mac], nuova_riga_mac],
                         ignore_index=True,
@@ -2272,61 +2293,52 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
             st.markdown("#### 🥗 Imposta / Modifica Macro Alimentari")
             mac_att = df_macros[df_macros["Atleta"] == ath_plan]
-            m_last = mac_att.iloc[-1] if not mac_att.empty else None
+            mac_on_2 = mac_att[mac_att["Tipo Giorno"].str.lower() == "giorno on"]
+            mac_off_2 = mac_att[mac_att["Tipo Giorno"].str.lower() == "giorno off"]
+            ha_on_off_2 = not mac_on_2.empty or not mac_off_2.empty
+            m_last = mac_on_2.iloc[-1] if not mac_on_2.empty else (mac_att.iloc[-1] if not mac_att.empty else None)
+            m_last_off = mac_off_2.iloc[-1] if not mac_off_2.empty else m_last
+
+            mod_mac_2 = st.radio(
+                "Tipologia piano macro",
+                ["Macros unici", "Giorno ON e Giorno OFF"],
+                index=1 if ha_on_off_2 else 0,
+                horizontal=True,
+                key=f"rad_mac_2_{ath_plan}",
+            )
 
             with st.form("form_coach_macros"):
-                mo1, mo2 = st.columns([2, 2])
+                m_ob = st.text_input(
+                    "Obiettivo",
+                    value=str(m_last["Obiettivo"]) if m_last is not None else "Ipertrofia / Ricomposizione",
+                )
+                if mod_mac_2 == "Giorno ON e Giorno OFF":
+                    st.caption("⚡ Giorno ON")
+                mo1, mm1, mm2, mm3, mm4 = st.columns(5)
                 with mo1:
-                    m_ob = st.text_input(
-                        "Obiettivo",
-                        value=str(m_last["Obiettivo"])
-                        if m_last is not None
-                        else "Ipertrofia / Ricomposizione",
-                    )
-                with mo2:
-                    m_kcal = st.number_input(
-                        "Calorie (kcal)",
-                        min_value=0,
-                        max_value=8000,
-                        step=25,
-                        value=int(m_last["Calorie (kcal)"]) if m_last is not None else 2500,
-                    )
-
-                mm1, mm2, mm3, mm4 = st.columns(4)
+                    m_kcal = st.number_input("Calorie (kcal)", min_value=0, max_value=8000, step=25, value=int(m_last["Calorie (kcal)"]) if m_last is not None else 2500)
                 with mm1:
-                    m_pro = st.number_input(
-                        "Proteine (g)",
-                        min_value=0,
-                        max_value=600,
-                        step=5,
-                        value=int(m_last["Proteine (g)"]) if m_last is not None else 180,
-                    )
+                    m_pro = st.number_input("Proteine (g)", min_value=0, max_value=600, step=5, value=int(m_last["Proteine (g)"]) if m_last is not None else 180)
                 with mm2:
-                    m_cho = st.number_input(
-                        "Carboidrati (g)",
-                        min_value=0,
-                        max_value=1200,
-                        step=5,
-                        value=int(m_last["Carboidrati (g)"])
-                        if m_last is not None
-                        else 280,
-                    )
+                    m_cho = st.number_input("Carboidrati (g)", min_value=0, max_value=1200, step=5, value=int(m_last["Carboidrati (g)"]) if m_last is not None else 280)
                 with mm3:
-                    m_fat = st.number_input(
-                        "Grassi (g)",
-                        min_value=0,
-                        max_value=400,
-                        step=5,
-                        value=int(m_last["Grassi (g)"]) if m_last is not None else 70,
-                    )
+                    m_fat = st.number_input("Grassi (g)", min_value=0, max_value=400, step=5, value=int(m_last["Grassi (g)"]) if m_last is not None else 70)
                 with mm4:
-                    m_wat = st.number_input(
-                        "Acqua (L)",
-                        min_value=0.0,
-                        max_value=15.0,
-                        step=0.5,
-                        value=float(m_last["Acqua (L)"]) if m_last is not None else 3.0,
-                    )
+                    m_wat = st.number_input("Acqua (L)", min_value=0.0, max_value=15.0, step=0.5, value=float(m_last["Acqua (L)"]) if m_last is not None else 3.0)
+
+                if mod_mac_2 == "Giorno ON e Giorno OFF":
+                    st.caption("🛌 Giorno OFF")
+                    mo1_o, mm1_o, mm2_o, mm3_o, mm4_o = st.columns(5)
+                    with mo1_o:
+                        m_kcal_off = st.number_input("Calorie OFF (kcal)", min_value=0, max_value=8000, step=25, value=int(m_last_off["Calorie (kcal)"]) if m_last_off is not None else 2100)
+                    with mm1_o:
+                        m_pro_off = st.number_input("Proteine OFF (g)", min_value=0, max_value=600, step=5, value=int(m_last_off["Proteine (g)"]) if m_last_off is not None else 180)
+                    with mm2_o:
+                        m_cho_off = st.number_input("Carboidrati OFF (g)", min_value=0, max_value=1200, step=5, value=int(m_last_off["Carboidrati (g)"]) if m_last_off is not None else 200)
+                    with mm3_o:
+                        m_fat_off = st.number_input("Grassi OFF (g)", min_value=0, max_value=400, step=5, value=int(m_last_off["Grassi (g)"]) if m_last_off is not None else 70)
+                    with mm4_o:
+                        m_wat_off = st.number_input("Acqua OFF (L)", min_value=0.0, max_value=15.0, step=0.5, value=float(m_last_off["Acqua (L)"]) if m_last_off is not None else 3.0)
 
                 m_note = st.text_area(
                     "Note nutrizionali / indicazioni pasti",
@@ -2337,22 +2349,18 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 if st.form_submit_button(
                     "💾 Salva Macro Alimentari", use_container_width=True
                 ):
-                    nuova_r_mac = pd.DataFrame(
-                        [
-                            [
-                                ath_plan,
-                                m_ob.strip() or "Coaching",
-                                int(m_kcal),
-                                int(m_pro),
-                                int(m_cho),
-                                int(m_fat),
-                                float(m_wat),
-                                str(datetime.date.today()),
-                                m_note.strip(),
-                            ]
-                        ],
-                        columns=COLONNE_MACROS,
-                    )
+                    oggi_s = str(datetime.date.today())
+                    ob_s = m_ob.strip() or "Coaching"
+                    if mod_mac_2 == "Giorno ON e Giorno OFF":
+                        r_list = [
+                            [ath_plan, "Giorno ON", ob_s, int(m_kcal), int(m_pro), int(m_cho), int(m_fat), float(m_wat), oggi_s, m_note.strip()],
+                            [ath_plan, "Giorno OFF", ob_s, int(m_kcal_off), int(m_pro_off), int(m_cho_off), int(m_fat_off), float(m_wat_off), oggi_s, m_note.strip()],
+                        ]
+                    else:
+                        r_list = [
+                            [ath_plan, "Macros", ob_s, int(m_kcal), int(m_pro), int(m_cho), int(m_fat), float(m_wat), oggi_s, m_note.strip()],
+                        ]
+                    nuova_r_mac = pd.DataFrame(r_list, columns=COLONNE_MACROS)
                     df_macros = df_macros[df_macros["Atleta"] != ath_plan]
                     df_macros = pd.concat([df_macros, nuova_r_mac], ignore_index=True)
                     salva_csv_sicuro(df_macros, FILE_MACROS)
