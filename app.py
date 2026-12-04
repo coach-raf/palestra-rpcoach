@@ -1499,6 +1499,23 @@ df_dati = carica_dati_carichi()
 df_diario = carica_diario()
 df_profilo = carica_profilo()
 df_scheda = carica_scheda()
+if gsheets_attivo() and os.path.exists(FILE_SCHEDA):
+    _has_cricri = (
+        not df_scheda.empty
+        and "Atleta" in df_scheda.columns
+        and (df_scheda["Atleta"].astype(str).str.strip().str.lower() == "cricri").any()
+    )
+    if not _has_cricri:
+        _df_seed = pd.read_csv(FILE_SCHEDA)
+        _df_seed = _df_seed[_df_seed["Atleta"].astype(str).str.strip().str.lower() == "cricri"]
+        if not _df_seed.empty:
+            _base = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() != "cricri"] if "Atleta" in df_scheda.columns else pd.DataFrame(columns=COLONNE_SCHEDA)
+            df_scheda = pd.concat([_base, _df_seed], ignore_index=True)
+            for col in COLONNE_SCHEDA:
+                if col not in df_scheda.columns:
+                    df_scheda[col] = ""
+            df_scheda = df_scheda[COLONNE_SCHEDA]
+            salva_csv_sicuro(df_scheda, FILE_SCHEDA)
 df_macros = carica_macros()
 df_chat = carica_chat()
 
