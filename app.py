@@ -2850,7 +2850,7 @@ else:
         else [],
     )
     if _file_coach_ath:
-        with st.expander(f"📁 Documenti e file ({len(_file_coach_ath)})", expanded=False):
+        with st.expander("📁 Documenti e file", expanded=False):
             _f_paths = []
             for _f in _file_coach_ath:
                 _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
@@ -2983,7 +2983,14 @@ else:
         top1, top2 = st.columns([2, 3])
         with top1:
             data = st.date_input("Giorno allenamento", value=datetime.date.today())
-        _df_ath_sess = df_dati[df_dati["Atleta"] == atleta] if not df_dati.empty else pd.DataFrame()
+        _ath_cache_key = f"__ath_carichi_{atleta}_{len(df_dati)}"
+        if _ath_cache_key not in st.session_state:
+            st.session_state[_ath_cache_key] = (
+                df_dati[df_dati["Atleta"] == atleta].copy()
+                if not df_dati.empty
+                else pd.DataFrame(columns=COLONNE_DATI)
+            )
+        _df_ath_sess = st.session_state[_ath_cache_key]
         _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
             _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
         )
