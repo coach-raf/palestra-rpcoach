@@ -922,6 +922,12 @@ def render_allenamento_leggibile(
     df_serie: pd.DataFrame,
     df_diario_sub: pd.DataFrame | None = None,
     df_scheda_sub: pd.DataFrame | None = None,
+    consenti_modifica: bool = False,
+    df_dati_full: pd.DataFrame | None = None,
+    df_diario_full: pd.DataFrame | None = None,
+    df_profilo_full: pd.DataFrame | None = None,
+    giorni_sett_atleta: int = 4,
+    scope_key: str = "view",
 ):
     if df_serie.empty:
         st.info("Nessun allenamento trovato con i filtri selezionati.")
@@ -1042,6 +1048,117 @@ def render_allenamento_leggibile(
             "</div>",
             unsafe_allow_html=True,
         )
+
+        if consenti_modifica and df_dati_full is not None and not df_dati_full.empty:
+            _ath_sess = str(grp_sess.iloc[0]["Atleta"]).strip().lower()
+            for _es_n, _grp_e in grp_sess.groupby("Esercizio", sort=False):
+                _grp_e_ord = _grp_e.sort_values(by="N_Serie")
+                _slug_k = f"{scope_key}_{_ath_sess}_{data_g}_{sess_g}_{_es_n}".replace(" ", "_")
+                with st.expander(f"✏️ Modifica / Elimina serie · {_es_n}", expanded=False):
+                    _mappa_ser = {}
+                    for _, _sr in _grp_e_ord.iterrows():
+                        _lbl_s = (
+                            f"S{int(_sr['N_Serie'])}: {_sr['Peso (kg)']:g} kg × "
+                            f"{int(_sr['Ripetizioni'])} rip ({_sr['RPE / RIR']})"
+                        )
+                        _mappa_ser[_lbl_s] = int(_sr["N_Serie"])
+                    _sel_s_lbl = st.selectbox(
+                        "Serie da modificare o eliminare",
+                        list(_mappa_ser.keys()),
+                        key=f"ed_sel_{_slug_k}",
+                    )
+                    _n_ser_target = _mappa_ser[_sel_s_lbl]
+                    _mask_riga = (
+                        (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
+                        & (df_dati_full["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
+                        & (df_dati_full["Sessione"].astype(str).str.strip() == str(sess_g).strip())
+                        & (df_dati_full["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
+                        & (pd.to_numeric(df_dati_full["N_Serie"], errors="coerce").fillna(0).astype(int) == int(_n_ser_target))
+                    )
+                    _idxs_match = df_dati_full.index[_mask_riga].tolist()
+                    if _idxs_match:
+                        _idx_r = _idxs_match[0]
+                        _row_r = df_dati_full.loc[_idx_r]
+                        _c1, _c2, _c3 = st.columns(3)
+                        with _c1:
+                            _nuovo_peso = st.number_input(
+                                "Peso (kg)",
+                                min_value=0.0,
+                                step=0.5,
+                                value=float(_row_r["Peso (kg)"]),
+                                key=f"ed_p_{_slug_k}_{_n_ser_target}",
+                            )
+                        with _c2:
+                            _nuove_reps = st.number_input(
+                                "Ripetizioni",
+                                min_value=1,
+                                step=1,
+                                value=int(_row_r["Ripetizioni"]),
+                                key=f"ed_r_{_slug_k}_{_n_ser_target}",
+                            )
+                        with _c3:
+                            _rpe_att = str(_row_r["RPE / RIR"])
+                            _rpe_idx_e = OPZIONI_RPE.index(_rpe_att) if _rpe_att in OPZIONI_RPE else 2
+                            _nuovo_rpe = st.selectbox(
+                                "RPE / RIR",
+                                OPZIONI_RPE,
+                                index=_rpe_idx_e,
+                                key=f"ed_rpe_{_slug_k}_{_n_ser_target}",
+                            )
+                        _nuova_nota = st.text_input(
+                            "Note serie",
+                            value=str(_row_r["Note"]) if pd.notna(_row_r["Note"]) else "",
+                            key=f"ed_n_{_slug_k}_{_n_ser_target}",
+                        )
+                        _b_save, _b_del = st.columns(2)
+                        with _b_save:
+                            if st.button(
+                                "💾 Salva modifica",
+                                key=f"ed_btn_save_{_slug_k}_{_n_ser_target}",
+                                use_container_width=True,
+                            ):
+                                _df_upd = df_dati_full.copy()
+                                _df_upd.loc[_idx_r, "Peso (kg)"] = float(_nuovo_peso)
+                                _df_upd.loc[_idx_r, "Ripetizioni"] = int(_nuove_reps)
+                                _df_upd.loc[_idx_r, "RPE / RIR"] = _nuovo_rpe
+                                _df_upd.loc[_idx_r, "1RM Stimato (kg)"] = calcola_1rm(
+                                    float(_nuovo_peso), int(_nuove_reps)
+                                )
+                                _df_upd.loc[_idx_r, "Note"] = _nuova_nota.strip()
+                                _di_u = df_diario_full.copy() if df_diario_full is not None else pd.DataFrame(columns=COLONNE_DIARIO)
+                                _pr_u = df_profilo_full.copy() if df_profilo_full is not None else pd.DataFrame(columns=COLONNE_PROFILO)
+                                _df_upd, _di_u, _pr_u = riallinea_settimane_atleta(
+                                    _df_upd, _di_u, _pr_u, _ath_sess, giorni_sett_atleta
+                                )
+                                salva_csv_sicuro(_df_upd, FILE_DATI)
+                                st.success("Serie aggiornata e progressione riallineata!")
+                                st.rerun()
+                        with _b_del:
+                            if st.button(
+                                "🗑️ Elimina serie",
+                                key=f"ed_btn_del_{_slug_k}_{_n_ser_target}",
+                                use_container_width=True,
+                            ):
+                                _df_upd = df_dati_full.drop(index=_idx_r).copy()
+                                _mask_rest = (
+                                    (_df_upd["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
+                                    & (_df_upd["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
+                                    & (_df_upd["Sessione"].astype(str).str.strip() == str(sess_g).strip())
+                                    & (_df_upd["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
+                                )
+                                if _mask_rest.any():
+                                    _rest_ord = _df_upd.loc[_mask_rest].sort_values(by="N_Serie")
+                                    for _pos, _r_idx in enumerate(_rest_ord.index, start=1):
+                                        _df_upd.loc[_r_idx, "N_Serie"] = int(_pos)
+                                _df_upd = _df_upd.reset_index(drop=True)
+                                _di_u = df_diario_full.copy() if df_diario_full is not None else pd.DataFrame(columns=COLONNE_DIARIO)
+                                _pr_u = df_profilo_full.copy() if df_profilo_full is not None else pd.DataFrame(columns=COLONNE_PROFILO)
+                                _df_upd, _di_u, _pr_u = riallinea_settimane_atleta(
+                                    _df_upd, _di_u, _pr_u, _ath_sess, giorni_sett_atleta
+                                )
+                                salva_csv_sicuro(_df_upd, FILE_DATI)
+                                st.success("Serie eliminata e numerazione/settimane riallineate!")
+                                st.rerun()
 
 
 def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
@@ -3081,89 +3198,18 @@ else:
                 else:
                     st.warning("Inserisci correttamente la sessione e l'esercizio.")
 
-        _serie_gestibili = df_dati[df_dati["Atleta"] == atleta].copy()
-        if not _serie_gestibili.empty:
-            _serie_gestibili["_orig_idx"] = _serie_gestibili.index
-            _serie_gestibili = _serie_gestibili.sort_values(
-                by=["Data", "Sessione", "Esercizio", "N_Serie"],
-                ascending=[False, True, True, True],
-            )
-            with st.expander("✏️ Modifica o 🗑️ Elimina una serie registrata", expanded=False):
-                _opzioni_map = {}
-                for _, _r in _serie_gestibili.iterrows():
-                    _lbl = (
-                        f"{_r['Data']} · {_r['Sessione']} · {_r['Esercizio']} "
-                        f"S{int(_r['N_Serie'])}: {_r['Peso (kg)']:g} kg × {int(_r['Ripetizioni'])} rip"
-                    )
-                    _opzioni_map[_lbl] = int(_r["_orig_idx"])
-                _sel_lbl = st.selectbox(
-                    "Seleziona serie",
-                    list(_opzioni_map.keys()),
-                    key=f"sel_ed_ser_{atleta}",
-                )
-                _idx_target = _opzioni_map[_sel_lbl]
-                _riga_ed = df_dati.loc[_idx_target]
-                _e1, _e2, _e3 = st.columns(3)
-                with _e1:
-                    _ed_peso = st.number_input(
-                        "Peso (kg)",
-                        min_value=0.0,
-                        step=0.5,
-                        value=float(_riga_ed["Peso (kg)"]),
-                        key=f"ed_peso_{atleta}_{_idx_target}",
-                    )
-                with _e2:
-                    _ed_reps = st.number_input(
-                        "Ripetizioni",
-                        min_value=1,
-                        step=1,
-                        value=int(_riga_ed["Ripetizioni"]),
-                        key=f"ed_reps_{atleta}_{_idx_target}",
-                    )
-                with _e3:
-                    _rpe_curr = str(_riga_ed["RPE / RIR"])
-                    _rpe_i = OPZIONI_RPE.index(_rpe_curr) if _rpe_curr in OPZIONI_RPE else 2
-                    _ed_rpe = st.selectbox(
-                        "RPE / RIR",
-                        OPZIONI_RPE,
-                        index=_rpe_i,
-                        key=f"ed_rpe_{atleta}_{_idx_target}",
-                    )
-                _ed_note = st.text_input(
-                    "Note serie",
-                    value=str(_riga_ed["Note"]) if pd.notna(_riga_ed["Note"]) else "",
-                    key=f"ed_note_{atleta}_{_idx_target}",
-                )
-                _b1, _b2 = st.columns(2)
-                with _b1:
-                    if st.button("💾 Salva modifica", key=f"btn_save_ed_{atleta}_{_idx_target}", use_container_width=True):
-                        df_dati.loc[_idx_target, "Peso (kg)"] = float(_ed_peso)
-                        df_dati.loc[_idx_target, "Ripetizioni"] = int(_ed_reps)
-                        df_dati.loc[_idx_target, "RPE / RIR"] = _ed_rpe
-                        df_dati.loc[_idx_target, "1RM Stimato (kg)"] = calcola_1rm(float(_ed_peso), int(_ed_reps))
-                        df_dati.loc[_idx_target, "Note"] = _ed_note.strip()
-                        df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-                            df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-                        )
-                        salva_csv_sicuro(df_dati, FILE_DATI)
-                        st.success("Serie aggiornata!")
-                        st.rerun()
-                with _b2:
-                    if st.button("🗑️ Elimina serie", key=f"btn_del_ed_{atleta}_{_idx_target}", use_container_width=True):
-                        df_dati = df_dati.drop(index=_idx_target).reset_index(drop=True)
-                        df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-                            df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-                        )
-                        salva_csv_sicuro(df_dati, FILE_DATI)
-                        st.success("Serie eliminata!")
-                        st.rerun()
-
         if not serie_oggi_atleta.empty:
             st.markdown(f"**📋 Riepilogo ordinato del {data}:**")
             render_allenamento_leggibile(
                 serie_oggi_atleta,
                 df_diario[df_diario["Atleta"] == atleta],
                 df_scheda[df_scheda["Atleta"] == atleta],
+                consenti_modifica=True,
+                df_dati_full=df_dati,
+                df_diario_full=df_diario,
+                df_profilo_full=df_profilo,
+                giorni_sett_atleta=giorni_sett_attuale,
+                scope_key="oggi",
             )
 
     # --- TAB 2: TRASCRIZIONE SCHEDA ---
@@ -3542,7 +3588,17 @@ else:
         st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana")
         for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "Data", "Sessione"], ascending=[False, True, False, True]).groupby(["Mese", "Settimana"], sort=False):
             with st.expander(f"🗓️ {m_g} · {s_g}  ({grp['Sessione'].nunique()} sessioni · {len(grp)} serie)", expanded=(sel_m != "Tutti i mesi" or sel_s != "Tutte le settimane")):
-                render_allenamento_leggibile(grp, miei_diari, mia_scheda_tot)
+                render_allenamento_leggibile(
+                    grp,
+                    miei_diari,
+                    mia_scheda_tot,
+                    consenti_modifica=True,
+                    df_dati_full=df_dati,
+                    df_diario_full=df_diario,
+                    df_profilo_full=df_profilo,
+                    giorni_sett_atleta=giorni_sett_attuale,
+                    scope_key=f"storico_{m_g}_{s_g}",
+                )
         _scheda_sett_ref(mia_scheda_tot, "📋 Programma / Scheda Settimanale Assegnata")
         if sel_e != "Tutti gli esercizi":
             sp = miei_dati[miei_dati["Esercizio"] == sel_e].sort_values(by="Data")
