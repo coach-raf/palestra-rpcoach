@@ -3348,7 +3348,8 @@ else:
         c2.metric("Serie totali", len(miei_dati))
         c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
         c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
-        fm, fs1, fs2, fs3, fs4 = st.columns(5)
+        fm, fs1 = st.columns(2)
+        fs2, fs3, fs4 = st.columns(3)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
         sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3352")
         d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
@@ -3375,7 +3376,8 @@ else:
         c2.metric("Serie totali", len(miei_dati))
         c3.metric("Volume totale", f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg")
         c4.metric("Miglior 1RM", f"{miei_dati['1RM Stimato (kg)'].max()} kg")
-        fm, fs1, fs2, fs3, fs4 = st.columns(5)
+        fm, fs1 = st.columns(2)
+        fs2, fs3, fs4 = st.columns(3)
         mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
         sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3379")
         d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
