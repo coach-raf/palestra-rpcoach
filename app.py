@@ -961,31 +961,26 @@ def render_allenamento_leggibile(
 def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
     r_mac = df_m[df_m["Atleta"] == ath]
     if r_mac.empty:
-        st.info("Il coach non ha ancora impostato i tuoi macro alimentari.")
+        st.caption("🥗 Macro non ancora impostati dal coach.")
         return
     u_m = r_mac.iloc[-1]
+    note_txt = str(u_m["Note Nutrizionali"]).strip()
+    note_html = f" · <em>{note_txt}</em>" if note_txt else ""
+    agg_txt = str(u_m["Ultimo Aggiornamento"]).strip() or "—"
     st.markdown(
         f"""
-        <div class="rp-card">
-            <strong>🥗 Macro Alimentari Assegnati — Obiettivo: {u_m['Obiettivo']}</strong><br/>
-            <small>Aggiornati il: <code>{u_m['Ultimo Aggiornamento'] or '—'}</code></small>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 10px 0;font-size:0.86rem;">
+            <span>🥗 <strong>{u_m['Obiettivo']}</strong></span>
+            <span>🔥 <strong>{int(u_m['Calorie (kcal)'])}</strong> kcal</span>
+            <span>🥩 <strong>{int(u_m['Proteine (g)'])}</strong>g P</span>
+            <span>🍚 <strong>{int(u_m['Carboidrati (g)'])}</strong>g C</span>
+            <span>🥑 <strong>{int(u_m['Grassi (g)'])}</strong>g G</span>
+            <span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>
+            <span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    mc1, mc2, mc3, mc4, mc5 = st.columns(5)
-    with mc1:
-        st.metric("Calorie", f"{int(u_m['Calorie (kcal)'])} kcal")
-    with mc2:
-        st.metric("Proteine", f"{int(u_m['Proteine (g)'])} g")
-    with mc3:
-        st.metric("Carboidrati", f"{int(u_m['Carboidrati (g)'])} g")
-    with mc4:
-        st.metric("Grassi", f"{int(u_m['Grassi (g)'])} g")
-    with mc5:
-        st.metric("Acqua", f"{float(u_m['Acqua (L)']):g} L")
-    if str(u_m["Note Nutrizionali"]).strip():
-        st.caption(f"📌 Note nutrizionali del coach: {u_m['Note Nutrizionali']}")
 
 
 def render_cronometro():
@@ -1561,11 +1556,18 @@ elif st.session_state.utente_loggato in COACH_USERS:
         )
 
         if vista_coach.startswith("📖"):
+            st.caption("Clicca sull'icona dell'atleta per aprire o chiudere tutto il suo percorso di allenamento.")
             for ath_g, grp_ath in df_coach.groupby("Atleta", sort=True):
-                st.markdown(f"### 👤 Atleta: **{ath_g.capitalize()}**")
+                n_serie_ath = len(grp_ath)
+                n_sett_ath = grp_ath["Settimana"].nunique() if "Settimana" in grp_ath.columns else 0
+                n_sess_ath = grp_ath["Sessione"].nunique() if "Sessione" in grp_ath.columns else 0
                 diario_ath = df_diario[df_diario["Atleta"] == ath_g]
                 scheda_ath = df_scheda[df_scheda["Atleta"] == ath_g]
-                render_allenamento_leggibile(grp_ath, diario_ath, scheda_ath)
+                with st.expander(
+                    f"🏋️ {ath_g.capitalize()}  ·  {n_sett_ath} sett · {n_sess_ath} sessioni · {n_serie_ath} serie",
+                    expanded=False,
+                ):
+                    render_allenamento_leggibile(grp_ath, diario_ath, scheda_ath)
         else:
             st.dataframe(
                 df_coach.sort_values(
@@ -1613,6 +1615,127 @@ elif st.session_state.utente_loggato in COACH_USERS:
         )
     else:
         st.info("Nessun carico registrato dagli atleti finora.")
+
+    st.divider()
+    with st.expander("🥗 Macros Atleti — Visualizza e Modifica", expanded=False):
+        if tutti_atleti_coach:
+            if not df_macros.empty:
+                righe_riep = []
+                for _ath_m in tutti_atleti_coach:
+                    _sub_m = df_macros[df_macros["Atleta"] == _ath_m]
+                    if not _sub_m.empty:
+                        _um = _sub_m.iloc[-1]
+                        righe_riep.append(
+                            {
+                                "Atleta": _ath_m,
+                                "Obiettivo": _um["Obiettivo"],
+                                "Calorie (kcal)": int(_um["Calorie (kcal)"]),
+                                "Proteine (g)": int(_um["Proteine (g)"]),
+                                "Carboidrati (g)": int(_um["Carboidrati (g)"]),
+                                "Grassi (g)": int(_um["Grassi (g)"]),
+                                "Acqua (L)": float(_um["Acqua (L)"]),
+                                "Note": _um["Note Nutrizionali"],
+                            }
+                        )
+                    else:
+                        righe_riep.append(
+                            {
+                                "Atleta": _ath_m,
+                                "Obiettivo": "Non impostato",
+                                "Calorie (kcal)": 0,
+                                "Proteine (g)": 0,
+                                "Carboidrati (g)": 0,
+                                "Grassi (g)": 0,
+                                "Acqua (L)": 2.5,
+                                "Note": "",
+                            }
+                        )
+                st.dataframe(pd.DataFrame(righe_riep), use_container_width=True, hide_index=True)
+
+            ath_sel_mac = st.selectbox(
+                "Seleziona atleta da modificare",
+                tutti_atleti_coach,
+                key="coach_sel_macros_ath",
+            )
+            sub_cur = df_macros[df_macros["Atleta"] == ath_sel_mac]
+            cur_m = sub_cur.iloc[-1] if not sub_cur.empty else None
+
+            with st.form(f"form_coach_macros_{ath_sel_mac}"):
+                cm_ob = st.text_input(
+                    "Obiettivo nutrizionale",
+                    value=str(cur_m["Obiettivo"]) if cur_m is not None else "Mantenimento / Ricomposizione",
+                )
+                cm1, cm2, cm3, cm4, cm5 = st.columns(5)
+                with cm1:
+                    cm_kcal = st.number_input(
+                        "Calorie (kcal)",
+                        min_value=0,
+                        max_value=10000,
+                        step=50,
+                        value=int(cur_m["Calorie (kcal)"]) if cur_m is not None else 2200,
+                    )
+                with cm2:
+                    cm_pro = st.number_input(
+                        "Proteine (g)",
+                        min_value=0,
+                        max_value=600,
+                        step=5,
+                        value=int(cur_m["Proteine (g)"]) if cur_m is not None else 160,
+                    )
+                with cm3:
+                    cm_cho = st.number_input(
+                        "Carboidrati (g)",
+                        min_value=0,
+                        max_value=1200,
+                        step=10,
+                        value=int(cur_m["Carboidrati (g)"]) if cur_m is not None else 240,
+                    )
+                with cm4:
+                    cm_fat = st.number_input(
+                        "Grassi (g)",
+                        min_value=0,
+                        max_value=400,
+                        step=5,
+                        value=int(cur_m["Grassi (g)"]) if cur_m is not None else 65,
+                    )
+                with cm5:
+                    cm_wat = st.number_input(
+                        "Acqua (L)",
+                        min_value=0.0,
+                        max_value=15.0,
+                        step=0.5,
+                        value=float(cur_m["Acqua (L)"]) if cur_m is not None else 3.0,
+                    )
+                cm_note = st.text_input(
+                    "Note nutrizionali per l'atleta",
+                    value=str(cur_m["Note Nutrizionali"]) if cur_m is not None else "",
+                )
+                if st.form_submit_button("💾 Salva Macros Atleta", use_container_width=True):
+                    nuova_riga_mac = pd.DataFrame(
+                        [
+                            [
+                                ath_sel_mac,
+                                cm_ob.strip() or "Mantenimento / Ricomposizione",
+                                int(cm_kcal),
+                                int(cm_pro),
+                                int(cm_cho),
+                                int(cm_fat),
+                                float(cm_wat),
+                                datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                cm_note.strip(),
+                            ]
+                        ],
+                        columns=COLONNE_MACROS,
+                    )
+                    df_macros_agg = pd.concat(
+                        [df_macros[df_macros["Atleta"] != ath_sel_mac], nuova_riga_mac],
+                        ignore_index=True,
+                    )[COLONNE_MACROS]
+                    salva_csv_sicuro(df_macros_agg, FILE_MACROS)
+                    st.success(f"Macros aggiornati e salvati per {ath_sel_mac}.")
+                    st.rerun()
+        else:
+            st.info("Nessun atleta registrato al momento.")
 
     st.divider()
     tab_c1, tab_c2, tab_c3, tab_c4 = st.tabs(
