@@ -510,45 +510,63 @@ def calcola_1rm(peso, reps) -> float:
 
 def opzioni_sessioni_da_giorni(giorni_sett: int) -> list[str]:
     g = max(1, min(7, int(giorni_sett)))
-    nomi_default = {
-        1: ["Giorno 1 - Full Body"],
-        2: ["Giorno 1 - Upper Body", "Giorno 2 - Lower Body"],
-        3: ["Giorno 1 - Push", "Giorno 2 - Pull", "Giorno 3 - Legs"],
-        4: [
-            "Giorno 1 - Upper A",
-            "Giorno 2 - Lower A",
-            "Giorno 3 - Upper B",
-            "Giorno 4 - Lower B",
-        ],
-        5: [
-            "Giorno 1 - Upper A",
-            "Giorno 2 - Lower A",
-            "Giorno 3 - Push",
-            "Giorno 4 - Pull",
-            "Giorno 5 - Legs",
-        ],
-        6: [
-            "Giorno 1 - Push A",
-            "Giorno 2 - Pull A",
-            "Giorno 3 - Legs A",
-            "Giorno 4 - Push B",
-            "Giorno 5 - Pull B",
-            "Giorno 6 - Legs B",
-        ],
-        7: [
-            "Giorno 1 - Sessione 1",
-            "Giorno 2 - Sessione 2",
-            "Giorno 3 - Sessione 3",
-            "Giorno 4 - Sessione 4",
-            "Giorno 5 - Sessione 5",
-            "Giorno 6 - Sessione 6",
-            "Giorno 7 - Sessione 7",
-        ],
-    }
-    base = nomi_default.get(
-        g, [f"Giorno {i} - Sessione {i}" for i in range(1, g + 1)]
-    )
+    base = [f"Giorno {i}" for i in range(1, g + 1)] + [
+        "Upper",
+        "Lower",
+        "Push",
+        "Pull",
+        "Legs",
+        "Full Body",
+    ]
     return base + ["Sessione Personalizzata..."]
+
+
+def suggerisci_sessione_successiva(
+    df_atleta: pd.DataFrame,
+    data_str: str,
+    giorni_sett: int,
+    opzioni: list[str],
+) -> tuple[str, int]:
+    g_max = max(1, min(7, int(giorni_sett)))
+    valide = [o for o in opzioni if o != "Sessione Personalizzata..."]
+    if not valide:
+        return "Giorno 1", 0
+
+    if df_atleta is None or df_atleta.empty:
+        return valide[0], 0
+
+    ordinato = df_atleta.sort_values(by=["Data", "Sessione"])
+    date_uniche = sorted(
+        {str(d).strip()[:10] for d in ordinato["Data"].dropna() if str(d).strip()}
+    )
+    if str(data_str).strip()[:10] in date_uniche:
+        idx_giorno = date_uniche.index(str(data_str).strip()[:10]) + 1
+        num_giorno = ((idx_giorno - 1) % g_max) + 1
+    else:
+        num_giorno = (len(date_uniche) % g_max) + 1
+
+    ultima_sess = str(ordinato.iloc[-1]["Sessione"]).strip().lower()
+    if "lower" in ultima_sess:
+        for cand in ["Upper", f"Giorno {num_giorno}"]:
+            if cand in valide:
+                return cand, valide.index(cand)
+    elif "upper" in ultima_sess:
+        for cand in ["Lower", f"Giorno {num_giorno}"]:
+            if cand in valide:
+                return cand, valide.index(cand)
+    elif "push" in ultima_sess:
+        for cand in ["Pull", f"Giorno {num_giorno}"]:
+            if cand in valide:
+                return cand, valide.index(cand)
+    elif "pull" in ultima_sess:
+        for cand in ["Legs", f"Giorno {num_giorno}"]:
+            if cand in valide:
+                return cand, valide.index(cand)
+
+    giorno_lbl = f"Giorno {num_giorno}"
+    if giorno_lbl in valide:
+        return giorno_lbl, valide.index(giorno_lbl)
+    return valide[0], 0
 
 
 def calcola_settimana_atleta(
@@ -2823,8 +2841,12 @@ else:
         top1, top2 = st.columns([2, 3])
         with top1:
             data = st.date_input("Giorno allenamento", value=datetime.date.today())
+        _df_ath_sess = df_dati[df_dati["Atleta"] == atleta] if not df_dati.empty else pd.DataFrame()
+        _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
+            _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
+        )
         with top2:
-            scelta_sessione = st.selectbox("Sessione", opzioni_sessioni)
+            scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx)
 
         sessione_personalizzata = ""
         if scelta_sessione == "Sessione Personalizzata...":
