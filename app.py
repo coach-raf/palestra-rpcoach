@@ -2485,6 +2485,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         with ra2:
                             if st.button("🗑️", key=f"delin_{ath_key}_{fi.name}", use_container_width=True):
                                 fi.unlink(missing_ok=True); st.rerun()
+                else:
+                    st.caption(f"Nessun file ricevuto da {ath_plan} in da_atleta.")
             st.divider()
             st.markdown("#### 📄 Carica o modifica Scheda di Allenamento")
 
