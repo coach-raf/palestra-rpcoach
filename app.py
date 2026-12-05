@@ -278,12 +278,35 @@ def _sfondo_lupo_css() -> str:
         return ""
     _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
     return f"""
-<style>
-[data-testid="stAppViewContainer"] {{ background-color: #0e1013; }}
-[data-testid="stAppViewContainer"]::before {{ content: ""; position: fixed; inset: 0; background-image: url("data:image/jpeg;base64,{{_b64}}"); background-position: center center; background-repeat: no-repeat; background-size: min(68vw, 680px); opacity: 0.14; pointer-events: none; z-index: 0; }}
-[data-testid="stAppViewContainer"] > .main {{ position: relative; z-index: 1; }}
-</style>
-"""
+    <style>
+    .stApp {{
+        position: relative;
+        isolation: isolate;
+        background-color: #0e1013 !important;
+    }}
+    .stApp::before {{
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/jpeg;base64,{{_b64}}");
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-size: min(72vw, 720px);
+        opacity: 0.24;
+        pointer-events: none;
+        z-index: -1;
+    }}
+    [data-testid="stAppViewContainer"],
+    [data-testid="stHeader"] {{
+        background: transparent !important;
+    }}
+    .main .block-container {{
+        position: relative;
+        z-index: 1;
+    }}
+    </style>
+    """
+
 st.markdown(_sfondo_lupo_css(), unsafe_allow_html=True)
 # === FINE SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
 
