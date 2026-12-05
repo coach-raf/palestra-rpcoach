@@ -246,8 +246,9 @@ st.markdown("""
   :root, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
     color-scheme: dark !important;
   }
-  .stApp, [data-testid="stAppViewContainer"] {
-    background-color: #0E1117 !important;
+  .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background: transparent !important;
+    background-color: transparent !important;
     color: #F8FAFC !important;
   }
   [data-testid="stSidebar"] {
@@ -279,30 +280,36 @@ def _sfondo_lupo_css() -> str:
     _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
     return f"""
     <style>
-    .stApp {{
-        position: relative;
-        isolation: isolate;
+    html, body, .stApp, [data-testid="stAppViewContainer"] {{
         background-color: #0e1013 !important;
+        background: #0e1013 !important;
     }}
-    .stApp::before {{
+    [data-testid="stAppViewContainer"]::before {{
         content: "";
         position: fixed;
         inset: 0;
         background-image: url("data:image/jpeg;base64,{{_b64}}");
         background-position: center center;
         background-repeat: no-repeat;
-        background-size: min(72vw, 720px);
-        opacity: 0.24;
+        background-size: min(74vw, 740px);
+        opacity: 0.25;
         pointer-events: none;
-        z-index: -1;
+        z-index: 0;
     }}
-    [data-testid="stAppViewContainer"],
+    [data-testid="stAppViewContainer"] > .main,
+    [data-testid="stSidebar"],
     [data-testid="stHeader"] {{
-        background: transparent !important;
-    }}
-    .main .block-container {{
         position: relative;
         z-index: 1;
+        background: transparent !important;
+    }}
+    [data-testid="stSidebar"] > div:first-child {{
+        background-color: rgba(22, 27, 34, 0.88) !important;
+    }}
+    [data-testid="stExpander"],
+    [data-testid="stForm"],
+    div[data-testid="stVerticalBlockBorderWrapper"] {{
+        background-color: rgba(22, 27, 34, 0.86) !important;
     }}
     </style>
     """
