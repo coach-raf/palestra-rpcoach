@@ -1221,52 +1221,63 @@ def render_cronometro():
         st.session_state.timer_residui = 90
     if "timer_paused" not in st.session_state:
         st.session_state.timer_paused = False
+    if "timer_open" not in st.session_state:
+        st.session_state.timer_open = False
+    if "timer_alarm_nonce" not in st.session_state:
+        st.session_state.timer_alarm_nonce = 0
 
     if st.session_state.timer_running:
-        rimanenti = max(0, int(round(st.session_state.timer_end_ts - time.time())))
-        if rimanenti <= 0:
+        rimanenti_top = max(0, int(round(st.session_state.timer_end_ts - time.time())))
+        if rimanenti_top <= 0:
             st.session_state.timer_running = False
             st.session_state.timer_residui = 0
-            rimanenti = 0
-    else:
-        rimanenti = int(st.session_state.timer_residui)
+            st.session_state.timer_open = True
+            st.session_state.timer_alarm_nonce += 1
+        else:
+            st.session_state.timer_residui = rimanenti_top
 
-    stato_etichetta = (
-        f" · In corso ({rimanenti}s)"
-        if st.session_state.timer_running
-        else (
-            f" · In pausa ({rimanenti}s)"
-            if st.session_state.timer_paused
-            else " · Chiuso (clicca per aprire)"
-        )
+    stato_etichetta = ""
+    if st.session_state.timer_running:
+        stato_etichetta = f" · In corso ({int(st.session_state.timer_residui)}s)"
+    elif st.session_state.timer_paused:
+        stato_etichetta = f" · In pausa ({int(st.session_state.timer_residui)}s)"
+
+    is_expanded = bool(
+        st.session_state.timer_open
+        or st.session_state.timer_running
+        or st.session_state.timer_paused
     )
 
     with st.expander(
         f"⏱️ Cronometro Recupero Serie{stato_etichetta}",
-        expanded=bool(st.session_state.timer_running or st.session_state.timer_paused),
+        expanded=is_expanded,
     ):
-        p1, p2, p3, p4 = st.columns(4)
-        for col_p, sec_p in zip([p1, p2, p3, p4], [60, 90, 120, 180]):
-            with col_p:
-                if st.button(f"{sec_p}s", key=f"preset_{sec_p}", use_container_width=True):
+        st.session_state.timer_open = True
+
+        preset_cols = st.columns(4)
+        presets = [("60s", 60), ("90s", 90), ("120s", 120), ("180s", 180)]
+        for idx, (lbl_p, sec_p) in enumerate(presets):
+            with preset_cols[idx]:
+                if st.button(lbl_p, use_container_width=True, key=f"btn_timer_preset_{sec_p}"):
                     st.session_state.timer_running = False
                     st.session_state.timer_paused = False
                     st.session_state.timer_durata = sec_p
                     st.session_state.timer_residui = sec_p
+                    st.session_state.timer_open = True
+                    st.session_state.timer_alarm_nonce += 1
                     st.rerun()
 
-        valore_input = (
+        val_input = (
             int(st.session_state.timer_residui)
             if not st.session_state.timer_running
-            else int(st.session_state.timer_durata)
+            else max(1, int(st.session_state.timer_durata))
         )
-        valore_input = max(5, min(900, valore_input))
         custom_sec = st.number_input(
-            "Durata personalizzata (secondi)",
+            "Secondi recupero",
             min_value=5,
             max_value=900,
+            value=max(5, val_input),
             step=5,
-            value=valore_input,
             key="input_timer_sec",
         )
 
@@ -1275,21 +1286,29 @@ def render_cronometro():
             if rimanenti <= 0:
                 st.session_state.timer_running = False
                 st.session_state.timer_residui = 0
-                rimanenti = 0
+                st.session_state.timer_open = True
+                st.session_state.timer_alarm_nonce += 1
+            else:
+                st.session_state.timer_residui = rimanenti
         else:
             rimanenti = int(st.session_state.timer_residui)
 
-        c_t1, c_t2, c_t3 = st.columns(3)
-        with c_t1:
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
             if not st.session_state.timer_running:
                 if st.button("▶️ Avvia", use_container_width=True, key="btn_timer_start"):
-                    base_sec = rimanenti if rimanenti > 0 else int(custom_sec)
-                    base_sec = max(5, min(900, base_sec))
-                    st.session_state.timer_durata = base_sec
+                    base_sec = (
+                        int(st.session_state.timer_residui)
+                        if (st.session_state.timer_paused and int(st.session_state.timer_residui) > 0)
+                        else int(custom_sec)
+                    )
+                    st.session_state.timer_durata = int(custom_sec)
                     st.session_state.timer_residui = base_sec
                     st.session_state.timer_end_ts = time.time() + base_sec
                     st.session_state.timer_running = True
                     st.session_state.timer_paused = False
+                    st.session_state.timer_open = True
+                    st.session_state.timer_alarm_nonce += 1
                     st.rerun()
             else:
                 if st.button("⏸️ Pausa", use_container_width=True, key="btn_timer_pause"):
@@ -1298,121 +1317,169 @@ def render_cronometro():
                     )
                     st.session_state.timer_running = False
                     st.session_state.timer_paused = True
+                    st.session_state.timer_open = True
                     st.rerun()
-        with c_t2:
+        with c2:
             if st.button("🔄 Reset", use_container_width=True, key="btn_timer_reset"):
                 st.session_state.timer_running = False
                 st.session_state.timer_paused = False
                 st.session_state.timer_residui = int(custom_sec)
                 st.session_state.timer_durata = int(custom_sec)
+                st.session_state.timer_open = True
+                st.session_state.timer_alarm_nonce += 1
                 st.rerun()
-        with c_t3:
+        with c3:
             if st.button("🔔 Test Suono", use_container_width=True, key="btn_timer_test_beep"):
-                components.html(
-                    """
-                    <script>
-                    (function() {
-                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                        if (!AudioCtx) return;
-                        const ctx = new AudioCtx();
-                        [0, 0.22].forEach((offset) => {
-                            const osc = ctx.createOscillator();
-                            const gain = ctx.createGain();
-                            osc.type = "sine";
-                            osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
-                            gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
-                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
-                            osc.connect(gain);
-                            gain.connect(ctx.destination);
-                            osc.start(ctx.currentTime + offset);
-                            osc.stop(ctx.currentTime + offset + 0.19);
-                        });
-                    })();
-                    </script>
-                    """,
-                    height=0,
-                )
+                st.session_state.timer_open = True
+                st.session_state.timer_alarm_nonce += 1
+        with c4:
+            if st.button("🔇 Stop", use_container_width=True, key="btn_timer_stop_alarm"):
+                st.session_state.timer_open = True
+                st.session_state.timer_alarm_nonce += 1
 
-        end_ms = (
-            int(st.session_state.timer_end_ts * 1000)
-            if st.session_state.timer_running
-            else 0
-        )
+        end_ms = int(st.session_state.timer_end_ts * 1000)
+        rem_init = max(0, int(rimanenti))
         running_js = "true" if st.session_state.timer_running else "false"
-        init_sec = int(rimanenti)
+        paused_js = "true" if st.session_state.timer_paused else "false"
+        nonce_val = int(st.session_state.timer_alarm_nonce)
 
-        components.html(
-            f"""
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 16px;margin-top:6px;">
-                <div id="rp-timer-display" style="font-family:monospace;font-size:2rem;font-weight:800;color:#fb7185;">00:00</div>
-                <div id="rp-timer-status" style="font-size:0.9rem;color:#e5e7eb;">Pronto</div>
+        html_timer = f"""
+        <div style="background:#111827;border:1px solid #374151;border-radius:12px;padding:12px 14px;text-align:center;margin-top:6px;">
+            <div id="rp-timer-display" style="font-family:monospace;font-size:2.1rem;font-weight:800;color:#fb7185;line-height:1.15;">00:00</div>
+            <div id="rp-timer-status" style="font-size:0.9rem;color:#e5e7eb;margin-top:4px;">Pronto</div>
+            <div id="rp-alarm-banner" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#7f1d1d;border:1px solid #ef4444;color:#fef2f2;">
+                <div style="font-weight:700;margin-bottom:8px;">🔔 Recupero completato! Avviso attivo</div>
+                <button id="rp-btn-mute-alarm" type="button" style="background:#ef4444;color:#ffffff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;font-size:0.92rem;">
+                    🔇 Disattiva allarme
+                </button>
             </div>
-            <script>
-            (function() {{{{
-                const displayEl = document.getElementById("rp-timer-display");
-                const statusEl = document.getElementById("rp-timer-status");
-                const isRunning = {running_js};
-                const endMs = {end_ms};
-                let fallbackSec = {init_sec};
-                let alarmPlayed = false;
+        </div>
+        <script>
+        (function() {{
+            const endMs = {end_ms};
+            let remSec = {rem_init};
+            const isRunning = {running_js};
+            const isPaused = {paused_js};
+            const alarmNonce = {nonce_val};
 
-                function formatTime(sec) {{{{
-                    const s = Math.max(0, Math.floor(sec));
-                    const m = Math.floor(s / 60);
-                    const r = s % 60;
-                    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
-                }}}}
+            const displayEl = document.getElementById("rp-timer-display");
+            const statusEl = document.getElementById("rp-timer-status");
+            const bannerEl = document.getElementById("rp-alarm-banner");
+            const muteBtn = document.getElementById("rp-btn-mute-alarm");
 
-                function playBeep() {{{{
-                    if (alarmPlayed) return;
-                    alarmPlayed = true;
-                    try {{{{
-                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                        if (!AudioCtx) return;
-                        const ctx = new AudioCtx();
-                        [0, 0.25, 0.5].forEach((offset) => {{{{
-                            const osc = ctx.createOscillator();
-                            const gain = ctx.createGain();
-                            osc.type = "triangle";
-                            osc.frequency.setValueAtTime(987.77, ctx.currentTime + offset);
-                            gain.gain.setValueAtTime(0.35, ctx.currentTime + offset);
-                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.22);
-                            osc.connect(gain);
-                            gain.connect(ctx.destination);
-                            osc.start(ctx.currentTime + offset);
-                            osc.stop(ctx.currentTime + offset + 0.23);
-                        }}}});
-                    }}}} catch (e) {{{{}}}}
-                }}}}
+            let alarmLoopId = null;
+            let alarmActive = false;
+            let audioCtx = null;
 
-                function tick() {{{{
-                    if (!isRunning) {{{{
-                        displayEl.textContent = formatTime(fallbackSec);
-                        statusEl.textContent = fallbackSec === 0 ? "⏰ Recupero terminato!" : "In pausa / pronto";
-                        return;
-                    }}}}
-                    const nowMs = Date.now();
-                    const remSec = Math.ceil((endMs - nowMs) / 1000);
-                    if (remSec <= 0) {{{{
-                        displayEl.textContent = "00:00";
-                        statusEl.textContent = "⏰ Tempo scaduto! Pronti per la serie";
-                        playBeep();
-                        clearInterval(intervalId);
-                    }}}} else {{{{
-                        displayEl.textContent = formatTime(remSec);
-                        statusEl.textContent = "In corso...";
-                    }}}}
-                }}}}
+            function fmt(sec) {{
+                const s = Math.max(0, Math.floor(sec));
+                const m = Math.floor(s / 60);
+                const r = s % 60;
+                return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+            }}
 
-                tick();
-                const intervalId = setInterval(tick, 250);
-            }}}})();
-            </script>
-            """,
-            height=82,
-        )
+            function playLoudBurst() {{
+                try {{
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!audioCtx) {{
+                        audioCtx = new AudioCtx();
+                    }}
+                    if (audioCtx.state === "suspended") {{
+                        audioCtx.resume();
+                    }}
+                    const now = audioCtx.currentTime;
+                    const notes = [
+                        {{ freq: 987.77, start: 0.00, dur: 0.16 }},
+                        {{ freq: 1318.51, start: 0.18, dur: 0.22 }},
+                        {{ freq: 987.77, start: 0.44, dur: 0.16 }},
+                        {{ freq: 1318.51, start: 0.62, dur: 0.26 }},
+                    ];
+                    notes.forEach(n => {{
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = "square";
+                        osc.frequency.setValueAtTime(n.freq, now + n.start);
+                        gain.gain.setValueAtTime(0.001, now + n.start);
+                        gain.gain.linearRampToValueAtTime(0.95, now + n.start + 0.015);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + n.start + n.dur);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + n.start);
+                        osc.stop(now + n.start + n.dur + 0.02);
+                    }});
+                }} catch (e) {{}}
+            }}
 
+            function stopAlarm() {{
+                alarmActive = false;
+                if (alarmLoopId !== null) {{
+                    clearInterval(alarmLoopId);
+                    alarmLoopId = null;
+                }}
+                if (bannerEl) {{
+                    bannerEl.style.display = "none";
+                }}
+            }}
 
+            function startPersistentAlarm() {{
+                if (alarmActive) return;
+                alarmActive = true;
+                if (bannerEl) {{
+                    bannerEl.style.display = "block";
+                }}
+                playLoudBurst();
+                alarmLoopId = setInterval(() => {{
+                    if (alarmActive) {{
+                        playLoudBurst();
+                    }}
+                }}, 1800);
+            }}
+
+            if (muteBtn) {{
+                muteBtn.addEventListener("click", function() {{
+                    stopAlarm();
+                    if (statusEl && !isRunning && !isPaused) {{
+                        statusEl.textContent = "Allarme disattivato";
+                    }}
+                }});
+            }}
+
+            stopAlarm();
+
+            function tick() {{
+                let cur = remSec;
+                if (isRunning) {{
+                    cur = Math.max(0, Math.round((endMs - Date.now()) / 1000));
+                }}
+                if (displayEl) {{
+                    displayEl.textContent = fmt(cur);
+                }}
+                if (isRunning) {{
+                    if (statusEl) statusEl.textContent = "Recupero in corso...";
+                    if (cur <= 0) {{
+                        if (statusEl) statusEl.textContent = "Tempo scaduto!";
+                        startPersistentAlarm();
+                    }}
+                }} else if (isPaused) {{
+                    if (statusEl) statusEl.textContent = "In pausa";
+                }} else {{
+                    if (statusEl && !alarmActive) {{
+                        statusEl.textContent = cur === 0 ? "Tempo scaduto — premi Disattiva allarme o Reset" : "Pronto";
+                    }}
+                }}
+            }}
+
+            tick();
+            const timerInt = setInterval(tick, 250);
+            window.addEventListener("beforeunload", function() {{
+                clearInterval(timerInt);
+                stopAlarm();
+            }}, {{ once: true }});
+        }})();
+        </script>
+        """
+        components.html(html_timer, height=165)
 
 def carica_chat() -> pd.DataFrame:
     _ck = f"__df_norm_{FILE_CHAT}"
@@ -1499,23 +1566,6 @@ df_dati = carica_dati_carichi()
 df_diario = carica_diario()
 df_profilo = carica_profilo()
 df_scheda = carica_scheda()
-if gsheets_attivo() and os.path.exists(FILE_SCHEDA):
-    _has_cricri = (
-        not df_scheda.empty
-        and "Atleta" in df_scheda.columns
-        and (df_scheda["Atleta"].astype(str).str.strip().str.lower() == "cricri").any()
-    )
-    if not _has_cricri:
-        _df_seed = pd.read_csv(FILE_SCHEDA)
-        _df_seed = _df_seed[_df_seed["Atleta"].astype(str).str.strip().str.lower() == "cricri"]
-        if not _df_seed.empty:
-            _base = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() != "cricri"] if "Atleta" in df_scheda.columns else pd.DataFrame(columns=COLONNE_SCHEDA)
-            df_scheda = pd.concat([_base, _df_seed], ignore_index=True)
-            for col in COLONNE_SCHEDA:
-                if col not in df_scheda.columns:
-                    df_scheda[col] = ""
-            df_scheda = df_scheda[COLONNE_SCHEDA]
-            salva_csv_sicuro(df_scheda, FILE_SCHEDA)
 df_macros = carica_macros()
 df_chat = carica_chat()
 
