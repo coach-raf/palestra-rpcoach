@@ -272,49 +272,82 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # === SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
-def _sfondo_lupo_css() -> str:
+def _render_lupo_intro_e_sfondo() -> None:
     import base64
     _img = Path("assets/lupo_fuoco.jpg")
     if not _img.exists():
-        return ""
+        return
     _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
-    return f"""
-    <style>
-    html, body, .stApp, [data-testid="stAppViewContainer"] {{
-        background-color: #0e1013 !important;
-        background: #0e1013 !important;
-    }}
-    [data-testid="stAppViewContainer"]::before {{
-        content: "";
-        position: fixed;
-        inset: 0;
-        background-image: url("data:image/jpeg;base64,{{_b64}}");
-        background-position: center center;
-        background-repeat: no-repeat;
-        background-size: min(74vw, 740px);
-        opacity: 0.25;
-        pointer-events: none;
-        z-index: 0;
-    }}
-    [data-testid="stAppViewContainer"] > .main,
-    [data-testid="stSidebar"],
-    [data-testid="stHeader"] {{
-        position: relative;
-        z-index: 1;
-        background: transparent !important;
-    }}
-    [data-testid="stSidebar"] > div:first-child {{
-        background-color: rgba(22, 27, 34, 0.88) !important;
-    }}
-    [data-testid="stExpander"],
-    [data-testid="stForm"],
-    div[data-testid="stVerticalBlockBorderWrapper"] {{
-        background-color: rgba(22, 27, 34, 0.86) !important;
-    }}
-    </style>
-    """
+    _src = f"data:image/jpeg;base64,{_b64}"
 
-st.markdown(_sfondo_lupo_css(), unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"] {{
+            background-color: #0e1013 !important;
+        }}
+        [data-testid="stAppViewContainer"],
+        [data-testid="stHeader"] {{
+            background: transparent !important;
+        }}
+        .rp-watermark-layer {{
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }}
+        .rp-watermark-layer img {{
+            width: min(72vw, 720px);
+            max-height: 78vh;
+            object-fit: contain;
+            opacity: 0.22;
+            filter: drop-shadow(0 0 28px rgba(255, 85, 0, 0.25));
+        }}
+        .rp-intro-hero {{
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0.25rem auto 1.25rem auto;
+            padding: 0.5rem;
+        }}
+        .rp-intro-hero img {{
+            width: min(420px, 85vw);
+            max-height: 360px;
+            object-fit: contain;
+            border-radius: 18px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 90, 0, 0.22);
+        }}
+        [data-testid="stAppViewContainer"] > .main,
+        [data-testid="stSidebar"] {{
+            position: relative;
+            z-index: 1;
+        }}
+        [data-testid="stSidebar"] > div:first-child {{
+            background-color: rgba(22, 27, 34, 0.90) !important;
+        }}
+        [data-testid="stExpander"],
+        [data-testid="stForm"],
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: rgba(22, 27, 34, 0.88) !important;
+        }}
+        </style>
+        <div class="rp-watermark-layer">
+            <img src="{_src}" alt="RP Coaching Watermark" />
+        </div>
+        <div class="rp-intro-hero">
+            <img src="{_src}" alt="RP Coaching Intro" />
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+_render_lupo_intro_e_sfondo()
 # === FINE SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
 
 
