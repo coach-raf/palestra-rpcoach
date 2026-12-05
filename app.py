@@ -272,6 +272,19 @@ st.markdown("""
 
 
 
+def _elimina_file_sicuro(target: Path) -> tuple[bool, str]:
+    try:
+        if not target.exists():
+            return False, "File già rimosso o non trovato."
+        try:
+            target.chmod(0o666)
+        except Exception:
+            pass
+        target.unlink()
+        return True, ""
+    except Exception as exc:
+        return False, f"Impossibile eliminare {target.name}: {exc}"
+
 def logo_data_uri(path: str | None) -> str | None:
     if not path or not os.path.exists(path):
         return None
@@ -2461,8 +2474,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         else:
                             st.download_button(f"⬇️ {fp.name}", fp.read_bytes(), file_name=fp.name, key=f"dlc_{ath_key}_{fp.name}")
                     with c2:
-                        if st.button("🗑️", key=f"delc_{ath_key}_{fp.name}", use_container_width=True):
-                            fp.unlink(missing_ok=True); st.rerun()
+                        if st.button("🗑️", key=f"delc_{ath_key}_{fp.stat().st_ino}_{fp.name}", use_container_width=True):
+                            ok, msg = _elimina_file_sicuro(fp)
+                            if ok:
+                                st.rerun()
+                            else:
+                                st.error(msg)
                 ricevuti = []
                 base_fc = Path("file_coach")
                 if base_fc.exists():
@@ -2483,8 +2500,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 st.markdown(f"📄 **{fi.name}**")
                                 st.download_button(f"⬇️ Scarica {fi.name}", fi.read_bytes(), file_name=fi.name, key=f"dlin_{ath_key}_{fi.name}")
                         with ra2:
-                            if st.button("🗑️", key=f"delin_{ath_key}_{fi.name}", use_container_width=True):
-                                fi.unlink(missing_ok=True); st.rerun()
+                            if st.button("🗑️", key=f"delin_{ath_key}_{fi.stat().st_ino}_{fi.name}", use_container_width=True):
+                                ok, msg = _elimina_file_sicuro(fi)
+                                if ok:
+                                    st.rerun()
+                                else:
+                                    st.error(msg)
                 else:
                     st.caption(f"Nessun file ricevuto da {ath_plan} in da_atleta.")
             st.divider()
