@@ -274,12 +274,9 @@ st.markdown("""
 def _sfondo_lupo_css() -> str:
     import base64
     _img_path = Path("assets/lupo_fuoco.jpg")
-    if _img_path.exists():
-        _b64 = base64.b64encode(_img_path.read_bytes()).decode("ascii")
-    else:
-        _b64 = ""
-    if not _b64:
+    if not _img_path.exists():
         return ""
+    _b64 = base64.b64encode(_img_path.read_bytes()).decode("ascii")
     return f"""
     <style>
     [data-testid="stAppViewContainer"] {
