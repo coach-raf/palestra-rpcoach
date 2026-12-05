@@ -370,7 +370,6 @@ def _render_lupo_intro_top() -> None:
     )
 
 _render_lupo_sfondo()
-_render_lupo_intro_top()
 # === FINE SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
 
 
@@ -3876,3 +3875,6 @@ st.markdown("""
   }
 </style>
 """, unsafe_allow_html=True)
+
+# === LUPO INTRO A FINE PAGINA ===
+_render_lupo_intro_top()
