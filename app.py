@@ -234,7 +234,16 @@ LISTA_ESERCIZI_ESTESA = [
 ]
 
 logo_path = next((f for f in LOGO_FILES if os.path.exists(f)), None)
-page_icon_val = Image.open(logo_path) if logo_path else "🐺"
+@st.cache_data(show_spinner=False)
+def _carica_page_icon(path_str: str | None, mtime: float = 0.0):
+    if not path_str:
+        return "🐺"
+    try:
+        return Image.open(path_str)
+    except OSError:
+        return "🐺"
+
+page_icon_val = _carica_page_icon(str(logo_path), Path(logo_path).stat().st_mtime) if logo_path and Path(logo_path).exists() else "🐺"
 
 st.set_page_config(
     page_title="RP Coaching - Performance & Coaching",
@@ -543,8 +552,8 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
 @st.cache_data(show_spinner=False)
 def _leggi_csv_cached(percorso: str, mtime: float, dtype_str: bool = False) -> pd.DataFrame:
     if dtype_str:
-        return pd.read_csv(percorso, dtype=str).fillna("")
-    return pd.read_csv(percorso)
+        return carica_csv_veloce(percorso, dtype_str=True)
+    return carica_csv_veloce(percorso)
 
 def carica_csv_veloce(percorso: str, dtype_str: bool = False, colonne_fallback: list[str] | None = None) -> pd.DataFrame:
     path_obj = Path(percorso)
@@ -745,7 +754,7 @@ def carica_utenti() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs.fillna("")
     elif os.path.exists(FILE_UTENTI):
-        df = pd.read_csv(FILE_UTENTI, dtype=str).fillna("")
+        df = carica_csv_veloce(FILE_UTENTI, dtype_str=True)
     else:
         df = pd.DataFrame(columns=COLONNE_UTENTI)
 
@@ -786,7 +795,7 @@ def carica_dati_carichi() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs
     elif os.path.exists(FILE_DATI):
-        df = pd.read_csv(FILE_DATI)
+        df = carica_csv_veloce(FILE_DATI)
     else:
         df = pd.DataFrame(columns=COLONNE_DATI)
 
@@ -841,7 +850,7 @@ def carica_diario() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs
     elif os.path.exists(FILE_DIARIO):
-        df = pd.read_csv(FILE_DIARIO)
+        df = carica_csv_veloce(FILE_DIARIO)
     else:
         df = pd.DataFrame(columns=COLONNE_DIARIO)
 
@@ -878,7 +887,7 @@ def carica_profilo() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs
     elif os.path.exists(FILE_PROFILO):
-        df = pd.read_csv(FILE_PROFILO)
+        df = carica_csv_veloce(FILE_PROFILO)
     else:
         df = pd.DataFrame(columns=COLONNE_PROFILO)
 
@@ -923,7 +932,7 @@ def carica_scheda() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs
     elif os.path.exists(FILE_SCHEDA):
-        df = pd.read_csv(FILE_SCHEDA)
+        df = carica_csv_veloce(FILE_SCHEDA)
     else:
         df = pd.DataFrame(columns=COLONNE_SCHEDA)
 
@@ -952,7 +961,7 @@ def carica_macros() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs
     elif os.path.exists(FILE_MACROS):
-        df = pd.read_csv(FILE_MACROS)
+        df = carica_csv_veloce(FILE_MACROS)
     else:
         df = pd.DataFrame(columns=COLONNE_MACROS)
 
@@ -1623,7 +1632,7 @@ def carica_chat() -> pd.DataFrame:
     if _gs is not None and not _gs.empty:
         df = _gs.fillna("")
     elif os.path.exists(FILE_CHAT):
-        df = pd.read_csv(FILE_CHAT, dtype=str).fillna("")
+        df = carica_csv_veloce(FILE_CHAT, dtype_str=True)
     else:
         df = pd.DataFrame(columns=COLONNE_CHAT)
     for col in COLONNE_CHAT:
