@@ -272,14 +272,26 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # === SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
-def _render_lupo_intro_e_sfondo() -> None:
+@st.cache_data(show_spinner=False)
+def _carica_lupo_b64(percorso: str, mtime: float, size: int) -> str:
     import base64
-    _img = Path("assets/lupo_fuoco.jpg")
-    if not _img.exists():
-        return
-    _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
-    _src = f"data:image/jpeg;base64,{_b64}"
+    path_obj = Path(percorso)
+    if not path_obj.exists():
+        return ""
+    return base64.b64encode(path_obj.read_bytes()).decode("ascii")
 
+def _get_lupo_src() -> str:
+    img_path = Path("assets/lupo_fuoco.jpg")
+    if not img_path.exists():
+        return ""
+    st_info = img_path.stat()
+    b64 = _carica_lupo_b64(str(img_path), st_info.st_mtime, st_info.st_size)
+    return f"data:image/jpeg;base64,{b64}" if b64 else ""
+
+def _render_lupo_sfondo() -> None:
+    src = _get_lupo_src()
+    if not src:
+        return
     st.markdown(
         f"""
         <style>
@@ -304,7 +316,7 @@ def _render_lupo_intro_e_sfondo() -> None:
             width: min(72vw, 720px);
             max-height: 78vh;
             object-fit: contain;
-            opacity: 0.22;
+            opacity: 0.20;
             filter: drop-shadow(0 0 28px rgba(255, 85, 0, 0.25));
         }}
         .rp-intro-hero {{
@@ -313,15 +325,15 @@ def _render_lupo_intro_e_sfondo() -> None:
             display: flex;
             justify-content: center;
             align-items: center;
-            margin: 0 auto 1.2rem auto;
+            margin: 0.15rem auto 1.1rem auto;
             padding: 0.25rem 0.5rem;
         }}
         .rp-intro-hero img {{
-            width: min(440px, 88vw);
-            max-height: 360px;
+            width: min(460px, 90vw);
+            max-height: 380px;
             object-fit: contain;
             border-radius: 18px;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 90, 0, 0.22);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 90, 0, 0.25);
         }}
         [data-testid="stAppViewContainer"] > .main,
         [data-testid="stSidebar"] {{
@@ -329,38 +341,36 @@ def _render_lupo_intro_e_sfondo() -> None:
             z-index: 1;
         }}
         [data-testid="stSidebar"] > div:first-child {{
-            background-color: rgba(22, 27, 34, 0.90) !important;
+            background-color: rgba(22, 27, 34, 0.92) !important;
         }}
         [data-testid="stExpander"],
         [data-testid="stForm"],
         div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background-color: rgba(22, 27, 34, 0.88) !important;
+            background-color: rgba(22, 27, 34, 0.90) !important;
         }}
         </style>
         <div class="rp-watermark-layer">
-            <img src="{_src}" alt="RP Coaching Watermark" />
+            <img src="{src}" alt="RP Coaching Watermark" />
         </div>
         """,
         unsafe_allow_html=True,
     )
 
 def _render_lupo_intro_top() -> None:
-    import base64
-    _img = Path("assets/lupo_fuoco.jpg")
-    if not _img.exists():
+    src = _get_lupo_src()
+    if not src:
         return
-    _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
-    _src = f"data:image/jpeg;base64,{_b64}"
     st.markdown(
         f"""
         <div class="rp-intro-hero">
-            <img src="{_src}" alt="RP Coaching Intro" />
+            <img src="{src}" alt="RP Coaching Intro" />
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-_render_lupo_intro_e_sfondo()
+_render_lupo_sfondo()
+_render_lupo_intro_top()
 # === FINE SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
 
 
@@ -528,6 +538,25 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     except Exception as e:
         st.warning(f"Sync Google Sheets ({percorso}) fallita: {e}")
 
+
+
+# === HELPER CSV CACHED ===
+@st.cache_data(show_spinner=False)
+def _leggi_csv_cached(percorso: str, mtime: float, dtype_str: bool = False) -> pd.DataFrame:
+    if dtype_str:
+        return pd.read_csv(percorso, dtype=str).fillna("")
+    return pd.read_csv(percorso)
+
+def carica_csv_veloce(percorso: str, dtype_str: bool = False, colonne_fallback: list[str] | None = None) -> pd.DataFrame:
+    path_obj = Path(percorso)
+    if not path_obj.exists():
+        return pd.DataFrame(columns=colonne_fallback or [])
+    try:
+        mtime = path_obj.stat().st_mtime
+        return _leggi_csv_cached(str(path_obj), mtime, dtype_str).copy()
+    except (OSError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+        st.warning(f"Errore lettura CSV '{percorso}': {exc}")
+        return pd.DataFrame(columns=colonne_fallback or [])
 
 def hash_pin_sicuro(pin: str) -> str:
     salt = secrets.token_hex(16)
