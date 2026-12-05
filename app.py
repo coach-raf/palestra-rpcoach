@@ -270,6 +270,43 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# === SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
+def _sfondo_lupo_css() -> str:
+    import base64
+    _img_path = Path("assets/lupo_fuoco.jpg")
+    if _img_path.exists():
+        _b64 = base64.b64encode(_img_path.read_bytes()).decode("ascii")
+    else:
+        _b64 = ""
+    if not _b64:
+        return ""
+    return f"""
+    <style>
+    [data-testid="stAppViewContainer"] {
+        background-color: #0e1013;
+    }
+    [data-testid="stAppViewContainer"]::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/jpeg;base64,{_b64}");
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-size: min(68vw, 680px);
+        opacity: 0.14;
+        pointer-events: none;
+        z-index: 0;
+    }
+    [data-testid="stAppViewContainer"] > .main {
+        position: relative;
+        z-index: 1;
+    }
+    </style>
+    """
+
+st.markdown(_sfondo_lupo_css(), unsafe_allow_html=True)
+# === FINE SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
+
 
 
 def _elimina_file_sicuro(target: Path) -> tuple[bool, str]:
