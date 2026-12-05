@@ -313,11 +313,11 @@ def _render_lupo_intro_e_sfondo() -> None:
             display: flex;
             justify-content: center;
             align-items: center;
-            margin: 0.25rem auto 1.25rem auto;
-            padding: 0.5rem;
+            margin: 0 auto 1.2rem auto;
+            padding: 0.25rem 0.5rem;
         }}
         .rp-intro-hero img {{
-            width: min(420px, 85vw);
+            width: min(440px, 88vw);
             max-height: 360px;
             object-fit: contain;
             border-radius: 18px;
@@ -340,6 +340,19 @@ def _render_lupo_intro_e_sfondo() -> None:
         <div class="rp-watermark-layer">
             <img src="{_src}" alt="RP Coaching Watermark" />
         </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def _render_lupo_intro_top() -> None:
+    import base64
+    _img = Path("assets/lupo_fuoco.jpg")
+    if not _img.exists():
+        return
+    _b64 = base64.b64encode(_img.read_bytes()).decode("ascii")
+    _src = f"data:image/jpeg;base64,{_b64}"
+    st.markdown(
+        f"""
         <div class="rp-intro-hero">
             <img src="{_src}" alt="RP Coaching Intro" />
         </div>
