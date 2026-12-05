@@ -2434,7 +2434,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
 
             st.divider()
-            with st.expander("📤 Invio File, Foto & PDF agli Atleti", expanded=False):
+            with st.expander("📤 Invio File, Foto & PDF agli Atleti", expanded=True):
                 opts = [u for u in df_utenti["Username"].tolist() if str(u).strip()] if "Username" in df_utenti.columns else [ath_plan]
                 dests = st.multiselect("Seleziona atleti destinatari", options=opts or [ath_plan], default=[ath_plan] if ath_plan in (opts or [ath_plan]) else [], key=f"dest_fc_{ath_plan}")
                 foto_up = st.file_uploader("Seleziona PDF, foto o altri file", type=None, accept_multiple_files=True, key=f"up_fc_{ath_plan}")
@@ -2449,7 +2449,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             base = f"{datetime.date.today().isoformat()}_{tag}_{i}" if tag else f"{datetime.date.today().isoformat()}_{i}_{Path(fo.name).stem}"
                             (d_dir / ("".join(c if c.isalnum() or c in "_-" else "_" for c in base) + ext)).write_bytes(fo.getvalue())
                     st.success("File inviati!"); st.rerun()
-                c_dir = Path("file_coach") / str(ath_plan).strip().lower()
+                ath_key = str(ath_plan).strip().lower()
+                c_dir = Path("file_coach") / ath_key
                 c_dir.mkdir(parents=True, exist_ok=True)
                 files_a = sorted([f for f in c_dir.iterdir() if f.is_file()], key=lambda x: x.stat().st_mtime, reverse=True)
                 for fp in files_a:
@@ -2458,15 +2459,32 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         if fp.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
                             st.image(str(fp), caption=fp.name, use_container_width=True)
                         else:
-                            st.download_button(f"⬇️ {fp.name}", fp.read_bytes(), file_name=fp.name, key=f"dlc_{ath_plan}_{fp.name}")
+                            st.download_button(f"⬇️ {fp.name}", fp.read_bytes(), file_name=fp.name, key=f"dlc_{ath_key}_{fp.name}")
                     with c2:
-                        if st.button("🗑️", key=f"delc_{ath_plan}_{fp.name}", use_container_width=True):
+                        if st.button("🗑️", key=f"delc_{ath_key}_{fp.name}", use_container_width=True):
                             fp.unlink(missing_ok=True); st.rerun()
-                in_dir = c_dir / "da_atleta"
-                if in_dir.exists():
-                    for fi in sorted([f for f in in_dir.iterdir() if f.is_file()], key=lambda x: x.stat().st_mtime, reverse=True):
-                        st.markdown(f"📩 **{fi.name}**")
-                        st.download_button(f"⬇️ Scarica {fi.name}", fi.read_bytes(), file_name=fi.name, key=f"dlin_{ath_plan}_{fi.name}")
+                ricevuti = []
+                base_fc = Path("file_coach")
+                if base_fc.exists():
+                    for sub in base_fc.iterdir():
+                        if sub.is_dir() and sub.name.strip().lower() == ath_key:
+                            in_d = sub / "da_atleta"
+                            if in_d.exists() and in_d.is_dir():
+                                ricevuti.extend([f for f in in_d.iterdir() if f.is_file()])
+                ricevuti = sorted(ricevuti, key=lambda x: x.stat().st_mtime, reverse=True)
+                if ricevuti:
+                    st.markdown(f"**📩 Ricevuti dall'atleta ({len(ricevuti)}):**")
+                    for fi in ricevuti:
+                        ra1, ra2 = st.columns([4, 1])
+                        with ra1:
+                            if fi.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                                st.image(str(fi), caption=fi.name, use_container_width=True)
+                            else:
+                                st.markdown(f"📄 **{fi.name}**")
+                                st.download_button(f"⬇️ Scarica {fi.name}", fi.read_bytes(), file_name=fi.name, key=f"dlin_{ath_key}_{fi.name}")
+                        with ra2:
+                            if st.button("🗑️", key=f"delin_{ath_key}_{fi.name}", use_container_width=True):
+                                fi.unlink(missing_ok=True); st.rerun()
             st.divider()
             st.markdown("#### 📄 Carica o modifica Scheda di Allenamento")
 
