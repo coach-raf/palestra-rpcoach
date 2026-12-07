@@ -775,23 +775,23 @@ def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: boo
     if dt_scad < oggi:
         titolo = f"⛔ {prefisso}Abbonamento scaduto il {gg_fmt} (rinnovo previsto entro {gg_fmt})"
         colore_bordo = "#dc2626"
-        colore_bg = "rgba(220, 38, 38, 0.14)"
+        colore_bg = "rgba(220, 38, 38, 0.16)"
         perc = 100
     else:
         giorni_rest = (dt_scad - oggi).days
         titolo = f"⏳ {prefisso}Abbonamento scadrà il {gg_fmt} (tra {giorni_rest} gg)"
         colore_bordo = "#eab308" if giorni_rest <= 7 else "#22c55e"
-        colore_bg = "rgba(234, 179, 8, 0.14)" if giorni_rest <= 7 else "rgba(34, 197, 94, 0.14)"
+        colore_bg = "rgba(234, 179, 8, 0.16)" if giorni_rest <= 7 else "rgba(34, 197, 94, 0.16)"
         perc = max(12, min(100, int(((30 - min(30, giorni_rest)) / 30) * 100)))
 
-    nota_html = f"<div style='font-size:11px; opacity:0.82; margin-top:3px;'>Nota: {nota}</div>" if nota else ""
+    nota_html = f"<div style='font-size:11px; opacity:0.85; margin-top:3px;'>Nota: {nota}</div>" if nota else ""
     st.markdown(
         f"""
         <div style="border:1px solid {colore_bordo}; background:{colore_bg}; border-radius:10px; padding:8px 12px; margin:6px 0 10px 0;">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600;">
                 <span>{titolo}</span>
             </div>
-            <div style="width:100%; height:6px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden; margin-top:6px;">
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.14); border-radius:999px; overflow:hidden; margin-top:6px;">
                 <div style="width:{perc}%; height:100%; background:{colore_bordo}; border-radius:999px;"></div>
             </div>
             {nota_html}
@@ -799,7 +799,6 @@ def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: boo
         """,
         unsafe_allow_html=True,
     )
-
 
 def carica_utenti() -> pd.DataFrame:
     _ck = f"__df_norm_{FILE_UTENTI}"
@@ -3280,6 +3279,13 @@ else:
             "⚖️ Peso, Altezza & Digestione",
         ]
     )
+    _r_u_top = df_utenti[df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()]
+    if not _r_u_top.empty:
+        _barra_scadenza_abbonamento(
+            _r_u_top.iloc[0].get("ScadenzaAbbonamento", ""),
+            _r_u_top.iloc[0].get("NotaScadenza", ""),
+            per_coach=False,
+        )
 
     # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     with tab_carichi:
@@ -3826,7 +3832,7 @@ else:
     miei_dati = df_dati[df_dati["Atleta"] == atleta].copy()
     miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
     mia_scheda_tot = df_scheda[df_scheda["Atleta"] == atleta].copy()
-    _r_u_curr = df_utenti[df_utenti["Username"] == atleta]
+    _r_u_curr = df_utenti[df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()]
     if not _r_u_curr.empty:
         _barra_scadenza_abbonamento(
             _r_u_curr.iloc[0].get("ScadenzaAbbonamento", ""),
