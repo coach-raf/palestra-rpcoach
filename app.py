@@ -3334,16 +3334,14 @@ else:
                 value=datetime.date.today(),
                 key=f"data_allenamento_serie_{atleta}",
             )
-        for _k in [k for k in list(st.session_state.keys()) if str(k).startswith(f"__ath_carichi_{atleta}_") and not str(k).endswith(f"_{len(df_dati)}")]:
-            del st.session_state[_k]
-        _ath_cache_key = f"__ath_carichi_{atleta}_{len(df_dati)}"
-        if _ath_cache_key not in st.session_state:
-            st.session_state[_ath_cache_key] = (
-                df_dati[df_dati["Atleta"] == atleta].copy()
-                if not df_dati.empty
-                else pd.DataFrame(columns=COLONNE_DATI)
-            )
-        _df_ath_sess = st.session_state[_ath_cache_key]
+        _msg_serie_key = f"__last_serie_msg_{atleta}"
+        if st.session_state.get(_msg_serie_key):
+            st.success(st.session_state.pop(_msg_serie_key))
+        _df_ath_sess = (
+            df_dati[df_dati["Atleta"] == atleta]
+            if not df_dati.empty
+            else pd.DataFrame(columns=COLONNE_DATI)
+        )
         _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
             _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
         )
@@ -3483,62 +3481,70 @@ else:
                 st.success(f"Copiata Serie {n_ser_copia} di {es_copia}!")
                 st.rerun()
 
+        _form_sig = f"{atleta}_{esercizio_corrente}_{sessione_corrente}_{prossima_serie}_{round(float(peso_suggerito), 2)}_{int(reps_suggerite)}"
         with st.form("form_singola_serie", clear_on_submit=True):
             s1, s2, s3, s4 = st.columns([1.1, 1.3, 1.3, 2.3])
             with s1:
                 n_serie = st.number_input(
-                    "Serie n°", min_value=1, step=1, value=prossima_serie
+                    "Serie n°", min_value=1, step=1, value=int(prossima_serie), key=f"num_serie_{_form_sig}"
                 )
             with s2:
                 peso = st.number_input(
-                    "Peso (kg)", min_value=0.0, step=0.5, value=peso_suggerito
+                    "Peso (kg)", min_value=0.0, step=0.5, value=float(peso_suggerito), key=f"num_peso_{_form_sig}"
                 )
             with s3:
                 reps = st.number_input(
-                    "Ripetizioni", min_value=1, step=1, value=reps_suggerite
+                    "Ripetizioni", min_value=1, step=1, value=int(reps_suggerite), key=f"num_reps_{_form_sig}"
                 )
             with s4:
-                rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key="wf_rpe_rir_3480")
+                rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key=f"sel_rpe_{_form_sig}")
 
             note = st.text_input(
-                "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)"
+                "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)",
+                key=f"txt_note_{_form_sig}",
             )
 
             if st.form_submit_button("✅ Salva serie", use_container_width=True):
-                if esercizio_corrente and sessione_corrente:
-                    rm_stimato = calcola_1rm(peso, reps)
-                    tonnellaggio_serie = round(float(peso) * int(reps), 1)
+                _es_clean = str(esercizio_corrente).strip()
+                _sess_clean = str(sessione_corrente).strip()
+                if _es_clean and _sess_clean:
+                    _peso_val = float(peso)
+                    _reps_val = int(reps)
+                    _nser_val = int(n_serie)
+                    _data_str = str(data)
+                    _date_pool = sorted(
+                        set(
+                            [str(d) for d in _df_ath_sess["Data"].dropna().tolist() if str(d)]
+                            + [_data_str]
+                        )
+                    )
+                    _sett_val = calcola_settimana_atleta(_data_str, giorni_sett_attuale, _date_pool)
+                    rm_stimato = calcola_1rm(_peso_val, _reps_val)
+                    tonnellaggio_serie = round(_peso_val * _reps_val, 1)
                     nuova_riga = pd.DataFrame(
                         [
                             [
                                 atleta,
-                                settimana_calcolata,
-                                sessione_corrente,
-                                esercizio_corrente,
-                                int(n_serie),
-                                float(peso),
+                                _sett_val,
+                                _sess_clean,
+                                _es_clean,
+                                _nser_val,
+                                _peso_val,
                                 1,
-                                int(reps),
+                                _reps_val,
                                 rpe,
                                 rm_stimato,
-                                str(data),
+                                _data_str,
                                 note.strip(),
                             ]
                         ],
                         columns=COLONNE_DATI,
                     )
                     df_dati = pd.concat([df_dati, nuova_riga], ignore_index=True)
-                    df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-                        df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-                    )
                     salva_csv_sicuro(df_dati, FILE_DATI)
-                    if not df_diario.empty and (df_diario["Atleta"] == atleta).any():
-                        salva_csv_sicuro(df_diario, FILE_DIARIO)
-                    if not df_profilo.empty and (df_profilo["Atleta"] == atleta).any():
-                        salva_csv_sicuro(df_profilo, FILE_PROFILO)
-                    st.success(
-                        f"Serie {int(n_serie)} salvata · {esercizio_corrente}: {peso} kg × {reps} rip "
-                        f"(Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"
+                    st.session_state[_msg_serie_key] = (
+                        f"Serie {_nser_val} salvata · {_es_clean}: {_peso_val:g} kg × {_reps_val} rip "
+                        f"({_sett_val} · Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"
                     )
                     st.rerun()
                 else:
