@@ -534,7 +534,10 @@ from gsheets_db import gsheets_attivo, leggi_tabella, salva_tabella
 
 
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
-    st.session_state.pop(f"__df_norm_{Path(str(percorso)).name}", None)
+    _nome_f = Path(str(percorso)).name
+    for _k in list(st.session_state.keys()):
+        if isinstance(_k, str) and _k.startswith("__df_norm_") and _nome_f in _k:
+            st.session_state.pop(_k, None)
     cartella = os.path.dirname(os.path.abspath(percorso))
     if cartella and not os.path.exists(cartella):
         os.makedirs(cartella, exist_ok=True)
@@ -547,13 +550,12 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
         st.warning(f"Sync Google Sheets ({percorso}) fallita: {e}")
 
 
-
 # === HELPER CSV CACHED ===
 @st.cache_data(show_spinner=False)
 def _leggi_csv_cached(percorso: str, mtime: float, dtype_str: bool = False) -> pd.DataFrame:
     if dtype_str:
-        return carica_csv_veloce(percorso, dtype_str=True)
-    return carica_csv_veloce(percorso)
+        return pd.read_csv(percorso, dtype=str, keep_default_na=False)
+    return pd.read_csv(percorso)
 
 def carica_csv_veloce(percorso: str, dtype_str: bool = False, colonne_fallback: list[str] | None = None) -> pd.DataFrame:
     path_obj = Path(percorso)
