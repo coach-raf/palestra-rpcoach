@@ -3522,108 +3522,84 @@ else:
                 scope_key="oggi",
             )
 
-    # --- TAB 2: TRASCRIZIONE SCHEDA ---
+    # --- TAB 2: SCHEDA ASSEGNATA DAL COACH ---
     with tab_scheda:
-        st.markdown("#### Trascrivi o consulta la tua scheda")
+        st.markdown("#### Scheda di allenamento assegnata dal coach")
         st.caption(
-            "Puoi trascrivere qui i tuoi esercizi per sessione; se il coach ha caricato una scheda ufficiale, la trovi anche nel riquadro qui sopra."
+            "Consulta la seduta assegnata per singolo giorno. Le modifiche alla scheda sono gestite dal coach."
         )
-
-        with st.form("form_trascrivi_scheda", clear_on_submit=True):
-            sc1, sc2 = st.columns([2, 1])
-            with sc1:
-                sess_scheda = st.selectbox(
-                    "Sessione della scheda",
-                    [s for s in opzioni_sessioni if s != "Sessione Personalizzata..."]
-                    + ["Sessione Extra..."],
-                )
-            with sc2:
-                ordine_es = st.number_input("Ordine", min_value=1, step=1, value=1)
-
-            sess_scheda_extra = ""
-            if sess_scheda == "Sessione Extra...":
-                sess_scheda_extra = st.text_input("Nome sessione scheda")
-
-            es_scheda_sel = st.selectbox(
-                "Esercizio in scheda", LISTA_ESERCIZI_ESTESA, key="sel_es_scheda"
-            )
-            es_scheda_custom = st.text_input(
-                "Oppure scrivi nome esercizio (se scelto 'Altro')"
-            )
-
-            st1, st2, st3 = st.columns(3)
-            with st1:
-                serie_target = st.text_input("Serie (es. 4)", value="3")
-            with st2:
-                reps_target = st.text_input("Ripetizioni (es. 8-10)", value="8-10")
-            with st3:
-                rpe_rec_target = st.text_input(
-                    "RPE / Recupero (es. RPE 8 · 2')", value="RPE 8 · 2'"
-                )
-
-            note_scheda = st.text_input("Note esecuzione / target progressione")
-
-            if st.form_submit_button(
-                "➕ Aggiungi riga alla scheda", use_container_width=True
-            ):
-                sess_fin = (
-                    sess_scheda_extra.strip()
-                    if sess_scheda == "Sessione Extra..."
-                    else sess_scheda
-                )
-                es_fin = (
-                    es_scheda_custom.strip()
-                    if es_scheda_sel == "Altro (scrivi tu...)"
-                    else es_scheda_sel
-                )
-                if sess_fin and es_fin:
-                    nuova_riga_sch = pd.DataFrame(
-                        [
-                            [
-                                atleta,
-                                sess_fin,
-                                int(ordine_es),
-                                es_fin,
-                                serie_target.strip(),
-                                reps_target.strip(),
-                                rpe_rec_target.strip(),
-                                note_scheda.strip(),
-                            ]
-                        ],
-                        columns=COLONNE_SCHEDA,
-                    )
-                    df_scheda = pd.concat(
-                        [df_scheda, nuova_riga_sch], ignore_index=True
-                    )
-                    salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                    st.success(f"Aggiunto '{es_fin}' a {sess_fin}.")
-                    st.rerun()
-                else:
-                    st.warning("Specifica sessione ed esercizio.")
 
         mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
         if not mia_scheda.empty:
-            mia_scheda["Ordine_num"] = pd.to_numeric(mia_scheda.get("Ordine", 999), errors="coerce").fillna(999)
-            sessioni_disponibili = sorted([x for x in mia_scheda["Sessione"].dropna().astype(str).str.strip().unique() if x])
+            mia_scheda["Ordine_num"] = pd.to_numeric(
+                mia_scheda.get("Ordine", 999), errors="coerce"
+            ).fillna(999)
+            mia_scheda["GruppoMuscolare"] = mia_scheda["Esercizio"].apply(
+                _classifica_gruppo_muscolare
+            )
+            ordine_gruppi_sch = [
+                "Petto",
+                "Dorso",
+                "Spalle",
+                "Gambe",
+                "Bicipiti",
+                "Tricipiti",
+                "Addome / Core",
+                "Altro",
+            ]
+            mia_scheda["_ord_g"] = mia_scheda["GruppoMuscolare"].apply(
+                lambda g: ordine_gruppi_sch.index(g) if g in ordine_gruppi_sch else 99
+            )
+            sessioni_disponibili = sorted(
+                [
+                    x
+                    for x in mia_scheda["Sessione"]
+                    .dropna()
+                    .astype(str)
+                    .str.strip()
+                    .unique()
+                    if x
+                ]
+            )
             if sessioni_disponibili:
                 giorno_scelto = st.selectbox(
                     "Seleziona giorno / seduta assegnata dal coach",
                     sessioni_disponibili,
                     key=f"ath_giorno_scheda_{atleta}",
                 )
-                g_sch = mia_scheda[mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto].sort_values(
-                    by=["Ordine_num", "Esercizio"]
-                )
-                with st.expander(f"📋 Apri scheda: {giorno_scelto} ({len(g_sch)} esercizi)", expanded=True):
-                    for _, r_es in g_sch.iterrows():
-                        ser_v = str(r_es.get("Serie Target", "")).strip()
-                        rep_v = str(r_es.get("Ripetizioni Target", "")).strip()
-                        rec_v = str(r_es.get("RPE / Recupero", "")).strip()
-                        not_v = str(r_es.get("Note Scheda", "")).strip()
-                        dettagli = " · ".join([p_x for p_x in [f"{ser_v} serie" if ser_v else "", f"{rep_v} rip" if rep_v else "", f"Rec: {rec_v}" if rec_v else ""] if p_x])
-                        st.markdown(f"**{r_es.get('Esercizio', '')}**" + (f" — `{dettagli}`" if dettagli else ""))
-                        if not_v:
-                            st.caption(f"📝 Note coach: {not_v}")
+                g_sch = mia_scheda[
+                    mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto
+                ].sort_values(by=["_ord_g", "Ordine_num", "Esercizio"])
+                with st.expander(
+                    f"📋 Apri scheda: {giorno_scelto} ({len(g_sch)} esercizi)",
+                    expanded=False,
+                ):
+                    for grp_nome, grp_rows in g_sch.groupby(
+                        "GruppoMuscolare", sort=False
+                    ):
+                        st.markdown(f"**{grp_nome}**")
+                        for _, r_es in grp_rows.iterrows():
+                            ser_v = str(r_es.get("Serie Target", "")).strip()
+                            rep_v = str(r_es.get("Ripetizioni Target", "")).strip()
+                            rec_v = str(r_es.get("RPE / Recupero", "")).strip()
+                            not_v = str(r_es.get("Note Scheda", "")).strip()
+                            dettagli = " · ".join(
+                                [
+                                    p_x
+                                    for p_x in [
+                                        f"{ser_v} serie" if ser_v else "",
+                                        f"{rep_v} rip" if rep_v else "",
+                                        f"Rec: {rec_v}" if rec_v else "",
+                                    ]
+                                    if p_x
+                                ]
+                            )
+                            st.markdown(
+                                f"- **{r_es.get('Esercizio', '')}**"
+                                + (f" — `{dettagli}`" if dettagli else "")
+                            )
+                            if not_v:
+                                st.caption(f"  📝 Note coach: {not_v}")
         else:
             st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
@@ -3843,18 +3819,24 @@ else:
     def _scheda_sett_ref(df_sch: pd.DataFrame, titolo: str):
         if df_sch is None or df_sch.empty:
             return
-        with st.expander(titolo, expanded=True):
-            for s_n, g_s in df_sch.sort_values(by=["Sessione", "Ordine", "Esercizio"]).groupby("Sessione", sort=True):
+        df_tmp = df_sch.copy()
+        df_tmp["GruppoMuscolare"] = df_tmp["Esercizio"].apply(_classifica_gruppo_muscolare)
+        ordine_g = ["Petto", "Dorso", "Spalle", "Gambe", "Bicipiti", "Tricipiti", "Addome / Core", "Altro"]
+        df_tmp["_ord_g"] = df_tmp["GruppoMuscolare"].apply(lambda g: ordine_g.index(g) if g in ordine_g else 99)
+        with st.expander(titolo, expanded=False):
+            for s_n, g_s in df_tmp.sort_values(by=["Sessione", "_ord_g", "Ordine", "Esercizio"]).groupby("Sessione", sort=True):
                 st.markdown(f"**{s_n}**")
-                for _, r in g_s.iterrows():
-                    st_t = str(r.get("Serie Target", "")).strip()
-                    rp_t = str(r.get("Ripetizioni Target", "")).strip()
-                    rpe_t = str(r.get("RPE / Recupero", "")).strip()
-                    info = [x for x in [f"{st_t} serie" if st_t else "", f"{rp_t} rip" if rp_t else "", rpe_t] if x]
-                    m_txt = " — `" + " · ".join(info) + "`" if info else ""
-                    n_raw = str(r.get("Note Scheda", "")).strip()
-                    n_txt = f" *(Note: {n_raw})*" if n_raw else ""
-                    st.markdown(f"- **{r['Esercizio']}**{m_txt}{n_txt}")
+                for g_m, r_m in g_s.groupby("GruppoMuscolare", sort=False):
+                    st.caption(f"Gruppo: {g_m}")
+                    for _, r in r_m.iterrows():
+                        st_t = str(r.get("Serie Target", "")).strip()
+                        rp_t = str(r.get("Ripetizioni Target", "")).strip()
+                        rpe_t = str(r.get("RPE / Recupero", "")).strip()
+                        info = [x for x in [f"{st_t} serie" if st_t else "", f"{rp_t} rip" if rp_t else "", rpe_t] if x]
+                        m_txt = " — `" + " · ".join(info) + "`" if info else ""
+                        n_raw = str(r.get("Note Scheda", "")).strip()
+                        n_txt = f" *(Note: {n_raw})*" if n_raw else ""
+                        st.markdown(f"- **{r['Esercizio']}**{m_txt}{n_txt}")
 
     if not miei_dati.empty:
         miei_dati = miei_dati.copy()
