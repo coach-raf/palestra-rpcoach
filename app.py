@@ -3293,7 +3293,13 @@ else:
 
         top1, top2 = st.columns([2, 3])
         with top1:
-            data = st.date_input("Giorno allenamento", value=datetime.date.today())
+            data = st.date_input(
+                "Giorno allenamento",
+                value=datetime.date.today(),
+                key=f"data_allenamento_serie_{atleta}",
+            )
+        for _k in [k for k in list(st.session_state.keys()) if str(k).startswith(f"__ath_carichi_{atleta}_") and not str(k).endswith(f"_{len(df_dati)}")]:
+            del st.session_state[_k]
         _ath_cache_key = f"__ath_carichi_{atleta}_{len(df_dati)}"
         if _ath_cache_key not in st.session_state:
             st.session_state[_ath_cache_key] = (
