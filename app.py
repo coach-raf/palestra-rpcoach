@@ -3141,6 +3141,15 @@ else:
         else [],
     )
     if _file_coach_ath:
+        _r_u_atleta = df_utenti[
+            df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
+        ]
+        if not _r_u_atleta.empty:
+            _barra_scadenza_abbonamento(
+                _r_u_atleta.iloc[0].get("ScadenzaAbbonamento", ""),
+                _r_u_atleta.iloc[0].get("NotaScadenza", ""),
+                per_coach=False,
+            )
         with st.expander("📁 Documenti e file", expanded=False):
             _f_paths = []
             for _f in _file_coach_ath:
@@ -3278,15 +3287,6 @@ else:
             "⚖️ Peso, Altezza & Digestione",
         ]
     )
-    _r_u_atleta = df_utenti[
-        df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
-    ]
-    if not _r_u_atleta.empty:
-        _barra_scadenza_abbonamento(
-            _r_u_atleta.iloc[0].get("ScadenzaAbbonamento", ""),
-            _r_u_atleta.iloc[0].get("NotaScadenza", ""),
-            per_coach=False,
-        )
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     with tab_carichi:
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
