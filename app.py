@@ -2050,23 +2050,38 @@ elif st.session_state.utente_loggato in COACH_USERS:
         st.divider()
         f1, f2, f3, f4 = st.columns(4)
         with f1:
-            lista_atleti = ["Tutti gli atleti"] + tutti_atleti_coach
-            filtro_atleta = st.selectbox("Atleta", lista_atleti)
+            lista_atleti = ["Tutti gli atleti"] + sorted(
+                [a for a in tutti_atleti_coach if a]
+            )
+            filtro_atleta = st.selectbox(
+                "Atleta", lista_atleti, key="coach_filtro_atleta_v2"
+            )
+        _df_pool_filtri = (
+            df_dati[df_dati["Atleta"] == filtro_atleta]
+            if filtro_atleta != "Tutti gli atleti"
+            else df_dati
+        )
         with f2:
             lista_sett = ["Tutte le settimane"] + sorted(
-                [s for s in df_dati["Settimana"].unique().tolist() if s]
+                [s for s in _df_pool_filtri["Settimana"].dropna().astype(str).unique().tolist() if s]
             )
-            filtro_sett = st.selectbox("Settimana", lista_sett)
+            filtro_sett = st.selectbox(
+                "Settimana", lista_sett, key="coach_filtro_sett_v2"
+            )
         with f3:
             lista_sess = ["Tutte le sessioni"] + sorted(
-                [s for s in df_dati["Sessione"].unique().tolist() if s]
+                [s for s in _df_pool_filtri["Sessione"].dropna().astype(str).unique().tolist() if s]
             )
-            filtro_sess = st.selectbox("Sessione", lista_sess)
+            filtro_sess = st.selectbox(
+                "Sessione", lista_sess, key="coach_filtro_sess_v2"
+            )
         with f4:
             lista_es = ["Tutti gli esercizi"] + sorted(
-                [e for e in df_dati["Esercizio"].unique().tolist() if e]
+                [e for e in _df_pool_filtri["Esercizio"].dropna().astype(str).unique().tolist() if e]
             )
-            filtro_es = st.selectbox("Esercizio", lista_es)
+            filtro_es = st.selectbox(
+                "Esercizio", lista_es, key="coach_filtro_es_v2"
+            )
 
         df_coach = df_dati.copy()
         if filtro_atleta != "Tutti gli atleti":
