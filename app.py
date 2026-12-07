@@ -1188,12 +1188,13 @@ def render_allenamento_leggibile(
 
             target_html = ""
             if df_scheda_sub is not None and not df_scheda_sub.empty:
-                match_sch = df_scheda_sub[
-                    (df_scheda_sub["Esercizio"] == es_nome)
-                    & (df_scheda_sub["Sessione"] == sess_g)
-                ]
+                _es_norm = str(es_nome).strip().lower()
+                _sess_norm = str(sess_g).strip().lower()
+                _s_es = df_scheda_sub["Esercizio"].astype(str).str.strip().str.lower()
+                _s_sess = df_scheda_sub["Sessione"].astype(str).str.strip().str.lower()
+                match_sch = df_scheda_sub[(_s_es == _es_norm) & (_s_sess == _sess_norm)]
                 if match_sch.empty:
-                    match_sch = df_scheda_sub[df_scheda_sub["Esercizio"] == es_nome]
+                    match_sch = df_scheda_sub[_s_es == _es_norm]
                 if not match_sch.empty:
                     r_s = match_sch.iloc[0]
                     target_html = (
@@ -1261,7 +1262,7 @@ def render_allenamento_leggibile(
             _ath_sess = str(grp_sess.iloc[0]["Atleta"]).strip().lower()
             for _es_n, _grp_e in grp_sess.groupby("Esercizio", sort=False):
                 _grp_e_ord = _grp_e.sort_values(by="N_Serie")
-                _slug_k = f"{scope_key}_{_ath_sess}_{data_g}_{sess_g}_{_es_n}".replace(" ", "_")
+                _slug_k = re.sub(r"[^a-zA-Z0-9_]+", "_", f"{scope_key}_{_ath_sess}_{data_g}_{sess_g}_{_es_n}").strip("_")
                 with st.expander(f"✏️ Modifica / Elimina serie · {_es_n}", expanded=False):
                     _mappa_ser = {}
                     for _, _sr in _grp_e_ord.iterrows():
@@ -3444,17 +3445,16 @@ else:
                 sett_copia = calcola_settimana_atleta(
                     str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
                 )
-                n_ser_copia = (
-                    int(
-                        df_dati[
-                            (df_dati["Atleta"] == atleta)
-                            & (df_dati["Data"] == str(data))
-                            & (df_dati["Sessione"] == sess_copia)
-                            & (df_dati["Esercizio"] == es_copia)
-                        ]["N_Serie"].max()
-                    )
-                    + 1
-                )
+                _s_nser = pd.to_numeric(
+                    df_dati[
+                        (df_dati["Atleta"] == atleta)
+                        & (df_dati["Data"] == str(data))
+                        & (df_dati["Sessione"] == sess_copia)
+                        & (df_dati["Esercizio"] == es_copia)
+                    ]["N_Serie"],
+                    errors="coerce",
+                ).dropna()
+                n_ser_copia = int(_s_nser.max()) + 1 if not _s_nser.empty else 1
                 peso_c = float(ultima_oggi["Peso (kg)"])
                 reps_c = int(ultima_oggi["Ripetizioni"])
                 riga_copiata = pd.DataFrame(
