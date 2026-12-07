@@ -3278,15 +3278,16 @@ else:
             "⚖️ Peso, Altezza & Digestione",
         ]
     )
-    _r_u_top = df_utenti[df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()]
-    if not _r_u_top.empty:
+    _r_u_atleta = df_utenti[
+        df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
+    ]
+    if not _r_u_atleta.empty:
         _barra_scadenza_abbonamento(
-            _r_u_top.iloc[0].get("ScadenzaAbbonamento", ""),
-            _r_u_top.iloc[0].get("NotaScadenza", ""),
+            _r_u_atleta.iloc[0].get("ScadenzaAbbonamento", ""),
+            _r_u_atleta.iloc[0].get("NotaScadenza", ""),
             per_coach=False,
         )
-
-    # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
+# --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     with tab_carichi:
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
 
@@ -3831,13 +3832,6 @@ else:
     miei_dati = df_dati[df_dati["Atleta"] == atleta].copy()
     miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
     mia_scheda_tot = df_scheda[df_scheda["Atleta"] == atleta].copy()
-    _r_u_curr = df_utenti[df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()]
-    if not _r_u_curr.empty:
-        _barra_scadenza_abbonamento(
-            _r_u_curr.iloc[0].get("ScadenzaAbbonamento", ""),
-            _r_u_curr.iloc[0].get("NotaScadenza", ""),
-            per_coach=False,
-        )
     st.subheader("📖 Allenamento Completo, Settimane & Progresso")
 
     def _scheda_sett_ref(df_sch: pd.DataFrame, titolo: str):
