@@ -22,7 +22,7 @@ COLONNE_CHAT = ["Timestamp", "Atleta", "Mittente", "Ruolo", "Messaggio"]
 
 LOGO_FILES = ["logo_rp.jpg", "logo_rp.png", "logo_rp.jpeg", "unnamed.jpg"]
 
-COLONNE_UTENTI = ["Username", "PinHash", "Stato", "Scadenza", "GiorniSettimana", "Email"]
+COLONNE_UTENTI = ["Username", "PinHash", "Stato", "Scadenza", "GiorniSettimana", "Email", "ScadenzaAbbonamento", "NotaScadenza"]
 
 COLONNE_DATI = [
     "Atleta",
@@ -714,36 +714,91 @@ def suggerisci_sessione_successiva(
     return valide[0], 0
 
 
+def _classifica_gruppo_muscolare(nome_es: str) -> str:
+    txt = str(nome_es or "").lower()
+    if any(k in txt for k in ("alzate laterali", "lento", "military", "spinte spalle", "shoulder", "deltoidi", "alzate frontali", "posteriori", "arnold")):
+        return "Spalle"
+    if any(k in txt for k in ("panca", "chest press", "croci", "pectoral", "spinte panca", "dip petto", "push up", "piegamenti")):
+        return "Petto"
+    if any(k in txt for k in ("lat machine", "trazioni", "rematore", "pulley", "row", "stacco", "dorso", "pullover")):
+        return "Dorso"
+    if any(k in txt for k in ("squat", "leg press", "pressa", "affondi", "leg extension", "leg curl", "stacchi rumeni", "rdl", "hip thrust", "polpacci", "calf")):
+        return "Gambe"
+    if any(k in txt for k in ("curl", "bicipiti", "hammer")):
+        return "Bicipiti"
+    if any(k in txt for k in ("french", "tricipiti", "pushdown", "estensioni tricipiti")):
+        return "Tricipiti"
+    if any(k in txt for k in ("crunch", "plank", "addominali", "abs", "core")):
+        return "Addome / Core"
+    return "Altro"
+
+
 def calcola_settimana_atleta(
     data_str: str,
-    giorni_sett: int,
+    giorni_sett: int = 4,
     date_riferimento: list[str] | None = None,
 ) -> str:
-    g = max(1, min(7, int(giorni_sett)))
-    target_iso = str(data_str).strip()[:10]
+    target_iso = str(data_str or "").strip()[:10]
     try:
         dt = datetime.date.fromisoformat(target_iso)
-        target_iso = dt.isoformat()
     except Exception:
         dt = datetime.date.today()
-        target_iso = dt.isoformat()
 
-    date_uniche = set()
-    if date_riferimento:
-        for d in date_riferimento:
-            s = str(d).strip()[:10]
-            if not s:
-                continue
-            try:
-                date_uniche.add(datetime.date.fromisoformat(s).isoformat())
-            except Exception:
-                pass
-    date_uniche.add(target_iso)
-
-    ordinate = sorted(date_uniche)
-    idx_seduta = ordinate.index(target_iso)
-    num_settimana = (idx_seduta // g) + 1
+    primo_mese = dt.replace(day=1)
+    # Quanti giorni restano fino alla fine della prima settimana (domenica = weekday 6)
+    giorni_prima_sett = 6 - primo_mese.weekday()
+    if dt.day <= (giorni_prima_sett + 1):
+        num_settimana = 1
+    else:
+        giorni_dopo = dt.day - (giorni_prima_sett + 1)
+        num_settimana = 2 + ((giorni_dopo - 1) // 7)
     return f"Settimana {num_settimana}"
+
+
+def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: bool = False, atleta_nome: str = ""):
+    scad = str(scadenza_str or "").strip()[:10]
+    nota = str(nota_str or "").strip()
+    if not scad:
+        if per_coach:
+            st.caption(f"Abbonamento {atleta_nome}: nessuna data impostata")
+        return
+
+    try:
+        dt_scad = datetime.date.fromisoformat(scad)
+    except Exception:
+        return
+
+    oggi = datetime.date.today()
+    gg_fmt = dt_scad.strftime("%d/%m/%Y")
+    prefisso = f"{atleta_nome} · " if (per_coach and atleta_nome) else ""
+
+    if dt_scad < oggi:
+        titolo = f"⛔ {prefisso}Abbonamento scaduto il {gg_fmt} (rinnovo previsto entro {gg_fmt})"
+        colore_bordo = "#dc2626"
+        colore_bg = "rgba(220, 38, 38, 0.14)"
+        perc = 100
+    else:
+        giorni_rest = (dt_scad - oggi).days
+        titolo = f"⏳ {prefisso}Abbonamento scadrà il {gg_fmt} (tra {giorni_rest} gg)"
+        colore_bordo = "#eab308" if giorni_rest <= 7 else "#22c55e"
+        colore_bg = "rgba(234, 179, 8, 0.14)" if giorni_rest <= 7 else "rgba(34, 197, 94, 0.14)"
+        perc = max(12, min(100, int(((30 - min(30, giorni_rest)) / 30) * 100)))
+
+    nota_html = f"<div style='font-size:11px; opacity:0.82; margin-top:3px;'>Nota: {nota}</div>" if nota else ""
+    st.markdown(
+        f"""
+        <div style="border:1px solid {colore_bordo}; background:{colore_bg}; border-radius:10px; padding:8px 12px; margin:6px 0 10px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:600;">
+                <span>{titolo}</span>
+            </div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.12); border-radius:999px; overflow:hidden; margin-top:6px;">
+                <div style="width:{perc}%; height:100%; background:{colore_bordo}; border-radius:999px;"></div>
+            </div>
+            {nota_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def carica_utenti() -> pd.DataFrame:
@@ -1935,6 +1990,40 @@ elif st.session_state.utente_loggato in COACH_USERS:
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
         st.subheader("📋 Lavagna Coach — Controllo & Gestione Atleti")
+    _atleti_lista_scad = sorted([u for u in df_utenti["Username"].dropna().astype(str).unique() if u.lower() != "coach"])
+    if _atleti_lista_scad:
+        with st.expander("💳 Gestione Scadenza Abbonamenti & Note Atleti", expanded=False):
+            _ath_sc_sel = st.selectbox("Seleziona atleta", _atleti_lista_scad, key="coach_scad_ath_sel")
+            _mask_u_sc = df_utenti["Username"] == _ath_sc_sel
+            _sc_att_raw = str(df_utenti.loc[_mask_u_sc, "ScadenzaAbbonamento"].iloc[0] if _mask_u_sc.any() else "").strip()[:10]
+            _nt_att_raw = str(df_utenti.loc[_mask_u_sc, "NotaScadenza"].iloc[0] if _mask_u_sc.any() else "").strip()
+            try:
+                _dt_init = datetime.date.fromisoformat(_sc_att_raw) if _sc_att_raw else datetime.date.today()
+            except Exception:
+                _dt_init = datetime.date.today()
+            _c1, _c2, _c3 = st.columns([2, 3, 1])
+            with _c1:
+                _has_sc = st.checkbox("Imposta data scadenza", value=bool(_sc_att_raw), key=f"chk_sc_{_ath_sc_sel}")
+                _dt_new = st.date_input("Data scadenza", value=_dt_init, key=f"dt_sc_{_ath_sc_sel}")
+            with _c2:
+                _nt_new = st.text_input("Nota abbonamento (in piccolo)", value=_nt_att_raw, placeholder="Es. Rinnovo mensile / Pagato bonifico", key=f"nt_sc_{_ath_sc_sel}")
+            with _c3:
+                st.write("")
+                st.write("")
+                if st.button("Salva", key=f"btn_save_sc_{_ath_sc_sel}"):
+                    df_utenti.loc[_mask_u_sc, "ScadenzaAbbonamento"] = _dt_new.isoformat() if _has_sc else ""
+                    df_utenti.loc[_mask_u_sc, "NotaScadenza"] = _nt_new.strip()
+                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                    st.success(f"Salvata scadenza per {_ath_sc_sel}.")
+                    st.rerun()
+            for _u_item in _atleti_lista_scad:
+                _row_u_i = df_utenti[df_utenti["Username"] == _u_item].iloc[0]
+                _barra_scadenza_abbonamento(
+                    _row_u_i.get("ScadenzaAbbonamento", ""),
+                    _row_u_i.get("NotaScadenza", ""),
+                    per_coach=True,
+                    atleta_nome=_u_item,
+                )
     with col_out:
         if st.button("Esci", use_container_width=True):
             pulisci_sessione_persistente()
@@ -3502,42 +3591,29 @@ else:
 
         mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
         if not mia_scheda.empty:
-            sessioni_in_scheda = ["Tutte le sessioni"] + sorted(
-                mia_scheda["Sessione"].unique().tolist()
-            )
-            filtro_sch_sess = st.selectbox(
-                "Visualizza sessione della scheda", sessioni_in_scheda
-            )
-            mostra_sch = mia_scheda.copy()
-            if filtro_sch_sess != "Tutte le sessioni":
-                mostra_sch = mostra_sch[mostra_sch["Sessione"] == filtro_sch_sess]
-
-            for sess_n, g_sch in mostra_sch.sort_values(
-                by=["Sessione", "Ordine"]
-            ).groupby("Sessione", sort=False):
-                st.markdown(f"**📌 {sess_n}**")
-                st.dataframe(
-                    g_sch[
-                        [
-                            "Ordine",
-                            "Esercizio",
-                            "Serie Target",
-                            "Ripetizioni Target",
-                            "RPE / Recupero",
-                            "Note Scheda",
-                        ]
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
+            mia_scheda["Ordine_num"] = pd.to_numeric(mia_scheda.get("Ordine", 999), errors="coerce").fillna(999)
+            sessioni_disponibili = sorted([x for x in mia_scheda["Sessione"].dropna().astype(str).str.strip().unique() if x])
+            if sessioni_disponibili:
+                giorno_scelto = st.selectbox(
+                    "Seleziona giorno / seduta assegnata dal coach",
+                    sessioni_disponibili,
+                    key=f"ath_giorno_scheda_{atleta}",
                 )
-
-            if st.button("🗑️ Rimuovi ultima riga trascritta"):
-                ultimo_idx_sch = mia_scheda.index[-1]
-                df_scheda = df_scheda.drop(ultimo_idx_sch)
-                salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                st.rerun()
+                g_sch = mia_scheda[mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto].sort_values(
+                    by=["Ordine_num", "Esercizio"]
+                )
+                with st.expander(f"📋 Apri scheda: {giorno_scelto} ({len(g_sch)} esercizi)", expanded=True):
+                    for _, r_es in g_sch.iterrows():
+                        ser_v = str(r_es.get("Serie Target", "")).strip()
+                        rep_v = str(r_es.get("Ripetizioni Target", "")).strip()
+                        rec_v = str(r_es.get("RPE / Recupero", "")).strip()
+                        not_v = str(r_es.get("Note Scheda", "")).strip()
+                        dettagli = " · ".join([p_x for p_x in [f"{ser_v} serie" if ser_v else "", f"{rep_v} rip" if rep_v else "", f"Rec: {rec_v}" if rec_v else ""] if p_x])
+                        st.markdown(f"**{r_es.get('Esercizio', '')}**" + (f" — `{dettagli}`" if dettagli else ""))
+                        if not_v:
+                            st.caption(f"📝 Note coach: {not_v}")
         else:
-            st.info("Non hai ancora trascritto nessuna riga della tua scheda.")
+            st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
     # --- TAB 3: VOTO, FATICA, STRESS & NOTE COACH ---
     with tab_sessione:
@@ -3750,6 +3826,13 @@ else:
     miei_dati = df_dati[df_dati["Atleta"] == atleta].copy()
     miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
     mia_scheda_tot = df_scheda[df_scheda["Atleta"] == atleta].copy()
+    _r_u_curr = df_utenti[df_utenti["Username"] == atleta]
+    if not _r_u_curr.empty:
+        _barra_scadenza_abbonamento(
+            _r_u_curr.iloc[0].get("ScadenzaAbbonamento", ""),
+            _r_u_curr.iloc[0].get("NotaScadenza", ""),
+            per_coach=False,
+        )
     st.subheader("📖 Allenamento Completo, Settimane & Progresso")
 
     def _scheda_sett_ref(df_sch: pd.DataFrame, titolo: str):
@@ -3794,8 +3877,12 @@ else:
         if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
         if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
 
-        st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana")
-        for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "Data", "Sessione"], ascending=[False, True, False, True]).groupby(["Mese", "Settimana"], sort=False):
+        mostrati = mostrati.copy()
+        mostrati["GruppoMuscolare"] = mostrati["Esercizio"].apply(_classifica_gruppo_muscolare)
+        ordine_gruppi = ["Petto", "Dorso", "Spalle", "Gambe", "Bicipiti", "Tricipiti", "Addome / Core", "Altro"]
+        mostrati["_ord_g"] = mostrati["GruppoMuscolare"].apply(lambda g: ordine_gruppi.index(g) if g in ordine_gruppi else 99)
+        st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana (Ordinato per Gruppo Muscolare)")
+        for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "_ord_g", "GruppoMuscolare", "Esercizio", "Data"], ascending=[False, True, True, True, True, False]).groupby(["Mese", "Settimana"], sort=False):
             with st.expander(f"🗓️ {m_g} · {s_g}  ({grp['Sessione'].nunique()} sessioni · {len(grp)} serie)", expanded=(sel_m != "Tutti i mesi" or sel_s != "Tutte le settimane")):
                 render_allenamento_leggibile(
                     grp,
