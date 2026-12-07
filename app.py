@@ -801,7 +801,8 @@ def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: boo
     )
 
 def carica_utenti() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_UTENTI}"
+    _mtime = os.path.getmtime(FILE_UTENTI) if os.path.exists(FILE_UTENTI) else 0.0
+    _ck = f"__df_norm_{FILE_UTENTI}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_UTENTI)
@@ -842,7 +843,8 @@ def carica_utenti() -> pd.DataFrame:
 
 
 def carica_dati_carichi() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_DATI}"
+    _mtime = os.path.getmtime(FILE_DATI) if os.path.exists(FILE_DATI) else 0.0
+    _ck = f"__df_norm_{FILE_DATI}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_DATI)
@@ -897,7 +899,8 @@ def carica_dati_carichi() -> pd.DataFrame:
 
 
 def carica_diario() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_DIARIO}"
+    _mtime = os.path.getmtime(FILE_DIARIO) if os.path.exists(FILE_DIARIO) else 0.0
+    _ck = f"__df_norm_{FILE_DIARIO}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_DIARIO)
@@ -934,7 +937,8 @@ def carica_diario() -> pd.DataFrame:
 
 
 def carica_profilo() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_PROFILO}"
+    _mtime = os.path.getmtime(FILE_PROFILO) if os.path.exists(FILE_PROFILO) else 0.0
+    _ck = f"__df_norm_{FILE_PROFILO}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_PROFILO)
@@ -979,7 +983,8 @@ def carica_profilo() -> pd.DataFrame:
 
 
 def carica_scheda() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_SCHEDA}"
+    _mtime = os.path.getmtime(FILE_SCHEDA) if os.path.exists(FILE_SCHEDA) else 0.0
+    _ck = f"__df_norm_{FILE_SCHEDA}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_SCHEDA)
@@ -1008,7 +1013,8 @@ def carica_scheda() -> pd.DataFrame:
 
 
 def carica_macros() -> pd.DataFrame:
-    _ck = f"__df_norm_{FILE_MACROS}"
+    _mtime = os.path.getmtime(FILE_MACROS) if os.path.exists(FILE_MACROS) else 0.0
+    _ck = f"__df_norm_{FILE_MACROS}_{_mtime}"
     if _ck in st.session_state:
         return st.session_state[_ck].copy()
     _gs = leggi_tabella(FILE_MACROS)
@@ -2376,7 +2382,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 if rpe_cur in OPZIONI_RPE
                                 else [rpe_cur] + OPZIONI_RPE
                             )
-                            ed_rpe = st.selectbox("RPE / RIR", rpe_list, index=0)
+                            ed_rpe = st.selectbox("RPE / RIR", rpe_list, index=0, key="wf_rpe_rir_2379")
 
                         ed_note = st.text_input("Note", value=str(r_cur["Note"]))
 
@@ -2746,14 +2752,14 @@ elif st.session_state.utente_loggato in COACH_USERS:
             with st.form("form_coach_add_scheda", clear_on_submit=True):
                 cs1, cs2 = st.columns([2.5, 1])
                 with cs1:
-                    sch_sess = st.selectbox("Sessione", sess_opts_pl)
+                    sch_sess = st.selectbox("Sessione", sess_opts_pl, key="wf_sessione_2749")
                 with cs2:
                     sch_ord = st.number_input("Ordine", min_value=1, step=1, value=1)
                 sch_sess_ex = st.text_input("Nome sessione (se scelto 'Sessione Extra...')")
 
                 ce1, ce2 = st.columns([2.5, 1.5])
                 with ce1:
-                    sch_es_sel = st.selectbox("Esercizio", LISTA_ESERCIZI_ESTESA)
+                    sch_es_sel = st.selectbox("Esercizio", LISTA_ESERCIZI_ESTESA, key="wf_esercizio_2756")
                 with ce2:
                     sch_es_txt = st.text_input("Oppure scrivi esercizio")
 
@@ -3327,7 +3333,7 @@ else:
             _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
         )
         with top2:
-            scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx)
+            scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx, key="wf_sessione_3330")
 
         sessione_personalizzata = ""
         if scelta_sessione == "Sessione Personalizzata...":
@@ -3364,7 +3370,7 @@ else:
             esercizi_filtrati = ["Altro (scrivi tu...)"]
 
         with c_es:
-            scelta_esercizio = st.selectbox("Esercizio", esercizi_filtrati)
+            scelta_esercizio = st.selectbox("Esercizio", esercizi_filtrati, key="wf_esercizio_3367")
 
         esercizio_personalizzato = ""
         if scelta_esercizio == "Altro (scrivi tu...)":
@@ -3477,7 +3483,7 @@ else:
                     "Ripetizioni", min_value=1, step=1, value=reps_suggerite
                 )
             with s4:
-                rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx)
+                rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key="wf_rpe_rir_3480")
 
             note = st.text_input(
                 "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)"
@@ -3629,7 +3635,7 @@ else:
                     "Giorno della sessione", value=datetime.date.today()
                 )
             with s_col2:
-                sessione_fb = st.selectbox("Sessione", opzioni_sessioni)
+                sessione_fb = st.selectbox("Sessione", opzioni_sessioni, key="wf_sessione_3632")
 
             sessione_fb_custom = ""
             if sessione_fb == "Sessione Personalizzata...":
