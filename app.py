@@ -2056,13 +2056,20 @@ elif st.session_state.utente_loggato in COACH_USERS:
             st.metric("Esercizi", df_dati["Esercizio"].nunique())
 
         st.divider()
+        if "coach_filtro_atleta_v2" not in st.session_state:
+            st.session_state["coach_filtro_atleta_v2"] = "Tutti gli atleti"
+        lista_atleti = ["Tutti gli atleti"] + sorted(
+            [a for a in tutti_atleti_coach if a]
+        )
+        if st.session_state["coach_filtro_atleta_v2"] not in lista_atleti:
+            st.session_state["coach_filtro_atleta_v2"] = "Tutti gli atleti"
+
         f1, f2, f3, f4 = st.columns(4)
         with f1:
-            lista_atleti = ["Tutti gli atleti"] + sorted(
-                [a for a in tutti_atleti_coach if a]
-            )
             filtro_atleta = st.selectbox(
-                "Atleta", lista_atleti, key="coach_filtro_atleta_v2"
+                "Atleta",
+                lista_atleti,
+                key="coach_filtro_atleta_v2",
             )
         _df_pool_filtri = (
             df_dati[df_dati["Atleta"] == filtro_atleta]
@@ -2073,6 +2080,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
             lista_sett = ["Tutte le settimane"] + sorted(
                 [s for s in _df_pool_filtri["Settimana"].dropna().astype(str).unique().tolist() if s]
             )
+            if st.session_state.get("coach_filtro_sett_v2") not in lista_sett:
+                st.session_state["coach_filtro_sett_v2"] = "Tutte le settimane"
             filtro_sett = st.selectbox(
                 "Settimana", lista_sett, key="coach_filtro_sett_v2"
             )
@@ -2080,6 +2089,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
             lista_sess = ["Tutte le sessioni"] + sorted(
                 [s for s in _df_pool_filtri["Sessione"].dropna().astype(str).unique().tolist() if s]
             )
+            if st.session_state.get("coach_filtro_sess_v2") not in lista_sess:
+                st.session_state["coach_filtro_sess_v2"] = "Tutte le sessioni"
             filtro_sess = st.selectbox(
                 "Sessione", lista_sess, key="coach_filtro_sess_v2"
             )
@@ -2087,6 +2098,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
             lista_es = ["Tutti gli esercizi"] + sorted(
                 [e for e in _df_pool_filtri["Esercizio"].dropna().astype(str).unique().tolist() if e]
             )
+            if st.session_state.get("coach_filtro_es_v2") not in lista_es:
+                st.session_state["coach_filtro_es_v2"] = "Tutti gli esercizi"
             filtro_es = st.selectbox(
                 "Esercizio", lista_es, key="coach_filtro_es_v2"
             )
