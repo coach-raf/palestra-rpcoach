@@ -1449,7 +1449,6 @@ def render_cronometro():
         f"⏱️ Cronometro Recupero Serie{stato_etichetta}",
         expanded=is_expanded,
     ):
-        st.session_state.timer_open = True
 
         preset_cols = st.columns(4)
         presets = [("60s", 60), ("90s", 90), ("120s", 120), ("180s", 180)]
