@@ -3775,51 +3775,34 @@ else:
                             except Exception:
                                 _n_ser_target = 3
                             with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
-                                _k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
-                                _key_box_s = f"wf_qser_{_k0}"
-                                with st.form(key=f"{_key_box_s}_frm", clear_on_submit=False):
+                                _wf_occ = st.session_state.setdefault("_wf_occ_run", {})
+                                _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
+                                _wf_n = _wf_occ.get(_wf_k0, 0)
+                                _wf_occ[_wf_k0] = _wf_n + 1
+                                _key_box_s = f"wf_qser_{_wf_k0}_{_wf_n}"
+                                with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
                                     _st_rows_s = []
-                                for _idx_sr in range(1, _n_ser_target + 1):
-                                    st.markdown(f"**Serie {_idx_sr}**")
-                                    _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
-                                    with _c_kg:
-                                        _wf_buf = st.session_state.setdefault('_wf_ser_buf', {})
-                                        if '_key_box_s' not in locals() or not _key_box_s:
-                                            _wf_occ_map = st.session_state.setdefault('_wf_occ_run', {})
-                                            _wf_k_base = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
-                                            _wf_k_idx = _wf_occ_map.get(_wf_k_base, 0)
-                                            _wf_occ_map[_wf_k_base] = _wf_k_idx + 1
-                                            _key_box_s = f"wf_quick_ser_{_wf_k_base}_{_wf_k_idx}"
-                                        _k_kg = f"{_key_box_s}_kg_{_idx_sr}"
-                                        _kg_raw = st.text_input("Peso (kg)", value=_wf_buf.get(_k_kg, ""), placeholder="es. 60 o 62.5", key=_k_kg)
-                                        _wf_buf[_k_kg] = _kg_raw
-                                        try:
-                                            _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
-                                        except ValueError:
-                                            _kg_v = 0.0
-                                    with _c_rp:
-                                        _wf_buf = st.session_state.setdefault('_wf_ser_buf', {})
-                                        _k_rp = f"{_key_box_s}_rp_{_idx_sr}"
-                                        _rp_raw = st.text_input("Ripetizioni", value=_wf_buf.get(_k_rp, ""), placeholder="es. 8", key=_k_rp)
-                                        _wf_buf[_k_rp] = _rp_raw
-                                        try:
-                                            _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
-                                        except ValueError:
-                                            _rp_v = 0
-                                    with _c_rpe:
-                                        _rpe_v = st.text_input(
-                                            "RPE / RIR",
-                                            value="",
-                                            placeholder="es. 8",
-                                            key=f"{_key_box_s}_rpe_{_idx_sr}",
-                                        )
-                                    _nt_v = st.text_input(
-                                        f"Nota Serie {_idx_sr}",
-                                        value="",
-                                        placeholder="Facoltativa...",
-                                        key=f"{_key_box_s}_nt_{_idx_sr}",
-                                    )
-                                    _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
+                                    for _idx_sr in range(1, _n_ser_target + 1):
+                                        st.markdown(f"**Serie {_idx_sr}**")
+                                        _c_kg, _c_rp = st.columns(2)
+                                        with _c_kg:
+                                            _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
+                                            try:
+                                                _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
+                                            except ValueError:
+                                                _kg_v = 0.0
+                                        with _c_rp:
+                                            _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
+                                            try:
+                                                _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
+                                            except ValueError:
+                                                _rp_v = 0
+                                        _c_rpe, _c_nt = st.columns([1, 2])
+                                        with _c_rpe:
+                                            _rpe_v = st.text_input("RPE / RIR", value="", placeholder="es. 8", key=f"{_key_box_s}_rpe_{_idx_sr}")
+                                        with _c_nt:
+                                            _nt_v = st.text_input(f"Nota Serie {_idx_sr}", value="", placeholder="Facoltativa...", key=f"{_key_box_s}_nt_{_idx_sr}")
+                                        _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
                                     _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
                                     if _sub_s:
                                         _righe_da_salvare = [
