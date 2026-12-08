@@ -3775,11 +3775,8 @@ else:
                             except Exception:
                                 _n_ser_target = 3
                             with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
-                                _wf_occ = st.session_state.setdefault("_wf_occ_run", {})
-                                _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
-                                _wf_n = _wf_occ.get(_wf_k0, 0)
-                                _wf_occ[_wf_k0] = _wf_n + 1
-                                _key_box_s = f"wf_qser_{_wf_k0}_{_wf_n}"
+                                _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
+                                _key_box_s = f"wf_qser_{_wf_k0}"
                                 with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
                                     _st_rows_s = []
                                     for _idx_sr in range(1, _n_ser_target + 1):
@@ -3811,22 +3808,22 @@ else:
                                         if not _righe_da_salvare:
                                             st.warning("Compila almeno una serie prima di salvare.")
                                         else:
+                                            _ath_clean_s = str(atleta).strip().lower()
                                             _dt_rif_s = str(data) if "data" in locals() and data else str(datetime.date.today())
                                             _sess_rif_s = str(giorno_scelto).strip()
                                             _es_rif_s = str(_es_nome_s).strip()
-                                            _base_df_s = df_dati_full.copy() if "df_dati_full" in locals() and isinstance(df_dati_full, pd.DataFrame) else df_dati.copy()
-                                            _ath_pool_s = _base_df_s[_base_df_s["Atleta"] == atleta]
+                                            _ath_pool_s = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s]
                                             _dt_pool_s = sorted(
                                                 set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_rif_s])
                                             )
                                             _sett_s = calcola_settimana_atleta(_dt_rif_s, giorni_sett_attuale, _dt_pool_s)
                                             _mask_es_esist = (
-                                                (_base_df_s["Atleta"] == atleta)
-                                                & (_base_df_s["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
-                                                & (_base_df_s["Sessione"].astype(str).str.strip() == _sess_rif_s)
-                                                & (_base_df_s["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
+                                                (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s)
+                                                & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
+                                                & (df_dati["Sessione"].astype(str).str.strip() == _sess_rif_s)
+                                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
                                             )
-                                            _n_esist_s = int(pd.to_numeric(_base_df_s.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
+                                            _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
                                             _nuove_df_list = []
                                             for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
                                                 _ns_num = _n_esist_s + _offset_i
@@ -3834,7 +3831,7 @@ else:
                                                 _nuove_df_list.append(
                                                     pd.DataFrame(
                                                         [[
-                                                            atleta,
+                                                            _ath_clean_s,
                                                             _sett_s,
                                                             _sess_rif_s,
                                                             _es_rif_s,
@@ -3850,16 +3847,14 @@ else:
                                                         columns=COLONNE_DATI,
                                                     )
                                                 )
-                                            _base_df_s = pd.concat([_base_df_s] + _nuove_df_list, ignore_index=True)
-                                            _di_s = df_diario_full.copy() if "df_diario_full" in locals() and isinstance(df_diario_full, pd.DataFrame) else (df_diario.copy() if "df_diario" in locals() and isinstance(df_diario, pd.DataFrame) else pd.DataFrame(columns=COLONNE_DIARIO))
-                                            _pr_s = df_profilo_full.copy() if "df_profilo_full" in locals() and isinstance(df_profilo_full, pd.DataFrame) else (df_profilo.copy() if "df_profilo" in locals() and isinstance(df_profilo, pd.DataFrame) else pd.DataFrame(columns=COLONNE_PROFILO))
-                                            _base_df_s, _, _ = riallinea_settimane_atleta(_base_df_s, _di_s, _pr_s, atleta, giorni_sett_attuale)
-                                            salva_csv_sicuro(_base_df_s, FILE_DATI)
+                                            df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
+                                            salva_csv_sicuro(df_dati, FILE_DATI)
+                                            st.session_state.pop("__gs_cache_carichi_atleti", None)
                                             try:
                                                 st.cache_data.clear()
                                             except Exception:
                                                 pass
-                                            if "_msg_serie_key" in locals() and _msg_serie_key in st.session_state:
+                                            if "_msg_serie_key" in locals():
                                                 st.session_state[_msg_serie_key] = f"Salvate {len(_nuove_df_list)} serie per {_es_rif_s} ({_sett_s} · {_dt_rif_s})."
                                             st.rerun()
         else:
