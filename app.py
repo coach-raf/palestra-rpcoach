@@ -688,8 +688,9 @@ def calcola_1rm(peso, reps) -> float:
 
 
 def opzioni_sessioni_da_giorni(giorni_sett: int) -> list[str]:
-    g = max(1, min(7, int(giorni_sett)))
-    base = [f"Giorno {i}" for i in range(1, g + 1)] + [
+    g = max(1, min(10, int(giorni_sett)))
+    n_rotazione = max(g, 10)
+    base = [f"Giorno {i}" for i in range(1, n_rotazione + 1)] + [
         "Upper",
         "Lower",
         "Push",
@@ -3436,6 +3437,31 @@ button[data-baseweb=\"tab\"] {
                 nm = f"{datetime.date.today().isoformat()}_{tg}_{idx}" if tg else f"{datetime.date.today().isoformat()}_{idx}_{Path(obj.name).stem}"
                 (out_d / ("".join(c if c.isalnum() or c in "_-" else "_" for c in nm) + ext)).write_bytes(obj.getvalue())
             st.success("Inviato al Coach!"); st.rerun()
+    if "df_scheda" in locals() and isinstance(df_scheda, pd.DataFrame) and not df_scheda.empty:
+        _sc_top = df_scheda[df_scheda["Atleta"] == atleta].copy()
+        if not _sc_top.empty:
+            _sess_top = sorted(
+                [x for x in _sc_top["Sessione"].dropna().astype(str).str.strip().unique() if x]
+            )
+            with st.expander(f"📋 Scheda atleta ({len(_sess_top)} sedute)", expanded=False):
+                if _sess_top:
+                    _sel_top = st.selectbox(
+                        "Seduta assegnata",
+                        _sess_top,
+                        key=f"top_scheda_sess_{atleta}",
+                    )
+                    _righe_top = _sc_top[_sc_top["Sessione"].astype(str).str.strip() == _sel_top]
+                    for _, _rt in _righe_top.iterrows():
+                        _st_s = str(_rt.get("Serie Target", "")).strip()
+                        _st_r = str(_rt.get("Ripetizioni Target", "")).strip()
+                        _st_c = str(_rt.get("RPE / Recupero", "")).strip()
+                        _st_det = " · ".join(
+                            [p_i for p_i in [f"{_st_s} serie" if _st_s else "", f"{_st_r} rip" if _st_r else "", f"Rec: {_st_c}" if _st_c else ""] if p_i]
+                        )
+                        st.markdown(
+                            f"- **{_rt.get('Esercizio', '')}**"
+                            + (f" — `{_st_det}`" if _st_det else "")
+                        )
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
