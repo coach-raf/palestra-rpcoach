@@ -3451,17 +3451,130 @@ button[data-baseweb=\"tab\"] {
                         key=f"top_scheda_sess_{atleta}",
                     )
                     _righe_top = _sc_top[_sc_top["Sessione"].astype(str).str.strip() == _sel_top]
+                    _dt_top_rif = str(datetime.date.today())
                     for _, _rt in _righe_top.iterrows():
                         _st_s = str(_rt.get("Serie Target", "")).strip()
                         _st_r = str(_rt.get("Ripetizioni Target", "")).strip()
                         _st_c = str(_rt.get("RPE / Recupero", "")).strip()
+                        _st_nt = str(_rt.get("Note Scheda", "")).strip()
                         _st_det = " · ".join(
                             [p_i for p_i in [f"{_st_s} serie" if _st_s else "", f"{_st_r} rip" if _st_r else "", f"Rec: {_st_c}" if _st_c else ""] if p_i]
                         )
+                        _es_top_nome = str(_rt.get("Esercizio", "")).strip()
                         st.markdown(
-                            f"- **{_rt.get('Esercizio', '')}**"
+                            f"- **{_es_top_nome}**"
                             + (f" — `{_st_det}`" if _st_det else "")
                         )
+                        if _st_nt:
+                            st.caption(f"  📝 Note coach: {_st_nt}")
+
+                        _n_ser_top = 3
+                        try:
+                            _dig_top = "".join(ch for ch in _st_s if ch.isdigit())
+                            if _dig_top:
+                                _n_ser_top = max(1, min(12, int(_dig_top)))
+                        except Exception:
+                            _n_ser_top = 3
+
+                        with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
+                            _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
+                            with st.form(key=f"{_k_top_base}_form", clear_on_submit=False):
+                                _top_rows_save = []
+                                for _idx_t in range(1, _n_ser_top + 1):
+                                    st.markdown(f"**Serie {_idx_t}**")
+                                    _tc1, _tc2 = st.columns(2)
+                                    with _tc1:
+                                        _t_kg_raw = st.text_input(
+                                            "Peso (kg)",
+                                            value="",
+                                            placeholder="es. 60 o 62.5",
+                                            key=f"{_k_top_base}_kg_{_idx_t}",
+                                        )
+                                        try:
+                                            _t_kg = max(0.0, float(str(_t_kg_raw).strip().replace(",", "."))) if str(_t_kg_raw).strip() else 0.0
+                                        except ValueError:
+                                            _t_kg = 0.0
+                                    with _tc2:
+                                        _t_rp_raw = st.text_input(
+                                            "Ripetizioni",
+                                            value="",
+                                            placeholder="es. 8",
+                                            key=f"{_k_top_base}_rp_{_idx_t}",
+                                        )
+                                        try:
+                                            _t_rp = max(0, int(float(str(_t_rp_raw).strip().replace(",", ".")))) if str(_t_rp_raw).strip() else 0
+                                        except ValueError:
+                                            _t_rp = 0
+                                    _tc3, _tc4 = st.columns([1, 2])
+                                    with _tc3:
+                                        _t_rpe = st.text_input(
+                                            "RPE / RIR",
+                                            value="",
+                                            placeholder="es. 8",
+                                            key=f"{_k_top_base}_rpe_{_idx_t}",
+                                        )
+                                    with _tc4:
+                                        _t_nt = st.text_input(
+                                            f"Nota Serie {_idx_t}",
+                                            value="",
+                                            placeholder="Facoltativa...",
+                                            key=f"{_k_top_base}_nt_{_idx_t}",
+                                        )
+                                    _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
+
+                                if st.form_submit_button(f"Salva serie {_es_top_nome}", use_container_width=True):
+                                    _da_salvare_t = [
+                                        r for r in _top_rows_save if (r[1] > 0 or r[2] > 0 or r[3] or r[4])
+                                    ]
+                                    if not _da_salvare_t:
+                                        st.warning("Compila almeno una serie prima di salvare.")
+                                    else:
+                                        _ath_c_t = str(atleta).strip().lower()
+                                        _pool_ath_t = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t]
+                                        _dt_pool_t = sorted(
+                                            set([str(d) for d in _pool_ath_t["Data"].dropna().tolist() if str(d)] + [_dt_top_rif])
+                                        )
+                                        _sett_t = calcola_settimana_atleta(_dt_top_rif, giorni_sett_attuale, _dt_pool_t)
+                                        _mask_t = (
+                                            (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t)
+                                            & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_top_rif[:10])
+                                            & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
+                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
+                                        )
+                                        _max_ns_t = pd.to_numeric(df_dati.loc[_mask_t, "N_Serie"], errors="coerce").max()
+                                        _n_esist_t = int(_max_ns_t) if pd.notna(_max_ns_t) else 0
+                                        _nuove_t = []
+                                        for _off_t, (_, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
+                                            _ns_t = _n_esist_t + _off_t
+                                            _1rm_t = calcola_1rm(_pk, _pr)
+                                            _nuove_t.append(
+                                                pd.DataFrame(
+                                                    [[
+                                                        _ath_c_t,
+                                                        _sett_t,
+                                                        str(_sel_top).strip(),
+                                                        _es_top_nome,
+                                                        _ns_t,
+                                                        _pk,
+                                                        1,
+                                                        _pr,
+                                                        _prpe,
+                                                        _1rm_t,
+                                                        _dt_top_rif,
+                                                        _pnt,
+                                                    ]],
+                                                    columns=COLONNE_DATI,
+                                                )
+                                            )
+                                        df_dati = pd.concat([df_dati] + _nuove_t, ignore_index=True)
+                                        salva_csv_sicuro(df_dati, FILE_DATI)
+                                        st.session_state.pop("__gs_cache_carichi_atleti", None)
+                                        try:
+                                            st.cache_data.clear()
+                                        except Exception:
+                                            pass
+                                        st.success(f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top}).")
+                                        st.rerun()
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
