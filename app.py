@@ -251,6 +251,37 @@ st.set_page_config(
     page_icon=page_icon_val,
     layout="centered",
 )
+# _wf_mobile_css_v2
+
+st.markdown('''
+<style>
+@media (max-width: 768px) {
+  .block-container {
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+    padding-top: 1rem !important;
+  }
+  [data-testid="stHorizontalBlock"] {
+    flex-direction: column !important;
+    gap: 0.45rem !important;
+  }
+  [data-testid="stHorizontalBlock"] > div {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+  input, textarea {
+    font-size: 16px !important;
+    min-height: 2.6rem !important;
+  }
+  .stButton > button, .stDownloadButton > button {
+    width: 100% !important;
+    min-height: 2.8rem !important;
+    font-size: 1rem !important;
+  }
+}
+</style>
+''', unsafe_allow_html=True)
+
 st.markdown("""
 <style>
   :root, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
@@ -3743,24 +3774,25 @@ else:
                                     _n_ser_target = max(1, min(12, int(_digits_s)))
                             except Exception:
                                 _n_ser_target = 3
-                            _occ = st.session_state.setdefault('_wf_occ', {})
-                            _k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
-                            _n = _occ.get(_k0, 0)
-                            _occ[_k0] = _n + 1
-                            _key_box_s = f"wf_quick_ser_{_k0}_{_n}"
                             with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
                                 _st_rows_s = []
                                 for _idx_sr in range(1, _n_ser_target + 1):
                                     st.markdown(f"**Serie {_idx_sr}**")
                                     _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
                                     with _c_kg:
-                                        _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
+                                        _wf_buf = st.session_state.setdefault('_wf_ser_buf', {})
+                                        _k_kg = f"{_key_box_s}_kg_{_idx_sr}"
+                                        _kg_raw = st.text_input("Peso (kg)", value=_wf_buf.get(_k_kg, ""), placeholder="es. 60 o 62.5", key=_k_kg)
+                                        _wf_buf[_k_kg] = _kg_raw
                                         try:
                                             _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
                                         except ValueError:
                                             _kg_v = 0.0
                                     with _c_rp:
-                                        _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
+                                        _wf_buf = st.session_state.setdefault('_wf_ser_buf', {})
+                                        _k_rp = f"{_key_box_s}_rp_{_idx_sr}"
+                                        _rp_raw = st.text_input("Ripetizioni", value=_wf_buf.get(_k_rp, ""), placeholder="es. 8", key=_k_rp)
+                                        _wf_buf[_k_rp] = _rp_raw
                                         try:
                                             _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
                                         except ValueError:
