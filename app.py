@@ -3823,7 +3823,8 @@ else:
                                                 & (df_dati["Sessione"].astype(str).str.strip() == _sess_rif_s)
                                                 & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
                                             )
-                                            _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
+                                            _max_ns_s = pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max()
+                                            _n_esist_s = int(_max_ns_s) if pd.notna(_max_ns_s) else 0
                                             _nuove_df_list = []
                                             for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
                                                 _ns_num = _n_esist_s + _offset_i
