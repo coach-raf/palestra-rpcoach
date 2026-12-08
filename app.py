@@ -3744,7 +3744,7 @@ else:
                             except Exception:
                                 _n_ser_target = 3
                             _occ = st.session_state.setdefault('_wf_occ', {})
-                            _k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{_idx_sr}"
+                            _k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
                             _n = _occ.get(_k0, 0)
                             _occ[_k0] = _n + 1
                             _key_box_s = f"wf_quick_ser_{_k0}_{_n}"
