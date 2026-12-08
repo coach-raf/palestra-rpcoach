@@ -420,7 +420,7 @@ logo_html = (
     f'style="width:68px;height:68px;object-fit:cover;border-radius:14px;'
     f'border:1px solid rgba(225, 29, 72, 0.45);box-shadow:0 4px 14px rgba(0,0,0,0.35);" />'
     if logo_uri
-    else '<div style="font-size:2.2rem;line-height:1;">🐺</div>'
+    else '<div style="font-size:2.2rem;line-height:1;">🐺</div>')
 
 st.markdown("""
 <style>
