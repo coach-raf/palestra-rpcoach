@@ -3743,7 +3743,9 @@ else:
                                     _n_ser_target = max(1, min(12, int(_digits_s)))
                             except Exception:
                                 _n_ser_target = 3
-                            _key_box_s = f"wf_quick_ser_{atleta}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
+                            _qser_seq = st.session_state.get("_wf_qser_render_seq", 0) + 1
+                            st.session_state["_wf_qser_render_seq"] = _qser_seq
+                            _key_box_s = f"wf_quick_ser_{atleta}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{_qser_seq}"
                             with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
                                 _st_rows_s = []
                                 for _idx_sr in range(1, _n_ser_target + 1):
