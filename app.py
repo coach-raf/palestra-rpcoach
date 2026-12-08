@@ -3339,6 +3339,35 @@ else:
 
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
+        st.markdown("/* WF_UI_POLISH_V1 */" + """
+<style>
+.block-container {
+    padding-top: 1.15rem !important;
+    padding-bottom: 2.2rem !important;
+    max-width: 920px;
+}
+div[data-testid=\"stExpander\"] {
+    border-radius: 12px !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    margin-bottom: 0.45rem !important;
+    overflow: hidden;
+}
+div[data-testid=\"stExpander\"] summary {
+    font-weight: 600 !important;
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+}
+button[data-baseweb=\"tab\"] {
+    font-weight: 600 !important;
+    border-radius: 8px 8px 0 0 !important;
+}
+.stButton > button, .stFormSubmitButton > button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    min-height: 2.55rem !important;
+}
+</style>
+""", unsafe_allow_html=True)
         st.subheader(f"🏋️ Area Atleta — {atleta.capitalize()}")
     with col_out:
         if st.button("Esci", use_container_width=True):
@@ -3416,24 +3445,6 @@ else:
     mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta].sort_values(
         by=["Sessione", "Ordine"]
     )
-    if not mia_scheda_coach.empty:
-        with st.expander("📄 La tua Scheda Assegnata dal Coach", expanded=False):
-            for sess_sc, grp_sc in mia_scheda_coach.groupby("Sessione", sort=False):
-                st.markdown(f"**{sess_sc}**")
-                st.dataframe(
-                    grp_sc[
-                        [
-                            "Ordine",
-                            "Esercizio",
-                            "Serie Target",
-                            "Ripetizioni Target",
-                            "RPE / Recupero",
-                            "Note Scheda",
-                        ]
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
-                )
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
@@ -3750,10 +3761,46 @@ else:
 
     # --- TAB 2: SCHEDA ASSEGNATA DAL COACH ---
     with tab_scheda:
-        st.markdown("#### Scheda di allenamento assegnata dal coach")
-        st.caption(
-            "Consulta la seduta assegnata per singolo giorno. Le modifiche alla scheda sono gestite dal coach."
-        )
+        _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
+        with _c_sh1:
+            st.markdown("#### 📋 Scheda di allenamento assegnata dal coach")
+            st.caption(
+                "Seleziona il giorno, espandi la seduta e registra le serie direttamente sull'esercizio."
+            )
+        with _c_sh2:
+            st.write("")
+            if st.button("🪟 Apri in pop-up", key=f"open_popup_scheda_{atleta}", use_container_width=True):
+                st.session_state[f"wf_scheda_popup_open_{atleta}"] = True
+
+        _popup_flag_k = f"wf_scheda_popup_seen_{atleta}"
+        _popup_open_k = f"wf_scheda_popup_open_{atleta}"
+        if _popup_flag_k not in st.session_state:
+            st.session_state[_popup_flag_k] = True
+            st.session_state[_popup_open_k] = True
+
+        if hasattr(st, "dialog") and st.session_state.get(_popup_open_k, False):
+            @st.dialog(f"📋 Scheda Coach — {atleta.capitalize()}", width="large")
+            def _dialog_scheda_iniziale():
+                st.caption("Consulta la tua scheda assegnata e carica le serie direttamente dalla vista interattiva.")
+                _mia_d = df_scheda[df_scheda["Atleta"] == atleta].copy()
+                if _mia_d.empty:
+                    st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
+                else:
+                    _sess_d = sorted(
+                        [x for x in _mia_d["Sessione"].dropna().astype(str).str.strip().unique() if x]
+                    )
+                    _g_d = st.selectbox("Giorno / seduta", _sess_d, key=f"dlg_giorno_{atleta}")
+                    _sub_d = _mia_d[_mia_d["Sessione"].astype(str).str.strip() == _g_d]
+                    for _, _r_d in _sub_d.iterrows():
+                        _s_d = str(_r_d.get("Serie Target", "")).strip()
+                        _rp_d = str(_r_d.get("Ripetizioni Target", "")).strip()
+                        _rc_d = str(_r_d.get("RPE / Recupero", "")).strip()
+                        _det_d = " · ".join([p for p in [f"{_s_d} serie" if _s_d else "", f"{_rp_d} rip" if _rp_d else "", f"Rec: {_rc_d}" if _rc_d else ""] if p])
+                        st.markdown(f"- **{_r_d.get('Esercizio', '')}**" + (f" — `{_det_d}`" if _det_d else ""))
+                if st.button("Chiudi e vai a Carica serie", key=f"close_dlg_scheda_{atleta}", use_container_width=True):
+                    st.session_state[_popup_open_k] = False
+                    st.rerun()
+            _dialog_scheda_iniziale()
 
         mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
         if not mia_scheda.empty:
