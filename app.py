@@ -3775,7 +3775,10 @@ else:
                             except Exception:
                                 _n_ser_target = 3
                             with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
-                                _st_rows_s = []
+                                _k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
+                                _key_box_s = f"wf_qser_{_k0}"
+                                with st.form(key=f"{_key_box_s}_frm", clear_on_submit=False):
+                                    _st_rows_s = []
                                 for _idx_sr in range(1, _n_ser_target + 1):
                                     st.markdown(f"**Serie {_idx_sr}**")
                                     _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
@@ -3817,7 +3820,8 @@ else:
                                         key=f"{_key_box_s}_nt_{_idx_sr}",
                                     )
                                     _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
-                                if st.button(f"Salva serie {_es_nome_s}", key=f"{_key_box_s}_save"):
+                                _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
+                                if _sub_s:
                                     _righe_da_salvare = [
                                         x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
                                     ]
