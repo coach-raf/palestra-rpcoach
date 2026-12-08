@@ -3773,17 +3773,28 @@ button[data-baseweb=\"tab\"] {
             if st.button("🪟 Apri in pop-up", key=f"open_popup_scheda_{atleta}", use_container_width=True):
                 st.session_state[f"wf_scheda_popup_open_{atleta}"] = True
 
-        _popup_flag_k = f"wf_scheda_popup_seen_{atleta}"
         _popup_open_k = f"wf_scheda_popup_open_{atleta}"
-        if _popup_flag_k not in st.session_state:
-            st.session_state[_popup_flag_k] = True
-            st.session_state[_popup_open_k] = True
+        _popup_session_k = f"wf_scheda_popup_sessione_{atleta}"
+        if _popup_open_k not in st.session_state:
+            st.session_state[_popup_open_k] = False
+
+        if hasattr(st, "dialog"):
+            if st.button("📋 Apri pop-up Scheda Coach", key=f"open_dlg_scheda_{atleta}", use_container_width=True):
+                st.session_state[_popup_open_k] = True
+                st.rerun()
+
+        if st.session_state.get(_popup_session_k):
+            st.info(
+                f"Seduta selezionata dal pop-up: **{st.session_state[_popup_session_k]}**. "
+                "Apri la scheda **Carica serie** qui sopra per inserire peso, ripetizioni ed RPE."
+            )
 
         if hasattr(st, "dialog") and st.session_state.get(_popup_open_k, False):
             @st.dialog(f"📋 Scheda Coach — {atleta.capitalize()}", width="large")
             def _dialog_scheda_iniziale():
                 st.caption("Consulta la tua scheda assegnata e carica le serie direttamente dalla vista interattiva.")
                 _mia_d = df_scheda[df_scheda["Atleta"] == atleta].copy()
+                _g_d = None
                 if _mia_d.empty:
                     st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
                 else:
@@ -3799,6 +3810,8 @@ button[data-baseweb=\"tab\"] {
                         _det_d = " · ".join([p for p in [f"{_s_d} serie" if _s_d else "", f"{_rp_d} rip" if _rp_d else "", f"Rec: {_rc_d}" if _rc_d else ""] if p])
                         st.markdown(f"- **{_r_d.get('Esercizio', '')}**" + (f" — `{_det_d}`" if _det_d else ""))
                 if st.button("Chiudi e vai a Carica serie", key=f"close_dlg_scheda_{atleta}", use_container_width=True):
+                    if _g_d:
+                        st.session_state[_popup_session_k] = _g_d
                     st.session_state[_popup_open_k] = False
                     st.rerun()
             _dialog_scheda_iniziale()
