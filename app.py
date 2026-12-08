@@ -1124,6 +1124,36 @@ def riallinea_settimane_atleta(
     return df_dati, df_diario, df_profilo
 
 
+
+def aggiorna_giorni_atleta_coach(
+    atleta_target: str,
+    nuovi_giorni: int,
+    df_utenti: pd.DataFrame,
+    df_dati: pd.DataFrame,
+    df_diario: pd.DataFrame,
+    df_profilo: pd.DataFrame,
+):
+    ath_k = str(atleta_target).strip().lower()
+    g_val = int(max(1, min(7, int(nuovi_giorni))))
+    if not df_utenti.empty and "Username" in df_utenti.columns:
+        mask_u = df_utenti["Username"].astype(str).str.strip().str.lower() == ath_k
+        if mask_u.any():
+            df_utenti.loc[mask_u, "GiorniSettimana"] = str(g_val)
+            salva_csv_sicuro(df_utenti, FILE_UTENTI)
+    df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+        df_dati, df_diario, df_profilo, ath_k, g_val
+    )
+    salva_csv_sicuro(df_dati, FILE_DATI)
+    salva_csv_sicuro(df_diario, FILE_DIARIO)
+    salva_csv_sicuro(df_profilo, FILE_PROFILO)
+    for _ck in ("__gs_cache_utenti", "__gs_cache_carichi_atleti", "__gs_cache_diario_sessioni", "__gs_cache_profilo_benessere"):
+        st.session_state.pop(_ck, None)
+    try:
+        st.cache_data.clear()
+    except Exception:
+        pass
+    return df_dati, df_diario, df_profilo
+
 def grafico_mobile_pulito(serie_or_df, y_col: str, titolo_y: str):
     if hasattr(serie_or_df, "empty") and serie_or_df.empty:
         return
@@ -2743,6 +2773,23 @@ elif st.session_state.utente_loggato in COACH_USERS:
             )
             row_u_pl = df_utenti[df_utenti["Username"] == ath_plan]
             g_pl = int(row_u_pl.iloc[0]["GiorniSettimana"]) if not row_u_pl.empty else 4
+            with st.container(border=True):
+                _c_g1, _c_g2 = st.columns([3, 1.5])
+                with _c_g1:
+                    _g_coach_scelti = st.selectbox(
+                        f"Giorni allenamento / settimana ({ath_plan})",
+                        [1, 2, 3, 4, 5, 6, 7],
+                        index=max(0, min(6, g_pl - 1)),
+                        key=f"coach_giorni_sett_{ath_plan}",
+                    )
+                with _c_g2:
+                    st.write("")
+                    if st.button("💾 Salva giorni", key=f"btn_coach_giorni_{ath_plan}", use_container_width=True):
+                        df_dati, df_diario, df_profilo = aggiorna_giorni_atleta_coach(
+                            ath_plan, _g_coach_scelti, df_utenti, df_dati, df_diario, df_profilo
+                        )
+                        st.success(f"Giorni per {ath_plan} impostati a {_g_coach_scelti}/sett.")
+                        st.rerun()
             sess_opts_pl = [
                 s for s in opzioni_sessioni_da_giorni(g_pl) if s != "Sessione Personalizzata..."
             ] + ["Sessione Extra..."]
@@ -3149,6 +3196,19 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 hide_index=True,
             )
 
+            with st.container(border=True):
+                _ga_sel = st.selectbox("Giorni allenamento / settimana (modifica rapida)", sorted(atleti_gestibili["Username"].unique().tolist()), key="coach_ga_sel_giorni")
+                _ga_row = atleti_gestibili[atleti_gestibili["Username"] == _ga_sel]
+                _ga_cur = int(pd.to_numeric(_ga_row.iloc[0]["GiorniSettimana"], errors="coerce")) if not _ga_row.empty else 4
+                _c_ga1, _c_ga2 = st.columns([3, 1.5])
+                with _c_ga1:
+                    _ga_new_g = st.selectbox("Nuovo numero giorni/sett", [1, 2, 3, 4, 5, 6, 7], index=max(0, min(6, _ga_cur - 1)), key="coach_ga_new_giorni")
+                with _c_ga2:
+                    st.write("")
+                    if st.button("💾 Aggiorna giorni", key="btn_coach_ga_giorni", use_container_width=True):
+                        df_dati, df_diario, df_profilo = aggiorna_giorni_atleta_coach(_ga_sel, _ga_new_g, df_utenti, df_dati, df_diario, df_profilo)
+                        st.success(f"Aggiornati a {_ga_new_g} giorni/sett per {_ga_sel}.")
+                        st.rerun()
             with st.form("form_gestione_rinnovo"):
                 ga1, ga2, ga3 = st.columns([2, 1.5, 1.5])
                 with ga1:
