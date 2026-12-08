@@ -3752,21 +3752,17 @@ else:
                                     st.markdown(f"**Serie {_idx_sr}**")
                                     _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
                                     with _c_kg:
-                                        _kg_v = st.number_input(
-                                            "Peso (kg)",
-                                            min_value=0.0,
-                                            step=0.5,
-                                            value=0.0,
-                                            key=f"{_key_box_s}_kg_{_idx_sr}",
-                                        )
+                                        _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
+                                        try:
+                                            _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
+                                        except ValueError:
+                                            _kg_v = 0.0
                                     with _c_rp:
-                                        _rp_v = st.number_input(
-                                            "Ripetizioni",
-                                            min_value=0,
-                                            step=1,
-                                            value=0,
-                                            key=f"{_key_box_s}_rp_{_idx_sr}",
-                                        )
+                                        _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
+                                        try:
+                                            _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
+                                        except ValueError:
+                                            _rp_v = 0
                                     with _c_rpe:
                                         _rpe_v = st.text_input(
                                             "RPE / RIR",
