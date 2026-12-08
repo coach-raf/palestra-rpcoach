@@ -1127,6 +1127,10 @@ def grafico_mobile_pulito(serie_or_df, y_col: str, titolo_y: str):
     st.altair_chart(chart, use_container_width=True)
 
 
+
+def _slug_k(val: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_]+", "_", str(val or "").strip()).strip("_") or "item"
+
 def render_allenamento_leggibile(
     df_serie: pd.DataFrame,
     df_diario_sub: pd.DataFrame | None = None,
