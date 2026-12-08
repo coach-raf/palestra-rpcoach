@@ -3768,25 +3768,22 @@ button[data-baseweb=\"tab\"] {
             st.caption(
                 "Seleziona il giorno, espandi la seduta e registra le serie direttamente sull'esercizio."
             )
-        with _c_sh2:
-            st.write("")
-            if st.button("🪟 Apri in pop-up", key=f"open_popup_scheda_{atleta}", use_container_width=True):
-                st.session_state[f"wf_scheda_popup_open_{atleta}"] = True
-
         _popup_open_k = f"wf_scheda_popup_open_{atleta}"
         _popup_session_k = f"wf_scheda_popup_sessione_{atleta}"
         if _popup_open_k not in st.session_state:
             st.session_state[_popup_open_k] = False
 
-        if hasattr(st, "dialog"):
-            if st.button("📋 Apri pop-up Scheda Coach", key=f"open_dlg_scheda_{atleta}", use_container_width=True):
-                st.session_state[_popup_open_k] = True
-                st.rerun()
+        with _c_sh2:
+            st.write("")
+            if hasattr(st, "dialog"):
+                if st.button("📋 Apri in pop-up", key=f"open_dlg_scheda_{atleta}", use_container_width=True):
+                    st.session_state[_popup_open_k] = True
+                    st.rerun()
 
         if st.session_state.get(_popup_session_k):
-            st.info(
-                f"Seduta selezionata dal pop-up: **{st.session_state[_popup_session_k]}**. "
-                "Apri la scheda **Carica serie** qui sopra per inserire peso, ripetizioni ed RPE."
+            st.caption(
+                f"Ultima seduta vista nel pop-up: **{st.session_state[_popup_session_k]}**. "
+                "Puoi consultare la scheda qui sotto e aprire **Carica serie** su ogni esercizio."
             )
 
         if hasattr(st, "dialog") and st.session_state.get(_popup_open_k, False):
