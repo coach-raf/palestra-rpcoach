@@ -3781,6 +3781,12 @@ else:
                                     _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
                                     with _c_kg:
                                         _wf_buf = st.session_state.setdefault('_wf_ser_buf', {})
+                                        if '_key_box_s' not in locals() or not _key_box_s:
+                                            _wf_occ_map = st.session_state.setdefault('_wf_occ_run', {})
+                                            _wf_k_base = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
+                                            _wf_k_idx = _wf_occ_map.get(_wf_k_base, 0)
+                                            _wf_occ_map[_wf_k_base] = _wf_k_idx + 1
+                                            _key_box_s = f"wf_quick_ser_{_wf_k_base}_{_wf_k_idx}"
                                         _k_kg = f"{_key_box_s}_kg_{_idx_sr}"
                                         _kg_raw = st.text_input("Peso (kg)", value=_wf_buf.get(_k_kg, ""), placeholder="es. 60 o 62.5", key=_k_kg)
                                         _wf_buf[_k_kg] = _kg_raw
