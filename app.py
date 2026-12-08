@@ -3339,8 +3339,9 @@ else:
 
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
-        st.markdown("/* WF_UI_POLISH_V1 */" + """
+        st.markdown("""
 <style>
+/* WF_UI_POLISH_V1 */
 .block-container {
     padding-top: 1.15rem !important;
     padding-bottom: 2.2rem !important;
