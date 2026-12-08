@@ -1306,6 +1306,7 @@ def render_allenamento_leggibile(
                         "Serie da modificare o eliminare",
                         list(_mappa_ser.keys()),
                         key=f"ed_sel_{_slug_k}",
+                    )
                     _n_ser_target = _mappa_ser[_sel_s_lbl]
                     _mask_riga = (
                         (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
@@ -1326,6 +1327,7 @@ def render_allenamento_leggibile(
                                 step=0.5,
                                 value=float(_row_r["Peso (kg)"]),
                                 key=f"ed_p_{_slug_k}_{_n_ser_target}",
+                            )
                         with _c2:
                             _nuove_reps = st.number_input(
                                 "Ripetizioni",
@@ -1333,6 +1335,7 @@ def render_allenamento_leggibile(
                                 step=1,
                                 value=int(_row_r["Ripetizioni"]),
                                 key=f"ed_r_{_slug_k}_{_n_ser_target}",
+                            )
                         with _c3:
                             _rpe_att = str(_row_r["RPE / RIR"])
                             _rpe_idx_e = OPZIONI_RPE.index(_rpe_att) if _rpe_att in OPZIONI_RPE else 2
@@ -1346,6 +1349,9 @@ def render_allenamento_leggibile(
                             value=str(_row_r["Note"]) if pd.notna(_row_r["Note"]) else "",
                             key=f"ed_n_{_slug_k}_{_n_ser_target}",
                         _b_save, _b_del = st.columns(2)
+                            )
+                            )
+                        )
                         with _b_save:
                             if st.button(
                                 "💾 Salva modifica",
