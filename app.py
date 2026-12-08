@@ -254,62 +254,43 @@ st.set_page_config(
 # _wf_mobile_css_v2
 
 st.markdown('''
-<style>
 @media (max-width: 768px) {
-  .block-container {
     padding-left: 0.85rem !important;
     padding-right: 0.85rem !important;
-    padding-top: 1rem !important;
-  }
   [data-testid="stHorizontalBlock"] {
     flex-direction: column !important;
     gap: 0.45rem !important;
-  }
   [data-testid="stHorizontalBlock"] > div {
     width: 100% !important;
     flex: 1 1 100% !important;
-  }
   input, textarea {
     font-size: 16px !important;
     min-height: 2.6rem !important;
-  }
-  .stButton > button, .stDownloadButton > button {
     width: 100% !important;
     min-height: 2.8rem !important;
     font-size: 1rem !important;
-  }
-}
-</style>
 ''', unsafe_allow_html=True)
 
 st.markdown("""
-<style>
   :root, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
     color-scheme: dark !important;
-  }
   .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
     background: transparent !important;
     background-color: transparent !important;
     color: #F8FAFC !important;
-  }
   [data-testid="stSidebar"] {
     background-color: #161B22 !important;
     color: #F8FAFC !important;
-  }
   [data-testid="stExpander"], [data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #161B22 !important;
     color: #F8FAFC !important;
     border-color: rgba(255, 255, 255, 0.12) !important;
-  }
   p, span, label, h1, h2, h3, h4, .stMarkdown, .stCaption {
     color: #F8FAFC !important;
-  }
   input, textarea, [data-baseweb="select"] > div {
     background-color: #1E2430 !important;
     color: #F8FAFC !important;
     border-color: rgba(255, 255, 255, 0.18) !important;
-  }
-</style>
 """, unsafe_allow_html=True)
 
 # === SFONDO LUPO FUOCO SOTTOIMPRESSIONE ===
@@ -335,7 +316,6 @@ def _render_lupo_sfondo() -> None:
         return
     st.markdown(
         f"""
-        <style>
         html, body, .stApp, [data-testid="stAppViewContainer"] {{
             background-color: #0e1013 !important;
         }}
@@ -351,7 +331,6 @@ def _render_lupo_sfondo() -> None:
             justify-content: center;
             pointer-events: none;
             z-index: 0;
-            overflow: hidden;
         }}
         .rp-watermark-layer img {{
             width: min(72vw, 720px);
@@ -386,21 +365,18 @@ def _render_lupo_sfondo() -> None:
         }}
         [data-testid="stExpander"],
         [data-testid="stForm"],
-        div[data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: rgba(22, 27, 34, 0.90) !important;
         }}
-        </style>
         <div class="rp-watermark-layer">
             <img src="{src}" alt="RP Coaching Watermark" />
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
 def _render_lupo_intro_top() -> None:
     src = _get_lupo_src()
     if not src:
         return
+    st.markdown(
+        """, unsafe_allow_html=True)
     st.markdown(
         f"""
         <div class="rp-intro-hero">
@@ -445,19 +421,12 @@ logo_html = (
     f'border:1px solid rgba(225, 29, 72, 0.45);box-shadow:0 4px 14px rgba(0,0,0,0.35);" />'
     if logo_uri
     else '<div style="font-size:2.2rem;line-height:1;">🐺</div>'
-)
 
-st.markdown(
-    """
-    <style>
-        .block-container {
-            padding-top: 1.8rem;
-            padding-bottom: 3rem;
-            max-width: 900px;
-        }
+st.markdown("""
+<style>
         .rp-hero {
+        }
             background: linear-gradient(135deg, #111318 0%, #1e222b 60%, #2a1820 100%);
-            border: 1px solid rgba(255, 255, 255, 0.09);
             border-left: 5px solid #e11d48;
             border-radius: 16px;
             padding: 20px 22px;
@@ -466,8 +435,8 @@ st.markdown(
             display: flex;
             align-items: center;
             gap: 16px;
-        }
         .rp-hero-badge {
+        }
             display: inline-block;
             font-size: 0.74rem;
             font-weight: 700;
@@ -475,95 +444,81 @@ st.markdown(
             letter-spacing: 0.08em;
             color: #fb7185;
             background: rgba(225, 29, 72, 0.14);
-            border: 1px solid rgba(225, 29, 72, 0.35);
             padding: 3px 10px;
             border-radius: 999px;
             margin-bottom: 8px;
-        }
         .rp-hero-title {
+        }
             font-size: 1.65rem;
             font-weight: 800;
             margin: 0;
             letter-spacing: -0.02em;
-        }
         .rp-hero-sub {
+        }
             font-size: 0.93rem;
             opacity: 0.82;
             margin: 6px 0 0 0;
-        }
         .rp-card {
+        }
             background: rgba(255, 255, 255, 0.025);
-            border: 1px solid rgba(255, 255, 255, 0.09);
             border-left: 3px solid #e11d48;
             border-radius: 12px;
             padding: 14px 16px;
             margin: 10px 0 14px 0;
-        }
         .rp-session-box {
+        }
             background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 14px;
             padding: 16px 18px;
             margin: 12px 0 16px 0;
-        }
         .rp-session-header {
+        }
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            padding-bottom: 10px;
             margin-bottom: 12px;
-        }
         .rp-exercise-row {
+        }
             background: rgba(255, 255, 255, 0.025);
             border-left: 3px solid rgba(251, 113, 133, 0.75);
             border-radius: 8px;
             padding: 10px 14px;
             margin-bottom: 10px;
-        }
         .rp-set-chip {
+        }
             display: inline-block;
             background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 8px;
             padding: 4px 9px;
             margin: 3px 6px 3px 0;
             font-size: 0.86rem;
-        }
         .rp-card-soft {
+        }
             background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             padding: 14px 16px;
             margin: 10px 0 14px 0;
-        }
         .rp-promo {
+        }
             background: linear-gradient(135deg, rgba(225, 29, 72, 0.14), rgba(255, 255, 255, 0.02));
-            border: 1px solid rgba(225, 29, 72, 0.38);
             border-radius: 12px;
             padding: 14px 16px;
             margin: 12px 0 14px 0;
-        }
-        div[data-testid="stMetric"] {
             background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 12px;
             padding: 12px 14px;
-        }
-        .stButton > button, .stDownloadButton > button {
             border-radius: 10px;
             font-weight: 600;
-        }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 
+
+
+</style>
 
 from gsheets_db import gsheets_attivo, leggi_tabella, salva_tabella
-
+""", unsafe_allow_html=True)
 
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     _nome_f = Path(str(percorso)).name
@@ -604,7 +559,6 @@ def hash_pin_sicuro(pin: str) -> str:
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac(
         "sha256", pin.encode("utf-8"), salt.encode("utf-8"), 120_000
-    )
     return f"pbkdf2${salt}${dk.hex()}"
 
 
@@ -618,7 +572,6 @@ def verifica_pin(pin_inserito: str, stored_hash: str) -> bool:
         _, salt, expected_hex = parts
         dk = hashlib.pbkdf2_hmac(
             "sha256", pin_inserito.encode("utf-8"), salt.encode("utf-8"), 120_000
-        )
         return hmac.compare_digest(dk.hex(), expected_hex)
     legacy_hash = hashlib.sha256(pin_inserito.encode("utf-8")).hexdigest()
     return hmac.compare_digest(legacy_hash, stored_hash)
@@ -717,7 +670,6 @@ def suggerisci_sessione_successiva(
     ordinato = df_atleta.sort_values(by=["Data", "Sessione"])
     date_uniche = sorted(
         {str(d).strip()[:10] for d in ordinato["Data"].dropna() if str(d).strip()}
-    )
     if str(data_str).strip()[:10] in date_uniche:
         idx_giorno = date_uniche.index(str(data_str).strip()[:10]) + 1
         num_giorno = ((idx_giorno - 1) % g_max) + 1
@@ -830,9 +782,7 @@ def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: boo
             </div>
             {nota_html}
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        """, unsafe_allow_html=True)
 
 def carica_utenti() -> pd.DataFrame:
     _mtime = os.path.getmtime(FILE_UTENTI) if os.path.exists(FILE_UTENTI) else 0.0
@@ -870,7 +820,6 @@ def carica_utenti() -> pd.DataFrame:
         .clip(1, 7)
         .astype(int)
         .astype(str)
-    )
     res = df[COLONNE_UTENTI]
     st.session_state[f"__df_norm_{FILE_UTENTI}"] = res
     return res.copy()
@@ -918,7 +867,6 @@ def carica_dati_carichi() -> pd.DataFrame:
     df["Serie"] = pd.to_numeric(df["Serie"], errors="coerce").fillna(1).astype(int)
     df["Ripetizioni"] = (
         pd.to_numeric(df["Ripetizioni"], errors="coerce").fillna(0).astype(int)
-    )
 
     rm_esistente = pd.to_numeric(df["1RM Stimato (kg)"], errors="coerce")
     rm_calcolato = [
@@ -926,7 +874,6 @@ def carica_dati_carichi() -> pd.DataFrame:
     ]
     df["1RM Stimato (kg)"] = (
         rm_esistente.fillna(pd.Series(rm_calcolato, index=df.index)).round(1)
-    )
     res = df[COLONNE_DATI]
     st.session_state[f"__df_norm_{FILE_DATI}"] = res
     return res.copy()
@@ -1001,16 +948,12 @@ def carica_profilo() -> pd.DataFrame:
     ).fillna(0.0)
     df["Altezza (cm)"] = (
         pd.to_numeric(df["Altezza (cm)"], errors="coerce").fillna(0).astype(int)
-    )
     df["Fame (1-10)"] = (
         pd.to_numeric(df["Fame (1-10)"], errors="coerce").fillna(5).astype(int)
-    )
     df["Problemi Digestivi"] = (
         df["Problemi Digestivi"].fillna("Nessuno").astype(str).str.strip()
-    )
     df["Dettagli Digestione / Alimentazione"] = (
         df["Dettagli Digestione / Alimentazione"].fillna("").astype(str)
-    )
     res = df[COLONNE_PROFILO]
     st.session_state[f"__df_norm_{FILE_PROFILO}"] = res
     return res.copy()
@@ -1093,33 +1036,27 @@ def riallinea_settimane_atleta(
     if not df_dati.empty:
         date_atleta.extend(
             df_dati.loc[df_dati["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
     if not df_diario.empty:
         date_atleta.extend(
             df_diario.loc[df_diario["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
     if not df_profilo.empty:
         date_atleta.extend(
             df_profilo.loc[df_profilo["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
 
     if not df_dati.empty:
         mask_d = df_dati["Atleta"] == atleta
         df_dati.loc[mask_d, "Settimana"] = df_dati.loc[mask_d, "Data"].apply(
             lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
 
     if not df_diario.empty:
         mask_di = df_diario["Atleta"] == atleta
         df_diario.loc[mask_di, "Settimana"] = df_diario.loc[mask_di, "Data"].apply(
             lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
 
     if not df_profilo.empty:
         mask_p = df_profilo["Atleta"] == atleta
         df_profilo.loc[mask_p, "Settimana"] = df_profilo.loc[mask_p, "Data"].apply(
             lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
 
     return df_dati, df_diario, df_profilo
 
@@ -1142,7 +1079,6 @@ def aggiorna_giorni_atleta_coach(
             salva_csv_sicuro(df_utenti, FILE_UTENTI)
     df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
         df_dati, df_diario, df_profilo, ath_k, g_val
-    )
     salva_csv_sicuro(df_dati, FILE_DATI)
     salva_csv_sicuro(df_diario, FILE_DIARIO)
     salva_csv_sicuro(df_profilo, FILE_PROFILO)
@@ -1181,10 +1117,8 @@ def grafico_mobile_pulito(serie_or_df, y_col: str, titolo_y: str):
             x=alt.X(f"{x_col}:N", title="Data", axis=alt.Axis(labelAngle=-25)),
             y=alt.Y(f"{y_c}:Q", title=titolo_y, scale=alt.Scale(domain=dominio, zero=False)),
             tooltip=alt.value(None),
-        )
         .properties(height=210)
         .configure_view(strokeWidth=0)
-    )
     st.altair_chart(chart, use_container_width=True)
 
 
@@ -1219,11 +1153,9 @@ def render_allenamento_leggibile(
                 _ord_scheda_map[_k_es] = float(_r_s["_ord_num"])
     _df_ord["_ord_es"] = _df_ord["Esercizio"].astype(str).str.strip().str.lower().map(
         lambda k: _ord_scheda_map.get(k, 9999.0)
-    )
     ordinato = _df_ord.sort_values(
         by=["Data", "Sessione", "_ord_es", "_orig_pos", "N_Serie"],
         ascending=[False, True, True, True, True],
-    )
 
     for (data_g, sett_g, sess_g), grp_sess in ordinato.groupby(
         ["Data", "Settimana", "Sessione"], sort=False
@@ -1254,7 +1186,6 @@ def render_allenamento_leggibile(
                 f'Fatica <strong>{fb_riga["Fatica"]}/10</strong> · Stress <strong>{fb_riga["Stress"]}/10</strong> · '
                 f'Sonno <strong>{fb_riga["Sonno"]}/10</strong><br/>'
                 f'<span style="opacity:0.85;">Note: {nota_txt}</span></div>'
-            )
 
         righe_esercizi_html = []
         for es_nome, grp_es in grp_sess.groupby("Esercizio", sort=False):
@@ -1279,7 +1210,6 @@ def render_allenamento_leggibile(
                     target_html = (
                         ' <span style="opacity:0.72;font-size:0.82rem;">'
                         f'[Target: {r_s["Serie Target"]}x{r_s["Ripetizioni Target"]} · {r_s["RPE / Recupero"]}]</span>'
-                    )
 
             chips = []
             note_serie = []
@@ -1290,23 +1220,19 @@ def render_allenamento_leggibile(
                     f'<strong>S{int(s_row["N_Serie"])}</strong>: {s_row["Peso (kg)"]:g} kg x {int(s_row["Ripetizioni"])} rip'
                     f' <span style="opacity:0.75;">({rpe_short})</span>'
                     '</span>'
-                )
                 if str(s_row["Note"]).strip():
                     note_serie.append(
                         f'S{int(s_row["N_Serie"])}: {str(s_row["Note"]).strip()}'
-                    )
 
             note_html = ""
             if note_serie:
                 note_html = (
                     '<div style="margin-top:6px;font-size:0.84rem;color:#fda4af;">'
                     "Note: " + " | ".join(note_serie) + "</div>"
-                )
 
             stats_es = (
                 f"{len(grp_es)} serie · Max {max_peso_es:g} kg · "
                 f"1RM ~{max_1rm_es:g} kg · Vol {vol_es:,.0f} kg"
-            )
 
             righe_esercizi_html.append(
                 '<div class="rp-exercise-row">'
@@ -1317,7 +1243,6 @@ def render_allenamento_leggibile(
                 f'<div style="margin-top:6px;">{"".join(chips)}</div>'
                 f"{note_html}"
                 "</div>"
-            )
 
         st.markdown(
             '<div class="rp-session-box">'
@@ -1334,8 +1259,6 @@ def render_allenamento_leggibile(
             f'{"".join(righe_esercizi_html)}'
             f"{fb_html}"
             "</div>",
-            unsafe_allow_html=True,
-        )
 
         if consenti_modifica and df_dati_full is not None and not df_dati_full.empty:
             _ath_sess = str(grp_sess.iloc[0]["Atleta"]).strip().lower()
@@ -1348,13 +1271,11 @@ def render_allenamento_leggibile(
                         _lbl_s = (
                             f"S{int(_sr['N_Serie'])}: {_sr['Peso (kg)']:g} kg × "
                             f"{int(_sr['Ripetizioni'])} rip ({_sr['RPE / RIR']})"
-                        )
                         _mappa_ser[_lbl_s] = int(_sr["N_Serie"])
                     _sel_s_lbl = st.selectbox(
                         "Serie da modificare o eliminare",
                         list(_mappa_ser.keys()),
                         key=f"ed_sel_{_slug_k}",
-                    )
                     _n_ser_target = _mappa_ser[_sel_s_lbl]
                     _mask_riga = (
                         (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
@@ -1362,7 +1283,6 @@ def render_allenamento_leggibile(
                         & (df_dati_full["Sessione"].astype(str).str.strip() == str(sess_g).strip())
                         & (df_dati_full["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
                         & (pd.to_numeric(df_dati_full["N_Serie"], errors="coerce").fillna(0).astype(int) == int(_n_ser_target))
-                    )
                     _idxs_match = df_dati_full.index[_mask_riga].tolist()
                     if _idxs_match:
                         _idx_r = _idxs_match[0]
@@ -1375,7 +1295,6 @@ def render_allenamento_leggibile(
                                 step=0.5,
                                 value=float(_row_r["Peso (kg)"]),
                                 key=f"ed_p_{_slug_k}_{_n_ser_target}",
-                            )
                         with _c2:
                             _nuove_reps = st.number_input(
                                 "Ripetizioni",
@@ -1383,7 +1302,6 @@ def render_allenamento_leggibile(
                                 step=1,
                                 value=int(_row_r["Ripetizioni"]),
                                 key=f"ed_r_{_slug_k}_{_n_ser_target}",
-                            )
                         with _c3:
                             _rpe_att = str(_row_r["RPE / RIR"])
                             _rpe_idx_e = OPZIONI_RPE.index(_rpe_att) if _rpe_att in OPZIONI_RPE else 2
@@ -1392,12 +1310,10 @@ def render_allenamento_leggibile(
                                 OPZIONI_RPE,
                                 index=_rpe_idx_e,
                                 key=f"ed_rpe_{_slug_k}_{_n_ser_target}",
-                            )
                         _nuova_nota = st.text_input(
                             "Note serie",
                             value=str(_row_r["Note"]) if pd.notna(_row_r["Note"]) else "",
                             key=f"ed_n_{_slug_k}_{_n_ser_target}",
-                        )
                         _b_save, _b_del = st.columns(2)
                         with _b_save:
                             if st.button(
@@ -1411,13 +1327,11 @@ def render_allenamento_leggibile(
                                 _df_upd.loc[_idx_r, "RPE / RIR"] = _nuovo_rpe
                                 _df_upd.loc[_idx_r, "1RM Stimato (kg)"] = calcola_1rm(
                                     float(_nuovo_peso), int(_nuove_reps)
-                                )
                                 _df_upd.loc[_idx_r, "Note"] = _nuova_nota.strip()
                                 _di_u = df_diario_full.copy() if df_diario_full is not None else pd.DataFrame(columns=COLONNE_DIARIO)
                                 _pr_u = df_profilo_full.copy() if df_profilo_full is not None else pd.DataFrame(columns=COLONNE_PROFILO)
                                 _df_upd, _di_u, _pr_u = riallinea_settimane_atleta(
                                     _df_upd, _di_u, _pr_u, _ath_sess, giorni_sett_atleta
-                                )
                                 salva_csv_sicuro(_df_upd, FILE_DATI)
                                 st.success("Serie aggiornata e progressione riallineata!")
                                 st.rerun()
@@ -1433,7 +1347,6 @@ def render_allenamento_leggibile(
                                     & (_df_upd["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
                                     & (_df_upd["Sessione"].astype(str).str.strip() == str(sess_g).strip())
                                     & (_df_upd["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
-                                )
                                 if _mask_rest.any():
                                     _rest_ord = _df_upd.loc[_mask_rest].sort_values(by="N_Serie")
                                     for _pos, _r_idx in enumerate(_rest_ord.index, start=1):
@@ -1443,7 +1356,6 @@ def render_allenamento_leggibile(
                                 _pr_u = df_profilo_full.copy() if df_profilo_full is not None else pd.DataFrame(columns=COLONNE_PROFILO)
                                 _df_upd, _di_u, _pr_u = riallinea_settimane_atleta(
                                     _df_upd, _di_u, _pr_u, _ath_sess, giorni_sett_atleta
-                                )
                                 salva_csv_sicuro(_df_upd, FILE_DATI)
                                 st.success("Serie eliminata e numerazione/settimane riallineate!")
                                 st.rerun()
@@ -1479,7 +1391,6 @@ def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
             f'<span style="background:rgba(225,29,72,0.18);border:1px solid rgba(225,29,72,0.45);border-radius:6px;padding:1px 7px;font-weight:700;font-size:0.78rem;">{lbl_g}</span>'
             if lbl_g != "Macros"
             else ""
-        )
         out.append(
             f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;margin:4px 0 6px 0;font-size:0.86rem;">'
             f'{tag_g}'
@@ -1491,7 +1402,6 @@ def render_box_macros_atleta(df_m: pd.DataFrame, ath: str):
             f"<span>💧 <strong>{float(u_m['Acqua (L)']):g}</strong>L</span>"
             f'<span style="opacity:0.72;font-size:0.78rem;">({agg_txt}){note_html}</span>'
             f'</div>'
-        )
     st.markdown("".join(out), unsafe_allow_html=True)
 
 
@@ -1531,7 +1441,6 @@ def render_cronometro():
         st.session_state.timer_open
         or st.session_state.timer_running
         or st.session_state.timer_paused
-    )
 
     with st.expander(
         f"⏱️ Cronometro Recupero Serie{stato_etichetta}",
@@ -1810,8 +1719,7 @@ def render_thread_chat(df_c: pd.DataFrame, atleta: str, chiave_prefisso: str, co
                     <div class="rp-card-soft" style="border-left:3px solid {bordo_col};padding:10px 14px;margin:6px 0;">
                         <strong>{autore_lbl}</strong> · <small style="opacity:0.7;">{ts_lbl}</small>
                         <p style="margin:6px 0 0 0;white-space:pre-wrap;">{msg_txt}</p>
-                    </div>
-                    """,
+                    </div>"""
                     unsafe_allow_html=True,
                 )
             with c_del:
@@ -1825,8 +1733,7 @@ def render_thread_chat(df_c: pd.DataFrame, atleta: str, chiave_prefisso: str, co
                 <div class="rp-card-soft" style="border-left:3px solid {bordo_col};padding:10px 14px;margin:6px 0;">
                     <strong>{autore_lbl}</strong> · <small style="opacity:0.7;">{ts_lbl}</small>
                     <p style="margin:6px 0 0 0;white-space:pre-wrap;">{msg_txt}</p>
-                </div>
-                """,
+                </div>"""
                 unsafe_allow_html=True,
             )
     return df_c
@@ -1839,9 +1746,7 @@ def render_box_vitastrong():
             <strong>💪 Partner Vitastrong — Codice Sconto {VITASTRONG_DISCOUNT}</strong><br/>
             <small>Usa il codice <code>{VITASTRONG_CODE}</code> sul sito Vitastrong per ottenere il <strong>{VITASTRONG_DISCOUNT} di sconto</strong>.</small>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        """, unsafe_allow_html=True)
     st.code(VITASTRONG_CODE, language=None)
 
 
@@ -1859,7 +1764,6 @@ if not df_dati.empty:
         g_ath = int(row_u.iloc[0]["GiorniSettimana"]) if not row_u.empty else 4
         df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
             df_dati, df_diario, df_profilo, ath, g_ath
-        )
 
 if "utente_loggato" not in st.session_state:
     st.session_state.utente_loggato = None
@@ -1885,10 +1789,11 @@ st.markdown(
             <p class="rp-hero-title">RP Coaching — Performance & Coaching</p>
             <p class="rp-hero-sub" style="margin-top:6px;color:#f3f4f6;font-weight:500;">Benvenuto in RP Coaching: costanza, metodo e dati concreti trasformano ogni singolo allenamento in risultati reali.</p>
         </div>
-    </div>
-    """,
+    """
+    ,
     unsafe_allow_html=True,
 )
+    </div>
 
 # --- SCHERMATA DI ACCESSO / REGISTRAZIONE ---
 if st.session_state.utente_loggato is None:
@@ -1915,7 +1820,6 @@ if st.session_state.utente_loggato is None:
                             st.session_state.login_tentativi = 0
                             st.error(
                                 "Troppi tentativi errati: accesso temporaneamente bloccato per 3 minuti."
-                            )
                         else:
                             st.error("Nome utente o PIN errati.")
                     else:
@@ -1924,13 +1828,11 @@ if st.session_state.utente_loggato is None:
                         if user_in not in COACH_USERS and stato_ut == "in attesa":
                             st.warning(
                                 "Registrazione ricevuta: il tuo account è in attesa di approvazione manuale da parte del coach."
-                            )
                         elif user_in not in COACH_USERS and (
                             stato_ut != "attivo" or scadenza_superata(scad_ut)
                         ):
                             st.error(
                                 "Account sospeso o abbonamento scaduto. Contatta il coach per attivare o rinnovare l'accesso."
-                            )
                         else:
                             if not str(utente.iloc[0]["PinHash"]).startswith("pbkdf2$"):
                                 df_utenti.loc[
@@ -1946,7 +1848,6 @@ if st.session_state.utente_loggato is None:
         with st.expander("🔑 Password dimenticata? Recupera account"):
             st.caption(
                 "Inserisci il tuo Username e l'Email associata al tuo account per impostare una nuova password."
-            )
             rec_user = st.text_input("Username", key="rec_user_in").strip()
             rec_email = st.text_input("Email associata all'account", key="rec_email_in").strip().lower()
             rec_new_pin = st.text_input("Nuova password / PIN (minimo 6 caratteri)", type="password", key="rec_new_pin").strip()
@@ -1966,12 +1867,10 @@ if st.session_state.utente_loggato is None:
                         df_utenti["Username"].astype(str).str.strip().str.lower() == rec_user.lower()
                     ) & (
                         df_utenti["Email"].fillna("").astype(str).str.strip().str.lower() == rec_email
-                    )
                     if not mask_rec.any():
                         st.error(
                             "Nessun account trovato con questa combinazione di Username ed Email. "
                             "Se non avevi ancora associato l'email, chiedi al coach di aggiungerla."
-                        )
                     else:
                         df_utenti.loc[mask_rec, "PinHash"] = hash_pin_sicuro(rec_new_pin)
                         salva_csv_sicuro(df_utenti, FILE_UTENTI)
@@ -1984,19 +1883,15 @@ if st.session_state.utente_loggato is None:
             st.subheader("Registrati per il coaching")
             st.caption(
                 "Puoi registrare il tuo account qui, ma l'accesso sarà attivo solo dopo che il coach avrà approvato manualmente il tuo profilo."
-            )
             new_user = st.text_input("Scegli un Nome Utente").strip().lower()
             giorni_reg = st.selectbox(
                 "Quanti giorni ti alleni a settimana?", [1, 2, 3, 4, 5, 6, 7], index=3
-            )
             new_pin = st.text_input(
                 "Scegli un PIN / Password (minimo 6 caratteri)", type="password"
-            )
             conf_pin = st.text_input("Conferma PIN / Password", type="password")
             email_reg = st.text_input("Email (consigliata per recupero password)", placeholder="nome@esempio.com").strip()
             consenso_privacy = st.checkbox(
                 "Acconsento al trattamento dei miei dati di allenamento e benessere (peso, altezza, digestione) per finalità di coaching."
-            )
 
             if st.form_submit_button("Invia richiesta di iscrizione", use_container_width=True):
                 if not new_user or not new_pin:
@@ -2016,7 +1911,6 @@ if st.session_state.utente_loggato is None:
                 else:
                     stato_iniziale = (
                         "Attivo" if new_user in COACH_USERS else "In attesa"
-                    )
                     nuovo_ut = pd.DataFrame(
                         [
                             [
@@ -2029,7 +1923,6 @@ if st.session_state.utente_loggato is None:
                             ]
                         ],
                         columns=COLONNE_UTENTI,
-                    )
                     df_utenti = pd.concat([df_utenti, nuovo_ut], ignore_index=True)
                     salva_csv_sicuro(df_utenti, FILE_UTENTI)
                     if stato_iniziale == "Attivo":
@@ -2037,7 +1930,6 @@ if st.session_state.utente_loggato is None:
                     else:
                         st.success(
                             "Richiesta inviata! Il tuo account è in stato 'In attesa' finché il coach non lo approva dalla Lavagna Coach."
-                        )
 
     render_box_vitastrong()
 
@@ -2109,7 +2001,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     _row_u_i.get("NotaScadenza", ""),
                     per_coach=True,
                     atleta_nome=_u_item,
-                )
     with col_out:
         if st.button("Esci", use_container_width=True):
             pulisci_sessione_persistente()
@@ -2117,12 +2008,10 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
     tutti_atleti_coach = sorted(
         df_utenti[~df_utenti["Username"].isin(COACH_USERS)]["Username"].unique().tolist()
-    )
     if not df_dati.empty:
         tutti_atleti_coach = sorted(
             set(tutti_atleti_coach)
             | set([a for a in df_dati["Atleta"].unique().tolist() if a])
-        )
 
     if not df_dati.empty:
         m1, m2, m3, m4 = st.columns(4)
@@ -2140,7 +2029,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             st.session_state["coach_filtro_atleta_v2"] = "Tutti gli atleti"
         lista_atleti = ["Tutti gli atleti"] + sorted(
             [a for a in tutti_atleti_coach if a]
-        )
         if st.session_state["coach_filtro_atleta_v2"] not in lista_atleti:
             st.session_state["coach_filtro_atleta_v2"] = "Tutti gli atleti"
 
@@ -2150,39 +2038,31 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 "Atleta",
                 lista_atleti,
                 key="coach_filtro_atleta_v2",
-            )
         _df_pool_filtri = (
             df_dati[df_dati["Atleta"] == filtro_atleta]
             if filtro_atleta != "Tutti gli atleti"
             else df_dati
-        )
         with f2:
             lista_sett = ["Tutte le settimane"] + sorted(
                 [s for s in _df_pool_filtri["Settimana"].dropna().astype(str).unique().tolist() if s]
-            )
             if st.session_state.get("coach_filtro_sett_v2") not in lista_sett:
                 st.session_state["coach_filtro_sett_v2"] = "Tutte le settimane"
             filtro_sett = st.selectbox(
                 "Settimana", lista_sett, key="coach_filtro_sett_v2"
-            )
         with f3:
             lista_sess = ["Tutte le sessioni"] + sorted(
                 [s for s in _df_pool_filtri["Sessione"].dropna().astype(str).unique().tolist() if s]
-            )
             if st.session_state.get("coach_filtro_sess_v2") not in lista_sess:
                 st.session_state["coach_filtro_sess_v2"] = "Tutte le sessioni"
             filtro_sess = st.selectbox(
                 "Sessione", lista_sess, key="coach_filtro_sess_v2"
-            )
         with f4:
             lista_es = ["Tutti gli esercizi"] + sorted(
                 [e for e in _df_pool_filtri["Esercizio"].dropna().astype(str).unique().tolist() if e]
-            )
             if st.session_state.get("coach_filtro_es_v2") not in lista_es:
                 st.session_state["coach_filtro_es_v2"] = "Tutti gli esercizi"
             filtro_es = st.selectbox(
                 "Esercizio", lista_es, key="coach_filtro_es_v2"
-            )
 
         df_coach = df_dati.copy()
         if filtro_atleta != "Tutti gli atleti":
@@ -2198,7 +2078,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             "Modalità lettura allenamenti",
             ["📖 Schede leggibili per sessione", "📊 Tabella completa grezza"],
             horizontal=True,
-        )
 
         if vista_coach.startswith("📖"):
             st.caption("Clicca sull'icona dell'atleta per aprire o chiudere tutto il suo percorso di allenamento.")
@@ -2220,7 +2099,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 ),
                 use_container_width=True,
                 hide_index=True,
-            )
 
         st.divider()
         st.markdown("#### 📈 Confronto Settimana su Settimana (Bacheca Coach)")
@@ -2238,7 +2116,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             _cmp_w["_1rm"] = _cmp_w.apply(lambda r: calcola_1rm(r["_kg"], r["_rp"]), axis=1)
             _cmp_w["_w_num"] = pd.to_numeric(
                 _cmp_w["Settimana"].astype(str).str.extract(r"(\d+)")[0], errors="coerce"
-            )
             _grp_cols_w = ["Settimana", "_w_num"]
             if filtro_atleta == "Tutti gli atleti":
                 _grp_cols_w = ["Atleta", "Settimana", "_w_num"]
@@ -2250,8 +2127,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     Rip_Totali=("_rp", "sum"),
                     Max_1RM_St=("_1rm", "max"),
                     Serie_Count=("_kg", "count"),
-                )
-            )
             if filtro_atleta == "Tutti gli atleti":
                 _agg_w = _agg_w.sort_values(by=["Atleta", "_w_num", "Settimana"], ascending=[True, True, True])
                 _agg_w["Delta_Vol_Kg"] = _agg_w.groupby("Atleta")["Volume_Kg"].diff().round(1)
@@ -2281,19 +2156,16 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             f"Carico max ({_w_curr})",
                             f"{_r_curr['Max_Kg']:g} kg",
                             f"{(_r_curr['Max_Kg'] - _r_prev['Max_Kg']):+.1f} kg vs {_w_prev}",
-                        )
                     with _k2:
                         st.metric(
                             f"Volume ({_w_curr})",
                             f"{_r_curr['Volume_Kg']:g} kg",
                             f"{(_r_curr['Volume_Kg'] - _r_prev['Volume_Kg']):+.1f} kg vs {_w_prev}",
-                        )
                     with _k3:
                         st.metric(
                             f"1RM stimato ({_w_curr})",
                             f"{_r_curr['Max_1RM_St']:g} kg",
                             f"{(_r_curr['Max_1RM_St'] - _r_prev['Max_1RM_St']):+.1f} kg vs {_w_prev}",
-                        )
         else:
             st.info("Nessun dato settimanale disponibile per il confronto selezionato.")
 
@@ -2303,7 +2175,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             data=csv_completo,
             file_name="registro_carichi_rp_coaching.csv",
             mime="text/csv",
-        )
 
         import io, zipfile
         zip_buf = io.BytesIO()
@@ -2332,7 +2203,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             data=zip_buf.getvalue(),
             file_name="backup_rp_coaching.zip",
             mime="application/zip",
-        )
     else:
         st.info("Nessun carico registrato dagli atleti finora.")
 
@@ -2355,8 +2225,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 "Grassi (g)": int(_um["Grassi (g)"]),
                                 "Acqua (L)": float(_um["Acqua (L)"]),
                                 "Note": _um["Note Nutrizionali"],
-                            }
-                        )
                     else:
                         righe_riep.append(
                             {
@@ -2368,15 +2236,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 "Grassi (g)": 0,
                                 "Acqua (L)": 2.5,
                                 "Note": "",
-                            }
-                        )
                 st.dataframe(pd.DataFrame(righe_riep), use_container_width=True, hide_index=True)
 
             ath_sel_mac = st.selectbox(
                 "Seleziona atleta da modificare",
                 tutti_atleti_coach,
                 key="coach_sel_macros_ath",
-            )
             sub_cur = df_macros[df_macros["Atleta"] == ath_sel_mac]
             cur_on = sub_cur[sub_cur["Tipo Giorno"].str.lower() == "giorno on"]
             cur_off = sub_cur[sub_cur["Tipo Giorno"].str.lower() == "giorno off"]
@@ -2390,13 +2255,11 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 index=1 if ha_on_off_1 else 0,
                 horizontal=True,
                 key=f"rad_mac_1_{ath_sel_mac}",
-            )
 
             with st.form(f"form_coach_macros_{ath_sel_mac}"):
                 cm_ob = st.text_input(
                     "Obiettivo nutrizionale",
                     value=str(cur_m["Obiettivo"]) if cur_m is not None else "Mantenimento / Ricomposizione",
-                )
                 if mod_mac_1 == "Giorno ON e Giorno OFF":
                     st.caption("⚡ Giorno ON")
                 cm1, cm2, cm3, cm4, cm5 = st.columns(5)
@@ -2428,7 +2291,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 cm_note = st.text_input(
                     "Note nutrizionali per l'atleta",
                     value=str(cur_m["Note Nutrizionali"]) if cur_m is not None else "",
-                )
                 if st.form_submit_button("💾 Salva Macros Atleta", use_container_width=True):
                     ts_now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                     ob_v = cm_ob.strip() or "Mantenimento / Ricomposizione"
@@ -2460,7 +2322,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             "💬 Feedback & Benessere",
             "✅ Approvazioni, Rinnovi & Espulsione",
         ]
-    )
 
     # --- TAB COACH 1: MODIFICA / ELIMINA DATI ATLETA ---
     with tab_c1:
@@ -2472,19 +2333,16 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 "Seleziona atleta per modificare o eliminare dati",
                 tutti_atleti_coach,
                 key="sel_ath_edit_data",
-            )
             row_u_ed = df_utenti[df_utenti["Username"] == ath_edit]
             g_ed = int(row_u_ed.iloc[0]["GiorniSettimana"]) if not row_u_ed.empty else 4
 
             sub_ed1, sub_ed2, sub_ed3 = st.tabs(
                 ["🏋️ Serie / Carichi", "🩺 Diario Sessione", "⚖️ Peso & Digestione"]
-            )
 
             with sub_ed1:
                 sub_dati = df_dati[df_dati["Atleta"] == ath_edit].sort_values(
                     by=["Data", "Sessione", "Esercizio", "N_Serie"],
                     ascending=[False, True, True, True],
-                )
                 if sub_dati.empty:
                     st.caption("Nessuna serie registrata per questo atleta.")
                 else:
@@ -2493,19 +2351,15 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             f"#{int(idx)} · {r['Data']} · {r['Sessione']} · "
                             f"{r['Esercizio']} · S{int(r['N_Serie'])}: "
                             f"{float(r['Peso (kg)']):g} kg x {int(r['Ripetizioni'])} rip ({r['RPE / RIR']})"
-                        )
                         for idx, r in sub_dati.iterrows()
-                    }
                     etichette_serie = {
                         int(idx): f"#{int(idx)} · {r['Data']} · {r['Sessione']} · {r['Esercizio']} · S{int(r['N_Serie'])}: {float(r['Peso (kg)']):g} kg x {int(r['Ripetizioni'])} rip"
                         for idx, r in sub_dati.iterrows()
-                    }
                     idx_sel_s = st.selectbox(
                         "Seleziona serie da modificare o eliminare",
                         options=list(etichette_serie.keys()),
                         format_func=lambda k, m=etichette_serie: m.get(k, str(k)),
                         key="sel_row_serie_coach",
-                    )
                     r_cur = df_dati.loc[idx_sel_s]
 
                     with st.form("form_coach_edit_serie"):
@@ -2513,45 +2367,38 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         with e1:
                             ed_data = st.text_input(
                                 "Data (AAAA-MM-GG)", value=str(r_cur["Data"])
-                            )
                         with e2:
                             ed_sess = st.text_input(
                                 "Sessione", value=str(r_cur["Sessione"])
-                            )
                         with e3:
                             ed_n_ser = st.number_input(
                                 "N° Serie",
                                 min_value=1,
                                 step=1,
                                 value=int(r_cur["N_Serie"]),
-                            )
 
                         e4, e5, e6, e7 = st.columns([2.2, 1.2, 1.2, 1.6])
                         with e4:
                             ed_es = st.text_input(
                                 "Esercizio", value=str(r_cur["Esercizio"])
-                            )
                         with e5:
                             ed_peso = st.number_input(
                                 "Peso (kg)",
                                 min_value=0.0,
                                 step=0.5,
                                 value=float(r_cur["Peso (kg)"]),
-                            )
                         with e6:
                             ed_reps = st.number_input(
                                 "Ripetizioni",
                                 min_value=1,
                                 step=1,
                                 value=max(1, int(r_cur["Ripetizioni"])),
-                            )
                         with e7:
                             rpe_cur = str(r_cur["RPE / RIR"])
                             rpe_list = (
                                 OPZIONI_RPE
                                 if rpe_cur in OPZIONI_RPE
                                 else [rpe_cur] + OPZIONI_RPE
-                            )
                             ed_rpe = st.selectbox("RPE / RIR", rpe_list, index=0, key="wf_rpe_rir_2379")
 
                         ed_note = st.text_input("Note", value=str(r_cur["Note"]))
@@ -2560,11 +2407,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         with b_salva_s:
                             salva_s = st.form_submit_button(
                                 "💾 Salva modifiche serie", use_container_width=True
-                            )
                         with b_elim_s:
                             elim_s = st.form_submit_button(
                                 "🗑️ Elimina questa serie", use_container_width=True
-                            )
 
                         if salva_s:
                             df_dati.loc[idx_sel_s, "Data"] = ed_data.strip()
@@ -2576,11 +2421,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             df_dati.loc[idx_sel_s, "RPE / RIR"] = ed_rpe
                             df_dati.loc[idx_sel_s, "1RM Stimato (kg)"] = calcola_1rm(
                                 ed_peso, ed_reps
-                            )
                             df_dati.loc[idx_sel_s, "Note"] = ed_note.strip()
                             df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                                 df_dati, df_diario, df_profilo, ath_edit, g_ed
-                            )
                             salva_csv_sicuro(df_dati, FILE_DATI)
                             st.success("Serie aggiornata con successo!")
                             st.rerun()
@@ -2589,7 +2432,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             df_dati = df_dati.drop(idx_sel_s).reset_index(drop=True)
                             df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                                 df_dati, df_diario, df_profilo, ath_edit, g_ed
-                            )
                             salva_csv_sicuro(df_dati, FILE_DATI)
                             st.success("Serie eliminata!")
                             st.rerun()
@@ -2597,7 +2439,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             with sub_ed2:
                 sub_diario = df_diario[df_diario["Atleta"] == ath_edit].sort_values(
                     by="Data", ascending=False
-                )
                 if sub_diario.empty:
                     st.caption("Nessun feedback di sessione registrato per questo atleta.")
                 else:
@@ -2605,19 +2446,15 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         int(idx): (
                             f"#{int(idx)} · {r['Data']} · {r['Sessione']} · "
                             f"Voto {int(r['Voto Allenamento'])}/10 · Fatica {int(r['Fatica'])}/10"
-                        )
                         for idx, r in sub_diario.iterrows()
-                    }
                     etichette_diario = {
                         int(idx): f"#{int(idx)} · {r['Data']} · {r['Sessione']} · Voto {int(r['Voto Allenamento'])}/10 · Fatica {int(r['Fatica'])}/10"
                         for idx, r in sub_diario.iterrows()
-                    }
                     idx_sel_d = st.selectbox(
                         "Seleziona feedback da modificare o eliminare",
                         options=list(etichette_diario.keys()),
                         format_func=lambda k, m=etichette_diario: m.get(k, str(k)),
                         key="sel_row_diario_coach",
-                    )
                     r_d = df_diario.loc[idx_sel_d]
                     with st.form("form_coach_edit_diario"):
                         d1, d2 = st.columns(2)
@@ -2626,36 +2463,28 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         with d2:
                             ed_d_sess = st.text_input(
                                 "Sessione", value=str(r_d["Sessione"])
-                            )
                         dv1, dv2, dv3, dv4 = st.columns(4)
                         with dv1:
                             ed_voto = st.slider(
                                 "Voto", 1, 10, max(1, int(r_d["Voto Allenamento"]))
-                            )
                         with dv2:
                             ed_fat = st.slider(
                                 "Fatica", 1, 10, max(1, int(r_d["Fatica"]))
-                            )
                         with dv3:
                             ed_str = st.slider(
                                 "Stress", 1, 10, max(1, int(r_d["Stress"]))
-                            )
                         with dv4:
                             ed_son = st.slider(
                                 "Sonno", 1, 10, max(1, int(r_d["Sonno"]))
-                            )
                         ed_nota_c = st.text_area(
                             "Note Coach", value=str(r_d["Note Coach"])
-                        )
                         bd_s, bd_e = st.columns(2)
                         with bd_s:
                             salva_d = st.form_submit_button(
                                 "💾 Salva feedback", use_container_width=True
-                            )
                         with bd_e:
                             elim_d = st.form_submit_button(
                                 "🗑️ Elimina feedback", use_container_width=True
-                            )
                         if salva_d:
                             df_diario.loc[idx_sel_d, "Data"] = ed_d_data.strip()
                             df_diario.loc[idx_sel_d, "Sessione"] = ed_d_sess.strip()
@@ -2676,7 +2505,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
             with sub_ed3:
                 sub_prof = df_profilo[df_profilo["Atleta"] == ath_edit].sort_values(
                     by="Data", ascending=False
-                )
                 if sub_prof.empty:
                     st.caption("Nessun check fisico/digestivo per questo atleta.")
                 else:
@@ -2684,19 +2512,15 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         int(idx): (
                             f"#{int(idx)} · {r['Data']} · {float(r['Peso Corporeo (kg)']):g} kg · "
                             f"{r['Problemi Digestivi']}"
-                        )
                         for idx, r in sub_prof.iterrows()
-                    }
                     etichette_prof = {
                         int(idx): f"#{int(idx)} · {r['Data']} · {float(r['Peso Corporeo (kg)']):g} kg · {r['Problemi Digestivi']}"
                         for idx, r in sub_prof.iterrows()
-                    }
                     idx_sel_p = st.selectbox(
                         "Seleziona check da modificare o eliminare",
                         options=list(etichette_prof.keys()),
                         format_func=lambda k, m=etichette_prof: m.get(k, str(k)),
                         key="sel_row_prof_coach",
-                    )
                     r_p = df_profilo.loc[idx_sel_p]
                     with st.form("form_coach_edit_prof"):
                         ep1, ep2, ep3 = st.columns(3)
@@ -2709,7 +2533,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 max_value=250.0,
                                 step=0.1,
                                 value=float(r_p["Peso Corporeo (kg)"]),
-                            )
                         with ep3:
                             ed_p_alt = st.number_input(
                                 "Altezza (cm)",
@@ -2717,38 +2540,30 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 max_value=230,
                                 step=1,
                                 value=max(120, int(r_p["Altezza (cm)"])),
-                            )
                         ep4, ep5 = st.columns([1.2, 1.8])
                         with ep4:
                             ed_p_fame = st.slider(
                                 "Fame (1-10)", 1, 10, max(1, int(r_p["Fame (1-10)"]))
-                            )
                         with ep5:
                             ed_p_dig = st.text_input(
                                 "Problemi Digestivi", value=str(r_p["Problemi Digestivi"])
-                            )
                         ed_p_det = st.text_area(
                             "Dettagli", value=str(r_p["Dettagli Digestione / Alimentazione"])
-                        )
                         bp_s, bp_e = st.columns(2)
                         with bp_s:
                             salva_p = st.form_submit_button(
                                 "💾 Salva check", use_container_width=True
-                            )
                         with bp_e:
                             elim_p = st.form_submit_button(
                                 "🗑️ Elimina check", use_container_width=True
-                            )
                         if salva_p:
                             df_profilo.loc[idx_sel_p, "Data"] = ed_p_data.strip()
                             df_profilo.loc[idx_sel_p, "Peso Corporeo (kg)"] = float(
                                 ed_p_peso
-                            )
                             df_profilo.loc[idx_sel_p, "Altezza (cm)"] = int(ed_p_alt)
                             df_profilo.loc[idx_sel_p, "Fame (1-10)"] = int(ed_p_fame)
                             df_profilo.loc[idx_sel_p, "Problemi Digestivi"] = (
                                 ed_p_dig.strip()
-                            )
                             df_profilo.loc[
                                 idx_sel_p, "Dettagli Digestione / Alimentazione"
                             ] = ed_p_det.strip()
@@ -2770,7 +2585,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 "Seleziona atleta per Scheda & Macros",
                 tutti_atleti_coach,
                 key="sel_ath_plan_coach",
-            )
             row_u_pl = df_utenti[df_utenti["Username"] == ath_plan]
             g_pl = int(row_u_pl.iloc[0]["GiorniSettimana"]) if not row_u_pl.empty else 4
             with st.container(border=True):
@@ -2781,13 +2595,11 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         [1, 2, 3, 4, 5, 6, 7],
                         index=max(0, min(6, g_pl - 1)),
                         key=f"coach_giorni_sett_{ath_plan}",
-                    )
                 with _c_g2:
                     st.write("")
                     if st.button("💾 Salva giorni", key=f"btn_coach_giorni_{ath_plan}", use_container_width=True):
                         df_dati, df_diario, df_profilo = aggiorna_giorni_atleta_coach(
                             ath_plan, _g_coach_scelti, df_utenti, df_dati, df_diario, df_profilo
-                        )
                         st.success(f"Giorni per {ath_plan} impostati a {_g_coach_scelti}/sett.")
                         st.rerun()
             sess_opts_pl = [
@@ -2808,13 +2620,11 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 index=1 if ha_on_off_2 else 0,
                 horizontal=True,
                 key=f"rad_mac_2_{ath_plan}",
-            )
 
             with st.form("form_coach_macros"):
                 m_ob = st.text_input(
                     "Obiettivo",
                     value=str(m_last["Obiettivo"]) if m_last is not None else "Ipertrofia / Ricomposizione",
-                )
                 if mod_mac_2 == "Giorno ON e Giorno OFF":
                     st.caption("⚡ Giorno ON")
                 mo1, mm1, mm2, mm3, mm4 = st.columns(5)
@@ -2847,7 +2657,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     "Note nutrizionali / indicazioni pasti",
                     value=str(m_last["Note Nutrizionali"]) if m_last is not None else "",
                     height=75,
-                )
 
                 if st.form_submit_button(
                     "💾 Salva Macro Alimentari", use_container_width=True
@@ -2967,12 +2776,10 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         sch_sess_ex.strip()
                         if sch_sess == "Sessione Extra..."
                         else sch_sess
-                    )
                     e_fin = (
                         sch_es_txt.strip()
                         if sch_es_sel == "Altro (scrivi tu...)"
                         else sch_es_sel
-                    )
                     if s_fin and e_fin:
                         riga_nuova_sc = pd.DataFrame(
                             [
@@ -2988,10 +2795,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 ]
                             ],
                             columns=COLONNE_SCHEDA,
-                        )
                         df_scheda = pd.concat(
                             [df_scheda, riga_nuova_sc], ignore_index=True
-                        )
                         salva_csv_sicuro(df_scheda, FILE_SCHEDA)
                         st.success(f"Aggiunto '{e_fin}' alla scheda di {ath_plan}.")
                         st.rerun()
@@ -3000,78 +2805,63 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
             sch_ath_df = df_scheda[df_scheda["Atleta"] == ath_plan].sort_values(
                 by=["Sessione", "Ordine"]
-            )
             if not sch_ath_df.empty:
                 st.dataframe(
                     sch_ath_df.drop(columns=["Atleta"]),
                     use_container_width=True,
                     hide_index=True,
-                )
 
                 map_sch_rows = {
                     int(idx): (
                         f"#{int(idx)} · {r['Sessione']} · Ord {int(r['Ordine'])} · "
                         f"{r['Esercizio']} ({r['Serie Target']}x{r['Ripetizioni Target']})"
-                    )
                     for idx, r in sch_ath_df.iterrows()
-                }
                 map_sch_rows = {
                     int(idx): f"#{int(idx)} · {r['Sessione']} · Ord {int(r['Ordine'])} · {r['Esercizio']} ({r['Serie Target']}x{r['Ripetizioni Target']})"
                     for idx, r in sch_ath_df.iterrows()
-                }
                 idx_sch_ed = st.selectbox(
                     "Seleziona riga scheda da modificare o eliminare",
                     options=list(map_sch_rows.keys()),
                     format_func=lambda k, m=map_sch_rows: m.get(k, str(k)),
                     key="sel_sch_row_coach",
-                )
                 r_sc_cur = df_scheda.loc[idx_sch_ed]
                 with st.form("form_coach_edit_scheda"):
                     us1, us2, us3 = st.columns([2, 1, 2])
                     with us1:
                         ed_sc_sess = st.text_input(
                             "Sessione", value=str(r_sc_cur["Sessione"])
-                        )
                     with us2:
                         ed_sc_ord = st.number_input(
                             "Ordine",
                             min_value=1,
                             step=1,
                             value=int(r_sc_cur["Ordine"]),
-                        )
                     with us3:
                         ed_sc_es = st.text_input(
                             "Esercizio", value=str(r_sc_cur["Esercizio"])
-                        )
 
                     ut1, ut2, ut3 = st.columns(3)
                     with ut1:
                         ed_sc_ser = st.text_input(
                             "Serie Target", value=str(r_sc_cur["Serie Target"])
-                        )
                     with ut2:
                         ed_sc_rep = st.text_input(
                             "Ripetizioni Target",
                             value=str(r_sc_cur["Ripetizioni Target"]),
-                        )
                     with ut3:
                         ed_sc_rpe = st.text_input(
                             "RPE / Recupero", value=str(r_sc_cur["RPE / Recupero"])
-                        )
 
                     ed_sc_note = st.text_input(
                         "Note Scheda", value=str(r_sc_cur["Note Scheda"])
-                    )
 
                     bsc_s, bsc_e = st.columns(2)
                     with bsc_s:
                         salva_sc = st.form_submit_button(
                             "💾 Salva riga scheda", use_container_width=True
-                        )
                     with bsc_e:
                         elim_sc = st.form_submit_button(
                             "🗑️ Elimina riga scheda", use_container_width=True
-                        )
 
                     if salva_sc:
                         df_scheda.loc[idx_sch_ed, "Sessione"] = ed_sc_sess.strip()
@@ -3080,7 +2870,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         df_scheda.loc[idx_sch_ed, "Serie Target"] = ed_sc_ser.strip()
                         df_scheda.loc[idx_sch_ed, "Ripetizioni Target"] = (
                             ed_sc_rep.strip()
-                        )
                         df_scheda.loc[idx_sch_ed, "RPE / Recupero"] = ed_sc_rpe.strip()
                         df_scheda.loc[idx_sch_ed, "Note Scheda"] = ed_sc_note.strip()
                         salva_csv_sicuro(df_scheda, FILE_SCHEDA)
@@ -3117,15 +2906,11 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             <small>Voto: <strong>{row['Voto Allenamento']}/10</strong> · Fatica: <strong>{row['Fatica']}/10</strong> · Stress: <strong>{row['Stress']}/10</strong> · Sonno: <strong>{row['Sonno']}/10</strong></small><br/>
                             <p style="margin:8px 0 0 0;">“{row['Note Coach']}”</p>
                         </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
 
             st.dataframe(
                 diario_coach.sort_values(by="Data", ascending=False),
                 use_container_width=True,
                 hide_index=True,
-            )
         else:
             st.info("Nessun feedback di sessione inviato finora.")
 
@@ -3141,7 +2926,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 prof_coach.sort_values(by="Data", ascending=False),
                 use_container_width=True,
                 hide_index=True,
-            )
         else:
             st.info("Nessun check fisico o digestivo registrato finora.")
 
@@ -3159,7 +2943,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 with a_col1:
                     st.markdown(
                         f"**{u_att}** · {r_att['GiorniSettimana']} giorni/sett · Stato: `In attesa`"
-                    )
                 with a_col2:
                     if st.button("✅ Approva", key=f"app_{u_att}", use_container_width=True):
                         df_utenti.loc[
@@ -3183,7 +2966,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
         st.markdown("#### Gestione rinnovi, sospensione e rimozione atleti")
         st.caption(
             "Se un atleta non rinnova, impostalo su **Sospeso** per bloccarne l'accesso o **Elimina account** per rimuoverlo."
-        )
 
         atleti_gestibili = df_utenti[~df_utenti["Username"].isin(COACH_USERS)].copy()
 
@@ -3194,7 +2976,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 ],
                 use_container_width=True,
                 hide_index=True,
-            )
 
             with st.container(border=True):
                 _ga_sel = st.selectbox("Giorni allenamento / settimana (modifica rapida)", sorted(atleti_gestibili["Username"].unique().tolist()), key="coach_ga_sel_giorni")
@@ -3215,23 +2996,19 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     target_atleta = st.selectbox(
                         "Seleziona atleta",
                         sorted(atleti_gestibili["Username"].unique().tolist()),
-                    )
                 with ga2:
                     nuovo_stato = st.selectbox(
                         "Stato accesso",
                         ["Attivo", "Sospeso (Non rinnovato)", "In attesa"],
-                    )
                 with ga3:
                     scadenza_input = st.text_input(
                         "Data scadenza (AAAA-MM-GG)",
                         placeholder="es. 2026-12-31",
-                    )
 
                 azione_scelta = st.radio(
                     "Azione",
                     ["Aggiorna stato / scadenza", "Elimina account definitivamente"],
                     horizontal=True,
-                )
 
                 if st.form_submit_button("Applica modifica", use_container_width=True):
                     if azione_scelta == "Elimina account definitivamente":
@@ -3258,7 +3035,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         salva_csv_sicuro(df_utenti, FILE_UTENTI)
                         st.success(
                             f"Aggiornato '{target_atleta}': stato = {stato_salvato}."
-                        )
                         st.rerun()
         else:
             st.info("Non ci sono account atleta registrati al momento.")
@@ -3279,34 +3055,29 @@ elif st.session_state.utente_loggato in COACH_USERS:
         atleti_ordinati_chat = sorted(
             tutti_atleti_coach,
             key=lambda a: (0 if _ha_risposta_atleta(a) else 1, a),
-        )
         pendenti_chat = [a for a in atleti_ordinati_chat if _ha_risposta_atleta(a)]
         if pendenti_chat:
             st.info(
                 "✉️ Ultimo messaggio da leggere/rispondere dall'atleta: "
                 + ", ".join([f"**{a.capitalize()}**" for a in pendenti_chat])
-            )
 
         ath_chat_sel = st.selectbox(
             "Seleziona chat privata atleta",
             atleti_ordinati_chat,
             format_func=lambda a: f"{'✉️ ' if _ha_risposta_atleta(a) else '💬 '}{a.capitalize()}",
             key="sel_ath_chat_coach",
-        )
 
         df_chat = render_thread_chat(
             df_chat,
             ath_chat_sel,
             chiave_prefisso=f"coach_chat_{ath_chat_sel}",
             consenti_elimina=True,
-        )
 
         with st.form(f"form_chat_coach_{ath_chat_sel}", clear_on_submit=True):
             msg_coach_in = st.text_area(
                 f"Rispondi in privato a {ath_chat_sel.capitalize()}",
                 height=80,
                 placeholder="Scrivi qui indicazioni su scheda, carichi, alimentazione o recupero...",
-            )
             if st.form_submit_button("📤 Invia messaggio privato", use_container_width=True):
                 if msg_coach_in.strip():
                     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -3321,7 +3092,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             ]
                         ],
                         columns=COLONNE_CHAT,
-                    )
                     df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
                     salva_csv_sicuro(df_chat, FILE_CHAT)
                     st.rerun()
@@ -3339,35 +3109,43 @@ else:
 
     col_titolo, col_out = st.columns([5, 1])
     with col_titolo:
-        st.markdown("/* WF_UI_POLISH_V1 */" + """
-<style>
-.block-container {
-    padding-top: 1.15rem !important;
-    padding-bottom: 2.2rem !important;
-    max-width: 920px;
-}
-div[data-testid=\"stExpander\"] {
-    border-radius: 12px !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    margin-bottom: 0.45rem !important;
-    overflow: hidden;
-}
-div[data-testid=\"stExpander\"] summary {
-    font-weight: 600 !important;
-    padding-top: 0.55rem !important;
-    padding-bottom: 0.55rem !important;
-}
-button[data-baseweb=\"tab\"] {
-    font-weight: 600 !important;
-    border-radius: 8px 8px 0 0 !important;
-}
-.stButton > button, .stFormSubmitButton > button {
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    min-height: 2.55rem !important;
-}
-</style>
-""", unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
+        st.markdown(
+            """
+                border-radius: 12px !important;
+            """, unsafe_allow_html=True)
+        st.markdown(
+            """
+            <style>
+            .block-container {
+                padding-top: 1.15rem !important;
+                padding-bottom: 2.2rem !important;
+                max-width: 920px;
+            }
+            div[data-testid="stExpander"] {
+                border-radius: 12px !important;
+                border: 1px solid rgba(255, 255, 255, 0.09) !important;
+                margin-bottom: 0.45rem !important;
+                overflow: hidden;
+            }
+            div[data-testid="stExpander"] summary {
+                font-weight: 600 !important;
+                padding-top: 0.55rem !important;
+                padding-bottom: 0.55rem !important;
+            }
+            button[data-baseweb="tab"] {
+                font-weight: 600 !important;
+                border-radius: 8px 8px 0 0 !important;
+            }
+            .stButton > button, .stFormSubmitButton > button {
+                border-radius: 10px !important;
+                font-weight: 600 !important;
+                min-height: 2.55rem !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
         st.subheader(f"🏋️ Area Atleta — {atleta.capitalize()}")
     with col_out:
         if st.button("Esci", use_container_width=True):
@@ -3386,10 +3164,8 @@ button[data-baseweb=\"tab\"] {
             ],
             key=lambda x: x.stat().st_mtime,
             reverse=True,
-        )
         if _ath_dir_chiuso.exists() and _ath_dir_chiuso.is_dir()
         else [],
-    )
     if _file_coach_ath:
         _r_u_atleta = df_utenti[
             df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
@@ -3399,7 +3175,6 @@ button[data-baseweb=\"tab\"] {
                 _r_u_atleta.iloc[0].get("ScadenzaAbbonamento", ""),
                 _r_u_atleta.iloc[0].get("NotaScadenza", ""),
                 per_coach=False,
-            )
         with st.expander("📁 Documenti e file", expanded=False):
             _f_paths = []
             for _f in _file_coach_ath:
@@ -3422,7 +3197,6 @@ button[data-baseweb=\"tab\"] {
                         file_name=_f_item.name,
                         key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
                             use_container_width=True,
-                        )
     with st.expander("📩 Invia foto o PDF al Coach", expanded=False):
         u_in = st.file_uploader("Carica foto o PDF per il Coach", type=["png", "jpg", "jpeg", "webp", "pdf"], accept_multiple_files=True, key=f"up_a2c_{str(atleta).strip().lower()}")
         n_in = st.text_input("Nota opzionale", key=f"note_a2c_{str(atleta).strip().lower()}")
@@ -3444,7 +3218,6 @@ button[data-baseweb=\"tab\"] {
     _doc_exts = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
     mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta].sort_values(
         by=["Sessione", "Ordine"]
-    )
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
@@ -3454,7 +3227,6 @@ button[data-baseweb=\"tab\"] {
             "Quanti giorni ti alleni a settimana?",
             options=[1, 2, 3, 4, 5, 6, 7],
             value=giorni_sett_attuale,
-        )
         if st.button("Salva giorni a settimana", key="btn_save_giorni_sett"):
             if not riga_ut.empty:
                 df_utenti.loc[
@@ -3463,13 +3235,11 @@ button[data-baseweb=\"tab\"] {
                 salva_csv_sicuro(df_utenti, FILE_UTENTI)
             df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                 df_dati, df_diario, df_profilo, atleta, nuovi_giorni_sett
-            )
             salva_csv_sicuro(df_dati, FILE_DATI)
             salva_csv_sicuro(df_diario, FILE_DIARIO)
             salva_csv_sicuro(df_profilo, FILE_PROFILO)
             st.success(
                 f"Impostati {nuovi_giorni_sett} giorni a settimana e ricalcolate le settimane dalla Settimana 1."
-            )
             st.rerun()
 
     if "Email" not in df_utenti.columns:
@@ -3501,15 +3271,12 @@ button[data-baseweb=\"tab\"] {
     if not df_dati.empty:
         date_atleta_lista.extend(
             df_dati.loc[df_dati["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
     if not df_diario.empty:
         date_atleta_lista.extend(
             df_diario.loc[df_diario["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
     if not df_profilo.empty:
         date_atleta_lista.extend(
             df_profilo.loc[df_profilo["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
 
     tab_carichi, tab_scheda, tab_sessione, tab_check = st.tabs(
         [
@@ -3518,7 +3285,6 @@ button[data-baseweb=\"tab\"] {
             "🩺 Voto, Fatica, Stress & Note",
             "⚖️ Peso, Altezza & Digestione",
         ]
-    )
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     with tab_carichi:
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
@@ -3529,7 +3295,6 @@ button[data-baseweb=\"tab\"] {
                 "Giorno allenamento",
                 value=datetime.date.today(),
                 key=f"data_allenamento_serie_{atleta}",
-            )
         _msg_serie_key = f"__last_serie_msg_{atleta}"
         if st.session_state.get(_msg_serie_key):
             st.success(st.session_state.pop(_msg_serie_key))
@@ -3537,10 +3302,8 @@ button[data-baseweb=\"tab\"] {
             df_dati[df_dati["Atleta"] == atleta]
             if not df_dati.empty
             else pd.DataFrame(columns=COLONNE_DATI)
-        )
         _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
             _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
-        )
         with top2:
             scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx, key="wf_sessione_3330")
 
@@ -3548,19 +3311,15 @@ button[data-baseweb=\"tab\"] {
         if scelta_sessione == "Sessione Personalizzata...":
             sessione_personalizzata = st.text_input(
                 "Scrivi il nome della sessione (es. Giorno 3 - Spinta & Spalle)"
-            )
 
         sessione_corrente = (
             sessione_personalizzata.strip()
             if scelta_sessione == "Sessione Personalizzata..."
             else scelta_sessione
-        )
         settimana_calcolata = calcola_settimana_atleta(
             str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
-        )
         st.caption(
             f"🗓️ **{settimana_calcolata}** · Sessione: **{sessione_corrente or '—'}**"
-        )
 
         c_ricerca, c_es = st.columns([1.4, 2.6])
         with c_ricerca:
@@ -3585,13 +3344,11 @@ button[data-baseweb=\"tab\"] {
         if scelta_esercizio == "Altro (scrivi tu...)":
             esercizio_personalizzato = st.text_input(
                 "Scrivi il nome dell'esercizio personalizzato"
-            )
 
         esercizio_corrente = (
             esercizio_personalizzato.strip()
             if scelta_esercizio == "Altro (scrivi tu...)"
             else scelta_esercizio
-        )
 
         storico_es = df_dati[
             (df_dati["Atleta"] == atleta) & (df_dati["Esercizio"] == esercizio_corrente)
@@ -3605,19 +3362,16 @@ button[data-baseweb=\"tab\"] {
             int(serie_gia_fatte["N_Serie"].max()) + 1
             if not serie_gia_fatte.empty
             else 1
-        )
 
         if not storico_es.empty:
             ultima_es = storico_es.iloc[-1]
             peso_suggerito = float(ultima_es["Peso (kg)"])
             reps_suggerite = (
                 int(ultima_es["Ripetizioni"]) if int(ultima_es["Ripetizioni"]) > 0 else 8
-            )
             rpe_suggerito = str(ultima_es["RPE / RIR"])
             st.info(
                 f"💡 Ultimo riferimento su **{esercizio_corrente}** ({ultima_es['Data']}): "
                 f"**{peso_suggerito} kg × {reps_suggerite} rip** ({rpe_suggerito} · 1RM ~{ultima_es['1RM Stimato (kg)']} kg)"
-            )
         else:
             peso_suggerito = 20.0
             reps_suggerite = 8
@@ -3639,7 +3393,6 @@ button[data-baseweb=\"tab\"] {
                 sess_copia = str(ultima_oggi["Sessione"])
                 sett_copia = calcola_settimana_atleta(
                     str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
-                )
                 _s_nser = pd.to_numeric(
                     df_dati[
                         (df_dati["Atleta"] == atleta)
@@ -3670,7 +3423,6 @@ button[data-baseweb=\"tab\"] {
                         ]
                     ],
                     columns=COLONNE_DATI,
-                )
                 df_dati = pd.concat([df_dati, riga_copiata], ignore_index=True)
                 salva_csv_sicuro(df_dati, FILE_DATI)
                 st.success(f"Copiata Serie {n_ser_copia} di {es_copia}!")
@@ -3682,22 +3434,18 @@ button[data-baseweb=\"tab\"] {
             with s1:
                 n_serie = st.number_input(
                     "Serie n°", min_value=1, step=1, value=int(prossima_serie), key=f"num_serie_{_form_sig}"
-                )
             with s2:
                 peso = st.number_input(
                     "Peso (kg)", min_value=0.0, step=0.5, value=float(peso_suggerito), key=f"num_peso_{_form_sig}"
-                )
             with s3:
                 reps = st.number_input(
                     "Ripetizioni", min_value=1, step=1, value=int(reps_suggerite), key=f"num_reps_{_form_sig}"
-                )
             with s4:
                 rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key=f"sel_rpe_{_form_sig}")
 
             note = st.text_input(
                 "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)",
                 key=f"txt_note_{_form_sig}",
-            )
 
             if st.form_submit_button("✅ Salva serie", use_container_width=True):
                 _es_clean = str(esercizio_corrente).strip()
@@ -3711,8 +3459,6 @@ button[data-baseweb=\"tab\"] {
                         set(
                             [str(d) for d in _df_ath_sess["Data"].dropna().tolist() if str(d)]
                             + [_data_str]
-                        )
-                    )
                     _sett_val = calcola_settimana_atleta(_data_str, giorni_sett_attuale, _date_pool)
                     rm_stimato = calcola_1rm(_peso_val, _reps_val)
                     tonnellaggio_serie = round(_peso_val * _reps_val, 1)
@@ -3734,13 +3480,11 @@ button[data-baseweb=\"tab\"] {
                             ]
                         ],
                         columns=COLONNE_DATI,
-                    )
                     df_dati = pd.concat([df_dati, nuova_riga], ignore_index=True)
                     salva_csv_sicuro(df_dati, FILE_DATI)
                     st.session_state[_msg_serie_key] = (
                         f"Serie {_nser_val} salvata · {_es_clean}: {_peso_val:g} kg × {_reps_val} rip "
                         f"({_sett_val} · Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"
-                    )
                     st.rerun()
                 else:
                     st.warning("Inserisci correttamente la sessione e l'esercizio.")
@@ -3757,7 +3501,6 @@ button[data-baseweb=\"tab\"] {
                 df_profilo_full=df_profilo,
                 giorni_sett_atleta=giorni_sett_attuale,
                 scope_key="oggi",
-            )
 
     # --- TAB 2: SCHEDA ASSEGNATA DAL COACH ---
     with tab_scheda:
@@ -3766,7 +3509,6 @@ button[data-baseweb=\"tab\"] {
             st.markdown("#### 📋 Scheda di allenamento assegnata dal coach")
             st.caption(
                 "Seleziona il giorno, espandi la seduta e registra le serie direttamente sull'esercizio."
-            )
         with _c_sh2:
             st.write("")
             if st.button("🪟 Apri in pop-up", key=f"open_popup_scheda_{atleta}", use_container_width=True):
@@ -3787,8 +3529,7 @@ button[data-baseweb=\"tab\"] {
                     st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
                 else:
                     _sess_d = sorted(
-                        [x for x in _mia_d["Sessione"].dropna().astype(str).str.strip().unique() if x]
-                    )
+                        [x for x in _mia_d["Sessione"].dropna().astype(str).str.strip().unique() if x])
                     _g_d = st.selectbox("Giorno / seduta", _sess_d, key=f"dlg_giorno_{atleta}")
                     _sub_d = _mia_d[_mia_d["Sessione"].astype(str).str.strip() == _g_d]
                     for _, _r_d in _sub_d.iterrows():
@@ -3809,7 +3550,6 @@ button[data-baseweb=\"tab\"] {
             ).fillna(999)
             mia_scheda["GruppoMuscolare"] = mia_scheda["Esercizio"].apply(
                 _classifica_gruppo_muscolare
-            )
             ordine_gruppi_sch = [
                 "Petto",
                 "Dorso",
@@ -3822,7 +3562,6 @@ button[data-baseweb=\"tab\"] {
             ]
             mia_scheda["_ord_g"] = mia_scheda["GruppoMuscolare"].apply(
                 lambda g: ordine_gruppi_sch.index(g) if g in ordine_gruppi_sch else 99
-            )
             sessioni_disponibili = sorted(
                 [
                     x
@@ -3833,13 +3572,11 @@ button[data-baseweb=\"tab\"] {
                     .unique()
                     if x
                 ]
-            )
             if sessioni_disponibili:
                 giorno_scelto = st.selectbox(
                     "Seleziona giorno / seduta assegnata dal coach",
                     sessioni_disponibili,
                     key=f"ath_giorno_scheda_{atleta}",
-                )
                 g_sch = mia_scheda[
                     mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto
                 ].sort_values(by=["_ord_g", "Ordine_num", "Esercizio"])
@@ -3866,11 +3603,9 @@ button[data-baseweb=\"tab\"] {
                                     ]
                                     if p_x
                                 ]
-                            )
                             st.markdown(
                                 f"- **{r_es.get('Esercizio', '')}**"
                                 + (f" — `{dettagli}`" if dettagli else "")
-                            )
                             if not_v:
                                 st.caption(f"  📝 Note coach: {not_v}")
                             _es_nome_s = str(r_es.get("Esercizio", "")).strip()
@@ -3922,14 +3657,12 @@ button[data-baseweb=\"tab\"] {
                                             _ath_pool_s = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s]
                                             _dt_pool_s = sorted(
                                                 set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_rif_s])
-                                            )
                                             _sett_s = calcola_settimana_atleta(_dt_rif_s, giorni_sett_attuale, _dt_pool_s)
                                             _mask_es_esist = (
                                                 (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s)
                                                 & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
                                                 & (df_dati["Sessione"].astype(str).str.strip() == _sess_rif_s)
                                                 & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
-                                            )
                                             _max_ns_s = pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max()
                                             _n_esist_s = int(_max_ns_s) if pd.notna(_max_ns_s) else 0
                                             _nuove_df_list = []
@@ -3953,8 +3686,6 @@ button[data-baseweb=\"tab\"] {
                                                             _p_nt,
                                                         ]],
                                                         columns=COLONNE_DATI,
-                                                    )
-                                                )
                                             df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
                                             salva_csv_sicuro(df_dati, FILE_DATI)
                                             st.session_state.pop("__gs_cache_carichi_atleti", None)
@@ -3977,7 +3708,6 @@ button[data-baseweb=\"tab\"] {
             with s_col1:
                 data_sessione = st.date_input(
                     "Giorno della sessione", value=datetime.date.today()
-                )
             with s_col2:
                 sessione_fb = st.selectbox("Sessione", opzioni_sessioni, key="wf_sessione_3632")
 
@@ -3998,7 +3728,6 @@ button[data-baseweb=\"tab\"] {
             note_coach = st.text_area(
                 "Note per il coach (sensazioni, eventuali fastidi, richieste sulla scheda)",
                 height=95,
-            )
 
             if st.form_submit_button(
                 "💾 Salva feedback sessione", use_container_width=True
@@ -4007,12 +3736,10 @@ button[data-baseweb=\"tab\"] {
                     sessione_fb_custom.strip()
                     if sessione_fb == "Sessione Personalizzata..."
                     else sessione_fb
-                )
                 sett_sess = calcola_settimana_atleta(
                     str(data_sessione),
                     giorni_sett_attuale,
                     date_atleta_lista + [str(data_sessione)],
-                )
                 nuovo_fb = pd.DataFrame(
                     [
                         [
@@ -4028,11 +3755,9 @@ button[data-baseweb=\"tab\"] {
                         ]
                     ],
                     columns=COLONNE_DIARIO,
-                )
                 df_diario = pd.concat([df_diario, nuovo_fb], ignore_index=True)
                 df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                     df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-                )
                 salva_csv_sicuro(df_diario, FILE_DIARIO)
                 st.success("Feedback della sessione e note al coach salvati!")
                 st.rerun()
@@ -4046,7 +3771,6 @@ button[data-baseweb=\"tab\"] {
                 ),
                 use_container_width=True,
                 hide_index=True,
-            )
 
     # --- TAB 4: PESO, ALTEZZA, FAME & PROBLEMI DIGESTIVI ---
     with tab_check:
@@ -4055,13 +3779,11 @@ button[data-baseweb=\"tab\"] {
             int(miei_prof.iloc[-1]["Altezza (cm)"])
             if not miei_prof.empty and int(miei_prof.iloc[-1]["Altezza (cm)"]) > 0
             else 175
-        )
         peso_default = (
             float(miei_prof.iloc[-1]["Peso Corporeo (kg)"])
             if not miei_prof.empty
             and float(miei_prof.iloc[-1]["Peso Corporeo (kg)"]) > 0
             else 75.0
-        )
 
         with st.form("form_profilo_benessere", clear_on_submit=False):
             st.markdown("#### Dati fisici, appetito e stato digestivo")
@@ -4070,7 +3792,6 @@ button[data-baseweb=\"tab\"] {
             with p1:
                 data_check = st.date_input(
                     "Data rilevazione", value=datetime.date.today()
-                )
             with p2:
                 peso_corporeo = st.number_input(
                     "Peso corporeo (kg)",
@@ -4078,7 +3799,6 @@ button[data-baseweb=\"tab\"] {
                     max_value=250.0,
                     step=0.1,
                     value=peso_default,
-                )
             with p3:
                 altezza_cm = st.number_input(
                     "Altezza (cm)",
@@ -4086,7 +3806,6 @@ button[data-baseweb=\"tab\"] {
                     max_value=230,
                     step=1,
                     value=altezza_default,
-                )
 
             b1, b2 = st.columns([1.2, 1.8])
             with b1:
@@ -4103,12 +3822,10 @@ button[data-baseweb=\"tab\"] {
                         "Irregolarità intestinale",
                         "Altro (specifica sotto)",
                     ],
-                )
 
             dettagli_digestione = st.text_area(
                 "Note su fame, pasti o digestione (es. orari, alimenti che danno fastidio)",
                 height=85,
-            )
 
             if st.form_submit_button(
                 "📌 Salva check peso & benessere", use_container_width=True
@@ -4117,7 +3834,6 @@ button[data-baseweb=\"tab\"] {
                     str(data_check),
                     giorni_sett_attuale,
                     date_atleta_lista + [str(data_check)],
-                )
                 nuovo_prof = pd.DataFrame(
                     [
                         [
@@ -4132,11 +3848,9 @@ button[data-baseweb=\"tab\"] {
                         ]
                     ],
                     columns=COLONNE_PROFILO,
-                )
                 df_profilo = pd.concat([df_profilo, nuovo_prof], ignore_index=True)
                 df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
                     df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-                )
                 salva_csv_sicuro(df_profilo, FILE_PROFILO)
                 st.success("Check fisico e digestivo salvato con successo!")
                 st.rerun()
@@ -4149,10 +3863,8 @@ button[data-baseweb=\"tab\"] {
                     ultimo["Peso Corporeo (kg)"]
                     / ((ultimo["Altezza (cm)"] / 100.0) ** 2),
                     1,
-                )
                 if ultimo["Altezza (cm)"] > 0
                 else 0.0
-            )
             c_p1, c_p2, c_p3, c_p4 = st.columns(4)
             with c_p1:
                 st.metric("Ultimo peso", f"{ultimo['Peso Corporeo (kg)']} kg")
@@ -4172,7 +3884,6 @@ button[data-baseweb=\"tab\"] {
                 ),
                 use_container_width=True,
                 hide_index=True,
-            )
 
     # --- ALLENAMENTO COMPLETO & PROGRESSO ---
     st.divider()
@@ -4246,7 +3957,6 @@ button[data-baseweb=\"tab\"] {
                     df_profilo_full=df_profilo,
                     giorni_sett_atleta=giorni_sett_attuale,
                     scope_key=f"storico_{m_g}_{s_g}",
-                )
         _scheda_sett_ref(mia_scheda_tot, "📋 Programma / Scheda Settimanale Assegnata")
         if sel_e != "Tutti gli esercizi":
             sp = miei_dati[miei_dati["Esercizio"] == sel_e].sort_values(by="Data")
@@ -4272,13 +3982,11 @@ button[data-baseweb=\"tab\"] {
         atleta,
         chiave_prefisso=f"ath_chat_{atleta}",
         consenti_elimina=False,
-    )
     with st.form(f"form_chat_atleta_{atleta}", clear_on_submit=True):
         msg_ath_in = st.text_area(
             "Il tuo messaggio per il coach",
             height=80,
             placeholder="Chiedi chiarimenti sulla scheda, sui macro, su un esercizio o aggiorna su come ti senti...",
-        )
         if st.form_submit_button("📤 Invia al coach", use_container_width=True):
             if msg_ath_in.strip():
                 now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -4293,7 +4001,6 @@ button[data-baseweb=\"tab\"] {
                         ]
                     ],
                     columns=COLONNE_CHAT,
-                )
                 df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
                 salva_csv_sicuro(df_chat, FILE_CHAT)
                 st.rerun()
@@ -4308,20 +4015,12 @@ button[data-baseweb=\"tab\"] {
             <strong>RP Coaching</strong><br/>
             <small>Sotto la guida del branco non esistono limiti, solo nuovi traguardi da conquistare: stringi i denti, spingi oltre ogni ostacolo e fai ruggire la tua forza ad ogni singola ripetizione.</small>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
 st.markdown("""
-<style>
   [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"], #MainMenu, header[data-testid="stHeader"] {
     display: none !important;
     visibility: hidden !important;
-  }
   .stApp, [data-testid="stAppViewContainer"], .main .block-container {
-    padding-top: 0.75rem !important;
-  }
-</style>
 """, unsafe_allow_html=True)
 
 # === LUPO INTRO A FINE PAGINA ===
