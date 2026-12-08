@@ -3811,19 +3811,22 @@ else:
                                         if not _righe_da_salvare:
                                             st.warning("Compila almeno una serie prima di salvare.")
                                         else:
-                                            _dt_oggi_s = str(datetime.date.today())
-                                            _ath_pool_s = df_dati[df_dati["Atleta"] == atleta]
+                                            _dt_rif_s = str(data) if "data" in locals() and data else str(datetime.date.today())
+                                            _sess_rif_s = str(giorno_scelto).strip()
+                                            _es_rif_s = str(_es_nome_s).strip()
+                                            _base_df_s = df_dati_full.copy() if "df_dati_full" in locals() and isinstance(df_dati_full, pd.DataFrame) else df_dati.copy()
+                                            _ath_pool_s = _base_df_s[_base_df_s["Atleta"] == atleta]
                                             _dt_pool_s = sorted(
-                                                set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_oggi_s])
+                                                set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_rif_s])
                                             )
-                                            _sett_s = calcola_settimana_atleta(_dt_oggi_s, giorni_sett_attuale, _dt_pool_s)
+                                            _sett_s = calcola_settimana_atleta(_dt_rif_s, giorni_sett_attuale, _dt_pool_s)
                                             _mask_es_esist = (
-                                                (df_dati["Atleta"] == atleta)
-                                                & (df_dati["Data"].astype(str) == _dt_oggi_s)
-                                                & (df_dati["Sessione"].astype(str).str.strip() == giorno_scelto)
-                                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_nome_s.lower())
+                                                (_base_df_s["Atleta"] == atleta)
+                                                & (_base_df_s["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
+                                                & (_base_df_s["Sessione"].astype(str).str.strip() == _sess_rif_s)
+                                                & (_base_df_s["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
                                             )
-                                            _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
+                                            _n_esist_s = int(pd.to_numeric(_base_df_s.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
                                             _nuove_df_list = []
                                             for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
                                                 _ns_num = _n_esist_s + _offset_i
@@ -3833,23 +3836,31 @@ else:
                                                         [[
                                                             atleta,
                                                             _sett_s,
-                                                            giorno_scelto,
-                                                            _es_nome_s,
+                                                            _sess_rif_s,
+                                                            _es_rif_s,
                                                             _ns_num,
                                                             _p_kg,
                                                             1,
                                                             _p_rp,
                                                             _p_rpe,
                                                             _rm_s,
-                                                            _dt_oggi_s,
+                                                            _dt_rif_s,
                                                             _p_nt,
                                                         ]],
                                                         columns=COLONNE_DATI,
                                                     )
                                                 )
-                                            df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
-                                            salva_csv_sicuro(df_dati, FILE_DATI)
-                                            st.success(f"Salvate {len(_nuove_df_list)} serie per {_es_nome_s} ({_sett_s}).")
+                                            _base_df_s = pd.concat([_base_df_s] + _nuove_df_list, ignore_index=True)
+                                            _di_s = df_diario_full.copy() if "df_diario_full" in locals() and isinstance(df_diario_full, pd.DataFrame) else (df_diario.copy() if "df_diario" in locals() and isinstance(df_diario, pd.DataFrame) else pd.DataFrame(columns=COLONNE_DIARIO))
+                                            _pr_s = df_profilo_full.copy() if "df_profilo_full" in locals() and isinstance(df_profilo_full, pd.DataFrame) else (df_profilo.copy() if "df_profilo" in locals() and isinstance(df_profilo, pd.DataFrame) else pd.DataFrame(columns=COLONNE_PROFILO))
+                                            _base_df_s, _, _ = riallinea_settimane_atleta(_base_df_s, _di_s, _pr_s, atleta, giorni_sett_attuale)
+                                            salva_csv_sicuro(_base_df_s, FILE_DATI)
+                                            try:
+                                                st.cache_data.clear()
+                                            except Exception:
+                                                pass
+                                            if "_msg_serie_key" in locals() and _msg_serie_key in st.session_state:
+                                                st.session_state[_msg_serie_key] = f"Salvate {len(_nuove_df_list)} serie per {_es_rif_s} ({_sett_s} · {_dt_rif_s})."
                                             st.rerun()
         else:
             st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
