@@ -3543,36 +3543,27 @@ button[data-baseweb=\"tab\"] {
                                         )
                                         _max_ns_t = pd.to_numeric(df_dati.loc[_mask_t, "N_Serie"], errors="coerce").max()
                                         _n_esist_t = int(_max_ns_t) if pd.notna(_max_ns_t) else 0
-                                        _nuove_t = []
+                                        _righe_nuove_t = []
                                         for _off_t, (_, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
                                             _ns_t = _n_esist_t + _off_t
                                             _1rm_t = calcola_1rm(_pk, _pr)
-                                            _nuove_t.append(
-                                                pd.DataFrame(
-                                                    [[
-                                                        _ath_c_t,
-                                                        _sett_t,
-                                                        str(_sel_top).strip(),
-                                                        _es_top_nome,
-                                                        _ns_t,
-                                                        _pk,
-                                                        1,
-                                                        _pr,
-                                                        _prpe,
-                                                        _1rm_t,
-                                                        _dt_top_rif,
-                                                        _pnt,
-                                                    ]],
-                                                    columns=COLONNE_DATI,
-                                                )
-                                            )
-                                        df_dati = pd.concat([df_dati] + _nuove_t, ignore_index=True)
+                                            _righe_nuove_t.append([
+                                                _ath_c_t,
+                                                _sett_t,
+                                                str(_sel_top).strip(),
+                                                _es_top_nome,
+                                                _ns_t,
+                                                _pk,
+                                                1,
+                                                _pr,
+                                                _prpe,
+                                                _1rm_t,
+                                                _dt_top_rif,
+                                                _pnt,
+                                            ])
+                                        df_dati = pd.concat([df_dati, pd.DataFrame(_righe_nuove_t, columns=COLONNE_DATI)], ignore_index=True)
                                         salva_csv_sicuro(df_dati, FILE_DATI)
                                         st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                        try:
-                                            st.cache_data.clear()
-                                        except Exception:
-                                            pass
                                         st.success(f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top}).")
                                         st.rerun()
     render_cronometro()
@@ -3582,9 +3573,7 @@ button[data-baseweb=\"tab\"] {
     _ath_f_id = str(atleta).strip().lower()
     _img_exts = {".png", ".jpg", ".jpeg", ".webp"}
     _doc_exts = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
-    mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta].sort_values(
-        by=["Sessione", "Ordine"]
-    )
+    mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta]
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
@@ -4082,36 +4071,28 @@ button[data-baseweb=\"tab\"] {
                                             )
                                             _max_ns_s = pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max()
                                             _n_esist_s = int(_max_ns_s) if pd.notna(_max_ns_s) else 0
-                                            _nuove_df_list = []
+                                            _nuove_righe_list = []
                                             for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
                                                 _ns_num = _n_esist_s + _offset_i
                                                 _rm_s = calcola_1rm(_p_kg, _p_rp)
-                                                _nuove_df_list.append(
-                                                    pd.DataFrame(
-                                                        [[
-                                                            _ath_clean_s,
-                                                            _sett_s,
-                                                            _sess_rif_s,
-                                                            _es_rif_s,
-                                                            _ns_num,
-                                                            _p_kg,
-                                                            1,
-                                                            _p_rp,
-                                                            _p_rpe,
-                                                            _rm_s,
-                                                            _dt_rif_s,
-                                                            _p_nt,
-                                                        ]],
-                                                        columns=COLONNE_DATI,
-                                                    )
-                                                )
-                                            df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
+                                                _nuove_righe_list.append([
+                                                    _ath_clean_s,
+                                                    _sett_s,
+                                                    _sess_rif_s,
+                                                    _es_rif_s,
+                                                    _ns_num,
+                                                    _p_kg,
+                                                    1,
+                                                    _p_rp,
+                                                    _p_rpe,
+                                                    _rm_s,
+                                                    _dt_rif_s,
+                                                    _p_nt,
+                                                ])
+                                            _nuove_df_list = _nuove_righe_list
+                                            df_dati = pd.concat([df_dati, pd.DataFrame(_nuove_righe_list, columns=COLONNE_DATI)], ignore_index=True)
                                             salva_csv_sicuro(df_dati, FILE_DATI)
                                             st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                            try:
-                                                st.cache_data.clear()
-                                            except Exception:
-                                                pass
                                             if "_msg_serie_key" in locals():
                                                 st.session_state[_msg_serie_key] = f"Salvate {len(_nuove_df_list)} serie per {_es_rif_s} ({_sett_s} · {_dt_rif_s})."
                                             st.rerun()
