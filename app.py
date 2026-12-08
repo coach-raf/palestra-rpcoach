@@ -3820,54 +3820,54 @@ else:
                                         key=f"{_key_box_s}_nt_{_idx_sr}",
                                     )
                                     _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
-                                _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
-                                if _sub_s:
-                                    _righe_da_salvare = [
-                                        x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
-                                    ]
-                                    if not _righe_da_salvare:
-                                        st.warning("Compila almeno una serie prima di salvare.")
-                                    else:
-                                        _dt_oggi_s = str(datetime.date.today())
-                                        _ath_pool_s = df_dati[df_dati["Atleta"] == atleta]
-                                        _dt_pool_s = sorted(
-                                            set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_oggi_s])
-                                        )
-                                        _sett_s = calcola_settimana_atleta(_dt_oggi_s, giorni_sett_attuale, _dt_pool_s)
-                                        _mask_es_esist = (
-                                            (df_dati["Atleta"] == atleta)
-                                            & (df_dati["Data"].astype(str) == _dt_oggi_s)
-                                            & (df_dati["Sessione"].astype(str).str.strip() == giorno_scelto)
-                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_nome_s.lower())
-                                        )
-                                        _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
-                                        _nuove_df_list = []
-                                        for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
-                                            _ns_num = _n_esist_s + _offset_i
-                                            _rm_s = calcola_1rm(_p_kg, _p_rp)
-                                            _nuove_df_list.append(
-                                                pd.DataFrame(
-                                                    [[
-                                                        atleta,
-                                                        _sett_s,
-                                                        giorno_scelto,
-                                                        _es_nome_s,
-                                                        _ns_num,
-                                                        _p_kg,
-                                                        1,
-                                                        _p_rp,
-                                                        _p_rpe,
-                                                        _rm_s,
-                                                        _dt_oggi_s,
-                                                        _p_nt,
-                                                    ]],
-                                                    columns=COLONNE_DATI,
-                                                )
+                                    _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
+                                    if _sub_s:
+                                        _righe_da_salvare = [
+                                            x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
+                                        ]
+                                        if not _righe_da_salvare:
+                                            st.warning("Compila almeno una serie prima di salvare.")
+                                        else:
+                                            _dt_oggi_s = str(datetime.date.today())
+                                            _ath_pool_s = df_dati[df_dati["Atleta"] == atleta]
+                                            _dt_pool_s = sorted(
+                                                set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_oggi_s])
                                             )
-                                        df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
-                                        salva_csv_sicuro(df_dati, FILE_DATI)
-                                        st.success(f"Salvate {len(_nuove_df_list)} serie per {_es_nome_s} ({_sett_s}).")
-                                        st.rerun()
+                                            _sett_s = calcola_settimana_atleta(_dt_oggi_s, giorni_sett_attuale, _dt_pool_s)
+                                            _mask_es_esist = (
+                                                (df_dati["Atleta"] == atleta)
+                                                & (df_dati["Data"].astype(str) == _dt_oggi_s)
+                                                & (df_dati["Sessione"].astype(str).str.strip() == giorno_scelto)
+                                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_nome_s.lower())
+                                            )
+                                            _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
+                                            _nuove_df_list = []
+                                            for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
+                                                _ns_num = _n_esist_s + _offset_i
+                                                _rm_s = calcola_1rm(_p_kg, _p_rp)
+                                                _nuove_df_list.append(
+                                                    pd.DataFrame(
+                                                        [[
+                                                            atleta,
+                                                            _sett_s,
+                                                            giorno_scelto,
+                                                            _es_nome_s,
+                                                            _ns_num,
+                                                            _p_kg,
+                                                            1,
+                                                            _p_rp,
+                                                            _p_rpe,
+                                                            _rm_s,
+                                                            _dt_oggi_s,
+                                                            _p_nt,
+                                                        ]],
+                                                        columns=COLONNE_DATI,
+                                                    )
+                                                )
+                                            df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
+                                            salva_csv_sicuro(df_dati, FILE_DATI)
+                                            st.success(f"Salvate {len(_nuove_df_list)} serie per {_es_nome_s} ({_sett_s}).")
+                                            st.rerun()
         else:
             st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
