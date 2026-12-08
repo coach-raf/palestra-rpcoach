@@ -1142,9 +1142,22 @@ def render_allenamento_leggibile(
         st.info("Nessun allenamento trovato con i filtri selezionati.")
         return
 
-    ordinato = df_serie.sort_values(
-        by=["Data", "Sessione", "Esercizio", "N_Serie"],
-        ascending=[False, True, True, True],
+    _df_ord = df_serie.copy()
+    _df_ord["_orig_pos"] = range(len(_df_ord))
+    _ord_scheda_map = {}
+    if df_scheda_sub is not None and not df_scheda_sub.empty and "Esercizio" in df_scheda_sub.columns:
+        _sc_tmp = df_scheda_sub.copy()
+        _sc_tmp["_ord_num"] = pd.to_numeric(_sc_tmp.get("Ordine", 9999), errors="coerce").fillna(9999)
+        for _idx_s, _r_s in _sc_tmp.sort_values(by=["_ord_num"]).iterrows():
+            _k_es = str(_r_s.get("Esercizio", "")).strip().lower()
+            if _k_es and _k_es not in _ord_scheda_map:
+                _ord_scheda_map[_k_es] = float(_r_s["_ord_num"])
+    _df_ord["_ord_es"] = _df_ord["Esercizio"].astype(str).str.strip().str.lower().map(
+        lambda k: _ord_scheda_map.get(k, 9999.0)
+    )
+    ordinato = _df_ord.sort_values(
+        by=["Data", "Sessione", "_ord_es", "_orig_pos", "N_Serie"],
+        ascending=[False, True, True, True, True],
     )
 
     for (data_g, sett_g, sess_g), grp_sess in ordinato.groupby(
@@ -2143,6 +2156,81 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 use_container_width=True,
                 hide_index=True,
             )
+
+        st.divider()
+        st.markdown("#### 📈 Confronto Settimana su Settimana (Bacheca Coach)")
+        _df_cmp_base = df_dati.copy()
+        if filtro_atleta != "Tutti gli atleti":
+            _df_cmp_base = _df_cmp_base[_df_cmp_base["Atleta"] == filtro_atleta]
+        if filtro_es != "Tutti gli esercizi":
+            _df_cmp_base = _df_cmp_base[_df_cmp_base["Esercizio"] == filtro_es]
+        if not _df_cmp_base.empty and "Settimana" in _df_cmp_base.columns:
+            _cmp_w = _df_cmp_base.copy()
+            _cmp_w["_kg"] = pd.to_numeric(_cmp_w["Peso (kg)"], errors="coerce").fillna(0.0)
+            _cmp_w["_ser"] = pd.to_numeric(_cmp_w["Serie"], errors="coerce").fillna(1.0)
+            _cmp_w["_rp"] = pd.to_numeric(_cmp_w["Ripetizioni"], errors="coerce").fillna(0.0)
+            _cmp_w["_vol"] = _cmp_w["_kg"] * _cmp_w["_ser"] * _cmp_w["_rp"]
+            _cmp_w["_1rm"] = _cmp_w.apply(lambda r: calcola_1rm(r["_kg"], r["_rp"]), axis=1)
+            _cmp_w["_w_num"] = pd.to_numeric(
+                _cmp_w["Settimana"].astype(str).str.extract(r"(\d+)")[0], errors="coerce"
+            )
+            _grp_cols_w = ["Settimana", "_w_num"]
+            if filtro_atleta == "Tutti gli atleti":
+                _grp_cols_w = ["Atleta", "Settimana", "_w_num"]
+            _agg_w = (
+                _cmp_w.groupby(_grp_cols_w, as_index=False)
+                .agg(
+                    Max_Kg=("_kg", "max"),
+                    Volume_Kg=("_vol", "sum"),
+                    Rip_Totali=("_rp", "sum"),
+                    Max_1RM_St=("_1rm", "max"),
+                    Serie_Count=("_kg", "count"),
+                )
+            )
+            if filtro_atleta == "Tutti gli atleti":
+                _agg_w = _agg_w.sort_values(by=["Atleta", "_w_num", "Settimana"], ascending=[True, True, True])
+                _agg_w["Delta_Vol_Kg"] = _agg_w.groupby("Atleta")["Volume_Kg"].diff().round(1)
+                _agg_w["Delta_MaxKg"] = _agg_w.groupby("Atleta")["Max_Kg"].diff().round(1)
+            else:
+                _agg_w = _agg_w.sort_values(by=["_w_num", "Settimana"], ascending=[True, True])
+                _agg_w["Delta_Vol_Kg"] = _agg_w["Volume_Kg"].diff().round(1)
+                _agg_w["Delta_MaxKg"] = _agg_w["Max_Kg"].diff().round(1)
+
+            _show_w = _agg_w.drop(columns=["_w_num"])
+            _show_w["Volume_Kg"] = _show_w["Volume_Kg"].round(1)
+            _show_w["Max_Kg"] = _show_w["Max_Kg"].round(1)
+            _show_w["Max_1RM_St"] = _show_w["Max_1RM_St"].round(1)
+            st.dataframe(_show_w, use_container_width=True, hide_index=True)
+
+            if filtro_atleta != "Tutti gli atleti":
+                _w_list = _agg_w["Settimana"].astype(str).tolist()
+                if len(_w_list) >= 2:
+                    _w_curr = st.selectbox("Settimana attuale", _w_list, index=len(_w_list) - 1, key="coach_w_curr")
+                    _w_prev_opts = [w for w in _w_list if w != _w_curr]
+                    _w_prev = st.selectbox("Confronta con settimana", _w_prev_opts, index=len(_w_prev_opts) - 1, key="coach_w_prev")
+                    _r_curr = _agg_w[_agg_w["Settimana"].astype(str) == _w_curr].iloc[0]
+                    _r_prev = _agg_w[_agg_w["Settimana"].astype(str) == _w_prev].iloc[0]
+                    _k1, _k2, _k3 = st.columns(3)
+                    with _k1:
+                        st.metric(
+                            f"Carico max ({_w_curr})",
+                            f"{_r_curr['Max_Kg']:g} kg",
+                            f"{(_r_curr['Max_Kg'] - _r_prev['Max_Kg']):+.1f} kg vs {_w_prev}",
+                        )
+                    with _k2:
+                        st.metric(
+                            f"Volume ({_w_curr})",
+                            f"{_r_curr['Volume_Kg']:g} kg",
+                            f"{(_r_curr['Volume_Kg'] - _r_prev['Volume_Kg']):+.1f} kg vs {_w_prev}",
+                        )
+                    with _k3:
+                        st.metric(
+                            f"1RM stimato ({_w_curr})",
+                            f"{_r_curr['Max_1RM_St']:g} kg",
+                            f"{(_r_curr['Max_1RM_St'] - _r_prev['Max_1RM_St']):+.1f} kg vs {_w_prev}",
+                        )
+        else:
+            st.info("Nessun dato settimanale disponibile per il confronto selezionato.")
 
         csv_completo = df_coach.to_csv(index=False).encode("utf-8")
         st.download_button(
@@ -3643,6 +3731,97 @@ else:
                             )
                             if not_v:
                                 st.caption(f"  📝 Note coach: {not_v}")
+                            _es_nome_s = str(r_es.get("Esercizio", "")).strip()
+                            _n_ser_target = 3
+                            try:
+                                _digits_s = "".join(ch for ch in ser_v if ch.isdigit())
+                                if _digits_s:
+                                    _n_ser_target = max(1, min(12, int(_digits_s)))
+                            except Exception:
+                                _n_ser_target = 3
+                            _key_box_s = f"wf_quick_ser_{atleta}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}"
+                            with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
+                                _st_rows_s = []
+                                for _idx_sr in range(1, _n_ser_target + 1):
+                                    st.markdown(f"**Serie {_idx_sr}**")
+                                    _c_kg, _c_rp, _c_rpe = st.columns([2, 2, 2])
+                                    with _c_kg:
+                                        _kg_v = st.number_input(
+                                            "Peso (kg)",
+                                            min_value=0.0,
+                                            step=0.5,
+                                            value=0.0,
+                                            key=f"{_key_box_s}_kg_{_idx_sr}",
+                                        )
+                                    with _c_rp:
+                                        _rp_v = st.number_input(
+                                            "Ripetizioni",
+                                            min_value=0,
+                                            step=1,
+                                            value=0,
+                                            key=f"{_key_box_s}_rp_{_idx_sr}",
+                                        )
+                                    with _c_rpe:
+                                        _rpe_v = st.text_input(
+                                            "RPE / RIR",
+                                            value="",
+                                            placeholder="es. 8",
+                                            key=f"{_key_box_s}_rpe_{_idx_sr}",
+                                        )
+                                    _nt_v = st.text_input(
+                                        f"Nota Serie {_idx_sr}",
+                                        value="",
+                                        placeholder="Facoltativa...",
+                                        key=f"{_key_box_s}_nt_{_idx_sr}",
+                                    )
+                                    _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
+                                if st.button(f"Salva serie {_es_nome_s}", key=f"{_key_box_s}_save"):
+                                    _righe_da_salvare = [
+                                        x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
+                                    ]
+                                    if not _righe_da_salvare:
+                                        st.warning("Compila almeno una serie prima di salvare.")
+                                    else:
+                                        _dt_oggi_s = str(datetime.date.today())
+                                        _ath_pool_s = df_dati[df_dati["Atleta"] == atleta]
+                                        _dt_pool_s = sorted(
+                                            set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_oggi_s])
+                                        )
+                                        _sett_s = calcola_settimana_atleta(_dt_oggi_s, giorni_sett_attuale, _dt_pool_s)
+                                        _mask_es_esist = (
+                                            (df_dati["Atleta"] == atleta)
+                                            & (df_dati["Data"].astype(str) == _dt_oggi_s)
+                                            & (df_dati["Sessione"].astype(str).str.strip() == giorno_scelto)
+                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_nome_s.lower())
+                                        )
+                                        _n_esist_s = int(pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max() or 0)
+                                        _nuove_df_list = []
+                                        for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
+                                            _ns_num = _n_esist_s + _offset_i
+                                            _rm_s = calcola_1rm(_p_kg, _p_rp)
+                                            _nuove_df_list.append(
+                                                pd.DataFrame(
+                                                    [[
+                                                        atleta,
+                                                        _sett_s,
+                                                        giorno_scelto,
+                                                        _es_nome_s,
+                                                        _ns_num,
+                                                        _p_kg,
+                                                        1,
+                                                        _p_rp,
+                                                        _p_rpe,
+                                                        _rm_s,
+                                                        _dt_oggi_s,
+                                                        _p_nt,
+                                                    ]],
+                                                    columns=COLONNE_DATI,
+                                                )
+                                            )
+                                        df_dati = pd.concat([df_dati] + _nuove_df_list, ignore_index=True)
+                                        salva_csv_sicuro(df_dati, FILE_DATI)
+                                        st.success(f"Salvate {len(_nuove_df_list)} serie per {_es_nome_s} ({_sett_s}).")
+                                        st.rerun()
         else:
             st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
