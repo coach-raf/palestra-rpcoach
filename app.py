@@ -2015,6 +2015,12 @@ def render_allenamento_leggibile(
                     "Note: " + " | ".join(note_serie) + "</div>"
                 )
 
+            _mp_num = pd.to_numeric(str(max_peso_es).replace(",", ".").strip(), errors="coerce") if not isinstance(max_peso_es, (int, float)) else pd.to_numeric(max_peso_es, errors="coerce")
+            max_peso_es = float(_mp_num) if pd.notna(_mp_num) else 0.0
+            _m1_num = pd.to_numeric(str(max_1rm_es).replace(",", ".").strip(), errors="coerce") if not isinstance(max_1rm_es, (int, float)) else pd.to_numeric(max_1rm_es, errors="coerce")
+            max_1rm_es = float(_m1_num) if pd.notna(_m1_num) else 0.0
+            _vl_num = pd.to_numeric(str(vol_es).replace(",", ".").strip(), errors="coerce") if not isinstance(vol_es, (int, float)) else pd.to_numeric(vol_es, errors="coerce")
+            vol_es = float(_vl_num) if pd.notna(_vl_num) else 0.0
             stats_es = (
                 f"{len(grp_es)} serie · Max {max_peso_es:g} kg · "
                 f"1RM ~{max_1rm_es:g} kg · Vol {vol_es:,.0f} kg"
