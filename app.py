@@ -2354,11 +2354,18 @@ def render_allenamento_leggibile(
                                 key=f"ed_p_{_slug_k}_{_n_ser_target}",
                             )
                         with _c2:
+                            _k_rep_fix = f"ed_r_{_slug_k}_{_n_ser_target}"
+                            if _k_rep_fix in st.session_state:
+                                try:
+                                    if int(float(st.session_state[_k_rep_fix])) < 1:
+                                        st.session_state[_k_rep_fix] = 1
+                                except Exception:
+                                    st.session_state[_k_rep_fix] = 1
                             _nuove_reps = st.number_input(
                                 "Ripetizioni",
                                 min_value=1,
                                 step=1,
-                                value=int(_row_r["Ripetizioni"]),
+                                value=max(1, int(float(int(_row_r["Ripetizioni"]) or 1))),
                                 key=f"ed_r_{_slug_k}_{_n_ser_target}",
                             )
                         with _c3:
