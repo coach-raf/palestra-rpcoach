@@ -3983,7 +3983,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     key="sel_ath_plan_coach",
                 )
                 row_u_pl = df_utenti[df_utenti["Username"] == ath_plan]
-                g_pl = int(row_u_pl.iloc[0]["GiorniSettimana"]) if not row_u_pl.empty else 4
+                g_pl = _safe_int(row_u_pl.iloc[0]["GiorniSettimana"], 4) if not row_u_pl.empty else 4
                 with st.container(border=True):
                     _c_g1, _c_g2 = st.columns([3, 1.5])
                     with _c_g1:
