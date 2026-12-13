@@ -956,6 +956,31 @@ def _normalizza_avatar_src(val):
     if s.startswith(("data:image/", "http://", "https://", "/")):
         return s
     return f"data:image/jpeg;base64,{s}"
+
+def _safe_int(val, default=0):
+    if val is None:
+        return int(default)
+    try:
+        if hasattr(val, "iloc"):
+            val = val.iloc[0] if len(val) > 0 else default
+    except Exception:
+        pass
+    try:
+        num = pd.to_numeric(str(val).replace(",", ".").strip(), errors="coerce")
+        return int(float(num)) if pd.notna(num) else int(default)
+    except Exception:
+        return int(default)
+
+def _coerce_numeric_cols(df, cols):
+    if df is None or getattr(df, "empty", True):
+        return df
+    for c in cols:
+        if c in df.columns:
+            df[c] = pd.to_numeric(
+                df[c].astype("string").str.replace(",", ".", regex=False).str.strip(),
+                errors="coerce",
+            )
+    return df
 FILE_UTENTI = "utenti.csv"
 FILE_DATI = "carichi_atleti.csv"
 FILE_DIARIO = "diario_sessioni.csv"
@@ -2270,10 +2295,12 @@ def render_allenamento_leggibile(
                                 for _c_num in _df_upd_num_cols:
                                     if _c_num in _df_upd.columns:
                                         _df_upd[_c_num] = pd.to_numeric(_df_upd[_c_num].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
+                                _coerce_numeric_cols(_df_upd, ['Peso (kg)', 'Ripetizioni', '1RM Stimato (kg)', 'Volume (kg)', 'Serie', 'N_Serie'])
                                 _df_upd.loc[_idx_r, "Peso (kg)"] = float(_nuovo_peso)
                                 _df_upd["Ripetizioni"] = pd.to_numeric(_df_upd["Ripetizioni"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
                                 _nr_num = pd.to_numeric(str(_nuove_reps).replace(",", ".").strip(), errors="coerce")
                                 _nuove_reps = int(float(_nr_num)) if pd.notna(_nr_num) else 0
+                                _coerce_numeric_cols(_df_upd, ['Peso (kg)', 'Ripetizioni', '1RM Stimato (kg)', 'Volume (kg)', 'Serie', 'N_Serie'])
                                 _df_upd.loc[_idx_r, "Ripetizioni"] = _nuove_reps
                                 _df_upd.loc[_idx_r, "RPE / RIR"] = _nuovo_rpe
                                 _df_upd.loc[_idx_r, "1RM Stimato (kg)"] = calcola_1rm(
@@ -2308,6 +2335,7 @@ def render_allenamento_leggibile(
                                         for _c_num in _df_upd_num_cols:
                                             if _c_num in _df_upd.columns:
                                                 _df_upd[_c_num] = pd.to_numeric(_df_upd[_c_num].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
+                                        _coerce_numeric_cols(_df_upd, ['Peso (kg)', 'Ripetizioni', '1RM Stimato (kg)', 'Volume (kg)', 'Serie', 'N_Serie'])
                                         _df_upd.loc[_r_idx, "N_Serie"] = int(_pos)
                                 _df_upd = _df_upd.reset_index(drop=True)
                                 _di_u = df_diario_full.copy() if df_diario_full is not None else pd.DataFrame(columns=COLONNE_DIARIO)
@@ -3229,10 +3257,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             cp_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=float(_lp_u.get("Collo (cm)", 0.0) or 0.0), step=0.5, key=f"cp_collo_{_ath_sel_norm}")
                             cp_note = st.text_input("Note Misure", value=str(_lp_u.get("Note Misure", "") or ""), key=f"cp_note_{_ath_sel_norm}")
                             if st.form_submit_button("💾 Salva correzione misure", width="stretch"):
+                                _coerce_numeric_cols(df_profilo, ['Peso Corporeo (kg)', 'Altezza (cm)', 'Fame (1-10)', 'Vita (cm)', 'Fianchi (cm)', 'Torace (cm)', 'Braccio (cm)', 'Coscia (cm)', 'Collo (cm)'])
                                 df_profilo.loc[_last_idx_u, "Peso Corporeo (kg)"] = float(cp_peso)
                                 df_profilo.loc[_last_idx_u, "Vita (cm)"] = float(cp_vita)
                                 df_profilo.loc[_last_idx_u, "Fianchi (cm)"] = float(cp_fianchi)
                                 df_profilo.loc[_last_idx_u, "Torace (cm)"] = float(cp_torace)
+                                _coerce_numeric_cols(df_profilo, ['Peso Corporeo (kg)', 'Altezza (cm)', 'Fame (1-10)', 'Vita (cm)', 'Fianchi (cm)', 'Torace (cm)', 'Braccio (cm)', 'Coscia (cm)', 'Collo (cm)'])
                                 df_profilo.loc[_last_idx_u, "Braccio (cm)"] = float(cp_braccio)
                                 df_profilo.loc[_last_idx_u, "Coscia (cm)"] = float(cp_coscia)
                                 df_profilo.loc[_last_idx_u, "Collo (cm)"] = float(cp_collo)
@@ -3745,11 +3775,13 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             if salva_s:
                                 df_dati.loc[idx_sel_s, "Data"] = ed_data.strip()
                                 df_dati.loc[idx_sel_s, "Sessione"] = ed_sess.strip()
+                                _coerce_numeric_cols(df_dati, ['Peso (kg)', 'Ripetizioni', '1RM Stimato (kg)', 'Serie', 'N_Serie'])
                                 df_dati.loc[idx_sel_s, "N_Serie"] = int(ed_n_ser)
                                 df_dati.loc[idx_sel_s, "Esercizio"] = ed_es.strip()
                                 df_dati.loc[idx_sel_s, "Peso (kg)"] = float(ed_peso)
                                 df_dati.loc[idx_sel_s, "Ripetizioni"] = int(ed_reps)
                                 df_dati.loc[idx_sel_s, "RPE / RIR"] = ed_rpe
+                                _coerce_numeric_cols(df_dati, ['Peso (kg)', 'Ripetizioni', '1RM Stimato (kg)', 'Serie', 'N_Serie'])
                                 df_dati.loc[idx_sel_s, "1RM Stimato (kg)"] = calcola_1rm(
                                     ed_peso, ed_reps
                                 )
@@ -3835,6 +3867,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             if salva_d:
                                 df_diario.loc[idx_sel_d, "Data"] = ed_d_data.strip()
                                 df_diario.loc[idx_sel_d, "Sessione"] = ed_d_sess.strip()
+                                _coerce_numeric_cols(df_diario, ['Voto Allenamento', 'Fatica', 'Stress', 'Sonno'])
                                 df_diario.loc[idx_sel_d, "Voto Allenamento"] = int(ed_voto)
                                 df_diario.loc[idx_sel_d, "Fatica"] = int(ed_fat)
                                 df_diario.loc[idx_sel_d, "Stress"] = int(ed_str)
@@ -3917,10 +3950,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 )
                             if salva_p:
                                 df_profilo.loc[idx_sel_p, "Data"] = ed_p_data.strip()
+                                _coerce_numeric_cols(df_profilo, ['Peso Corporeo (kg)', 'Altezza (cm)', 'Fame (1-10)', 'Vita (cm)', 'Fianchi (cm)', 'Torace (cm)', 'Braccio (cm)', 'Coscia (cm)', 'Collo (cm)'])
                                 df_profilo.loc[idx_sel_p, "Peso Corporeo (kg)"] = float(
                                     ed_p_peso
                                 )
                                 df_profilo.loc[idx_sel_p, "Altezza (cm)"] = int(ed_p_alt)
+                                _coerce_numeric_cols(df_profilo, ['Peso Corporeo (kg)', 'Altezza (cm)', 'Fame (1-10)', 'Vita (cm)', 'Fianchi (cm)', 'Torace (cm)', 'Braccio (cm)', 'Coscia (cm)', 'Collo (cm)'])
                                 df_profilo.loc[idx_sel_p, "Fame (1-10)"] = int(ed_p_fame)
                                 df_profilo.loc[idx_sel_p, "Problemi Digestivi"] = (
                                     ed_p_dig.strip()
@@ -4274,6 +4309,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             else:
                                 df_scheda.loc[idx_sch_ed, "Atleta"] = str(ath_plan).strip().lower()
                                 df_scheda.loc[idx_sch_ed, "Sessione"] = sess_clean
+                                _coerce_numeric_cols(df_scheda, ['Ordine'])
                                 df_scheda.loc[idx_sch_ed, "Ordine"] = int(ed_sc_ord)
                                 df_scheda.loc[idx_sch_ed, "Esercizio"] = es_clean
                                 df_scheda.loc[idx_sch_ed, "Serie Target"] = ed_sc_ser.strip()
@@ -4440,7 +4476,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
             with st.container(border=True):
                 _ga_sel = st.selectbox("Giorni allenamento / settimana (modifica rapida)", sorted(atleti_gestibili["Username"].unique().tolist()), key="coach_ga_sel_giorni")
                 _ga_row = atleti_gestibili[atleti_gestibili["Username"] == _ga_sel]
-                _ga_cur = int(pd.to_numeric(_ga_row.iloc[0]["GiorniSettimana"], errors="coerce")) if not _ga_row.empty else 4
+                _ga_cur = _safe_int(_ga_row.iloc[0]["GiorniSettimana"], 0) if not _ga_row.empty else 4
                 _c_ga1, _c_ga2 = st.columns([3, 1.5])
                 with _c_ga1:
                     _ga_new_g = st.selectbox("Nuovo numero giorni/sett", [1, 2, 3, 4, 5, 6, 7], index=max(0, min(6, _ga_cur - 1)), key="coach_ga_new_giorni")
