@@ -237,8 +237,6 @@ def _rp_ath_sec_0():
             scope_key="oggi",
         )
 
-# --- TAB 2: SCHEDA ASSEGNATA DAL COACH ---
-
 def _rp_ath_sec_1():
     _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
     with _c_sh1:
@@ -449,8 +447,6 @@ def _rp_ath_sec_1():
     else:
         st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
-# --- TAB 3: VOTO, FATICA, STRESS & NOTE COACH ---
-
 def _rp_ath_sec_2():
     with st.form("feedback_sessione", clear_on_submit=True):
         st.markdown("#### Valutazione della singola sessione")
@@ -529,8 +525,6 @@ def _rp_ath_sec_2():
             use_container_width=True,
             hide_index=True,
         )
-
-# --- TAB 4: PESO, ALTEZZA, FAME & PROBLEMI DIGESTIVI ---
 
 def _rp_ath_sec_3():
     miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
@@ -675,98 +669,6 @@ def _rp_ath_sec_3():
             hide_index=True,
         )
 
-# --- ALLENAMENTO COMPLETO & PROGRESSO ---
-st.divider()
-miei_dati = df_dati[df_dati["Atleta"] == atleta].copy()
-miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
-mia_scheda_tot = df_scheda[df_scheda["Atleta"] == atleta].copy()
-st.subheader("📖 Allenamento Completo, Settimane & Progresso")
-
-def _scheda_sett_ref(df_sch: pd.DataFrame, titolo: str):
-    if df_sch is None or df_sch.empty:
-        return
-    df_tmp = df_sch.copy()
-    df_tmp["GruppoMuscolare"] = df_tmp["Esercizio"].apply(_classifica_gruppo_muscolare)
-    ordine_g = ["Petto", "Dorso", "Spalle", "Gambe", "Bicipiti", "Tricipiti", "Addome / Core", "Altro"]
-    df_tmp["_ord_g"] = df_tmp["GruppoMuscolare"].apply(lambda g: ordine_g.index(g) if g in ordine_g else 99)
-    with st.expander(titolo, expanded=False):
-        for s_n, g_s in df_tmp.sort_values(by=["Sessione", "_ord_g", "Ordine", "Esercizio"]).groupby("Sessione", sort=True):
-            st.markdown(f"**{s_n}**")
-            for g_m, r_m in g_s.groupby("GruppoMuscolare", sort=False):
-                st.caption(f"Gruppo: {g_m}")
-                for _, r in r_m.iterrows():
-                    st_t = str(r.get("Serie Target", "")).strip()
-                    rp_t = str(r.get("Ripetizioni Target", "")).strip()
-                    rpe_t = str(r.get("RPE / Recupero", "")).strip()
-                    info = [x for x in [f"{st_t} serie" if st_t else "", f"{rp_t} rip" if rp_t else "", rpe_t] if x]
-                    m_txt = " — `" + " · ".join(info) + "`" if info else ""
-                    n_raw = str(r.get("Note Scheda", "")).strip()
-                    n_txt = f" *(Note: {n_raw})*" if n_raw else ""
-                    st.markdown(f"- **{r['Esercizio']}**{m_txt}{n_txt}")
-
-if not miei_dati.empty:
-    miei_dati = miei_dati.copy()
-    miei_dati["Mese"] = miei_dati["Data"].astype(str).str.strip().str.slice(0, 7)
-    miei_dati.loc[miei_dati["Mese"].str.len() < 7, "Mese"] = "Senza data"
-    _vol_tot = f"{(miei_dati['Peso (kg)'] * miei_dati['Serie'] * miei_dati['Ripetizioni']).sum():,.0f} kg"
-    _rm_max = f"{miei_dati['1RM Stimato (kg)'].max()} kg"
-    st.table(pd.DataFrame([{"Giorni": int(miei_dati["Data"].nunique()), "Serie": int(len(miei_dati)), "Volume": _vol_tot, "1RM Max": _rm_max}]))
-    fm, fs1 = st.columns(2)
-    fs2, fs3, fs4 = st.columns(3)
-    mesi = ["Tutti i mesi"] + sorted([m for m in miei_dati["Mese"].unique() if m], reverse=True)
-    sel_m = fm.selectbox("Mese", mesi, key=f"ath_m_{atleta}_3352")
-    d_m = miei_dati[miei_dati["Mese"] == sel_m] if sel_m != "Tutti i mesi" else miei_dati
-    setts = ["Tutte le settimane"] + sorted([s for s in d_m["Settimana"].unique() if s])
-    sel_s = fs1.selectbox("Settimana", setts, key=f"ath_s_{atleta}_3355")
-    d_ms = d_m[d_m["Settimana"] == sel_s] if sel_s != "Tutte le settimane" else d_m
-    sesss = ["Tutte le sessioni"] + sorted([s for s in d_ms["Sessione"].unique() if s])
-    sel_sess = fs2.selectbox("Sessione", sesss, key=f"ath_sess_{atleta}_3358")
-    giorni = ["Tutti i giorni"] + sorted([d for d in d_ms["Data"].unique() if d], reverse=True)
-    sel_g = fs3.selectbox("Giorno", giorni, key=f"ath_g_{atleta}_3360")
-    es_list = ["Tutti gli esercizi"] + sorted([e for e in d_ms["Esercizio"].unique() if e])
-    sel_e = fs4.selectbox("Esercizio", es_list, key=f"ath_e_{atleta}_3362")
-    mostrati = d_ms.copy()
-    if sel_sess != "Tutte le sessioni": mostrati = mostrati[mostrati["Sessione"] == sel_sess]
-    if sel_g != "Tutti i giorni": mostrati = mostrati[mostrati["Data"] == sel_g]
-    if sel_e != "Tutti gli esercizi": mostrati = mostrati[mostrati["Esercizio"] == sel_e]
-
-    mostrati = mostrati.copy()
-    mostrati["GruppoMuscolare"] = mostrati["Esercizio"].apply(_classifica_gruppo_muscolare)
-    ordine_gruppi = ["Petto", "Dorso", "Spalle", "Gambe", "Bicipiti", "Tricipiti", "Addome / Core", "Altro"]
-    mostrati["_ord_g"] = mostrati["GruppoMuscolare"].apply(lambda g: ordine_gruppi.index(g) if g in ordine_gruppi else 99)
-    st.markdown("#### 📅 Allenamento Settimanale per Mese & Settimana (Ordinato per Gruppo Muscolare)")
-    for (m_g, s_g), grp in mostrati.sort_values(by=["Mese", "Settimana", "_ord_g", "GruppoMuscolare", "Esercizio", "Data"], ascending=[False, True, True, True, True, False]).groupby(["Mese", "Settimana"], sort=False):
-        with st.expander(f"🗓️ {m_g} · {s_g}  ({grp['Sessione'].nunique()} sessioni · {len(grp)} serie)", expanded=(sel_m != "Tutti i mesi" or sel_s != "Tutte le settimane")):
-            render_allenamento_leggibile(
-                grp,
-                miei_diari,
-                mia_scheda_tot,
-                consenti_modifica=True,
-                df_dati_full=df_dati,
-                df_diario_full=df_diario,
-                df_profilo_full=df_profilo,
-                giorni_sett_atleta=giorni_sett_attuale,
-                scope_key=f"storico_{m_g}_{s_g}",
-            )
-    _scheda_sett_ref(mia_scheda_tot, "📋 Programma / Scheda Settimanale Assegnata")
-    if sel_e != "Tutti gli esercizi":
-        sp = miei_dati[miei_dati["Esercizio"] == sel_e].sort_values(by="Data")
-        if len(sp) > 1:
-            a_1rm = sp.groupby("Data")["1RM Stimato (kg)"].max()
-            a_kg = sp.groupby("Data")["Peso (kg)"].max()
-            st.caption(f"Progresso {sel_e} · Delta 1RM: {round(float(a_1rm.iloc[-1] - a_1rm.iloc[0]), 1):+g} kg")
-            pc1, pc2 = st.columns(2)
-            with pc1:
-                st.caption("1RM Stimato (kg)")
-                grafico_mobile_pulito(a_1rm, "1RM Stimato (kg)", "1RM (kg)")
-            with pc2:
-                st.caption("Carico Massimo Giornaliero (kg)")
-                grafico_mobile_pulito(a_kg, "Peso (kg)", "Carico (kg)")
-else:
-    st.info("Non hai ancora registrato nessuna serie. Qui sotto trovi il tuo allenamento settimanale assegnato.")
-    _scheda_sett_ref(mia_scheda_tot, "🗓️ Il tuo Allenamento Settimanale (Scheda Assegnata)")
-
-
 def _rp_ath_sec_4():
     st.markdown("### 💬 Chat Privata con il Coach")
     st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
@@ -802,7 +704,6 @@ def _rp_ath_sec_4():
                 st.rerun()
             else:
                 st.warning("Scrivi un messaggio prima di inviare.")
-
 
 def _rp_ath_sec_5():
     st.markdown("### 👤 Il mio Profilo")
@@ -868,8 +769,6 @@ def _rp_ath_sec_5():
                     st.success("Foto profilo rimossa.")
                     st.rerun()
 
-
-
 def _rp_ath_sec_6():
     _cp_view = _carica_profilo_coach()
     st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
@@ -904,7 +803,6 @@ def _rp_ath_sec_6():
         """,
         unsafe_allow_html=True,
     )
-
 
 import base64
 import datetime
