@@ -230,7 +230,7 @@ def _rp_ath_sec_0():
         render_allenamento_leggibile(
             serie_oggi_atleta,
             df_diario[df_diario["Atleta"] == atleta],
-            df_scheda[df_scheda["Atleta"] == atleta],
+            df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()],
             consenti_modifica=True,
             df_dati_full=df_dati,
             df_diario_full=df_diario,
@@ -2788,12 +2788,22 @@ def carica_profilo() -> pd.DataFrame:
 def carica_scheda() -> pd.DataFrame:
     try:
         _f = globals().get("FILE_SCHEDA", "scheda.csv")
+        _df_csv = carica_csv_veloce(_f, dtype_str=True) if Path(_f).exists() else pd.DataFrame()
         if "gsheets_attivo" in globals() and gsheets_attivo():
             _df = leggi_tabella(_f)
             if _df is not None and not _df.empty:
+                if not _df_csv.empty and "Atleta" in _df.columns and "Atleta" in _df_csv.columns:
+                    _ath_gs = set(_df["Atleta"].astype(str).str.strip().str.lower())
+                    _missing_rows = _df_csv[~_df_csv["Atleta"].astype(str).str.strip().str.lower().isin(_ath_gs)].copy()
+                    if not _missing_rows.empty:
+                        _df = pd.concat([_df, _missing_rows], ignore_index=True)
+                        try:
+                            salva_csv_sicuro(_df, _f)
+                        except Exception:
+                            pass
                 return _df
-        if Path(_f).exists():
-            return carica_csv_veloce(_f, dtype_str=True)
+        if not _df_csv.empty:
+            return _df_csv
     except Exception:
         pass
     _cols = globals().get("COLONNE_SCHEDA", [])
@@ -3404,7 +3414,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 n_sett_ath = grp_ath["Settimana"].nunique() if "Settimana" in grp_ath.columns else 0
                 n_sess_ath = grp_ath["Sessione"].nunique() if "Sessione" in grp_ath.columns else 0
                 diario_ath = df_diario[df_diario["Atleta"] == ath_g]
-                scheda_ath = df_scheda[df_scheda["Atleta"] == ath_g]
+                scheda_ath = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(ath_g).strip().lower()]
                 with st.expander(
                     f"🏋️ {ath_g.capitalize()}  ·  {n_sett_ath} sett · {n_sess_ath} sessioni · {n_serie_ath} serie",
                     expanded=False,
@@ -4707,7 +4717,7 @@ button[data-baseweb=\"tab\"] {
                 per_coach=False,
             )
     if "df_scheda" in locals() and isinstance(df_scheda, pd.DataFrame) and not df_scheda.empty:
-        _sc_top = df_scheda[df_scheda["Atleta"] == atleta].copy()
+        _sc_top = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()].copy()
         if not _sc_top.empty:
             _sess_top = sorted(
                 [x for x in _sc_top["Sessione"].dropna().astype(str).str.strip().unique() if x]
@@ -4842,7 +4852,7 @@ button[data-baseweb=\"tab\"] {
     _ath_f_id = str(atleta).strip().lower()
     _img_exts = {".png", ".jpg", ".jpeg", ".webp"}
     _doc_exts = {".pdf", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx"}
-    mia_scheda_coach = df_scheda[df_scheda["Atleta"] == atleta]
+    mia_scheda_coach = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()]
 
     with st.expander(
         f"⚙️ Frequenza settimanale attuale: {giorni_sett_attuale} giorni / settimana",
