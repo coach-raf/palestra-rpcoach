@@ -269,7 +269,7 @@ def _rp_ath_sec_1():
         @st.dialog(f"📋 Scheda Coach — {atleta.capitalize()}", width="large")
         def _dialog_scheda_iniziale():
             st.caption("Consulta la tua scheda assegnata e carica le serie direttamente dalla vista interattiva.")
-            _mia_d = df_scheda[df_scheda["Atleta"] == atleta].copy()
+            _mia_d = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["scheda"].copy()
             _g_d = None
             if _mia_d.empty:
                 st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
@@ -292,7 +292,7 @@ def _rp_ath_sec_1():
                 st.rerun()
         _dialog_scheda_iniziale()
 
-    mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
+    mia_scheda = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["scheda"].copy()
     if not mia_scheda.empty:
         mia_scheda["Ordine_num"] = pd.to_numeric(
             mia_scheda.get("Ordine", 999), errors="coerce"
@@ -519,7 +519,7 @@ def _rp_ath_sec_2():
             st.success("Feedback della sessione e note al coach salvati!")
             st.rerun()
 
-    miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
+    miei_diari = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["diario"].copy()
     if not miei_diari.empty:
         st.markdown("#### Storico valutazioni sessione")
         st.dataframe(
@@ -532,7 +532,7 @@ def _rp_ath_sec_2():
 
 def _rp_ath_sec_3():
     global df_profilo
-    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
+    miei_prof = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["profilo"].copy()
     altezza_default = (
         int(miei_prof.iloc[-1]["Altezza (cm)"])
         if not miei_prof.empty and int(miei_prof.iloc[-1]["Altezza (cm)"]) > 0
@@ -641,7 +641,7 @@ def _rp_ath_sec_3():
             st.success("Check fisico e digestivo salvato con successo!")
             st.rerun()
 
-    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
+    miei_prof = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["profilo"].copy()
     if not miei_prof.empty:
         ultimo = miei_prof.iloc[-1]
         bmi = (
@@ -1397,6 +1397,47 @@ st.markdown(
 
 
 from gsheets_db import gsheets_attivo, leggi_tabella, salva_tabella
+
+
+@st.cache_data(show_spinner=False)
+def _calcola_pacchetto_atleta(
+    atleta: str,
+    giorni_sett: int,
+    df_dati: pd.DataFrame,
+    df_diario: pd.DataFrame,
+    df_profilo: pd.DataFrame,
+    df_scheda: pd.DataFrame,
+    df_macros: pd.DataFrame,
+) -> dict:
+    ath = str(atleta).strip().lower()
+
+    def _filtra(df: pd.DataFrame, col: str = "Atleta") -> pd.DataFrame:
+        if df is None or df.empty or col not in df.columns:
+            return pd.DataFrame()
+        m = df[col].astype(str).str.strip().str.lower() == ath
+        return df[m].copy()
+
+    d_ath = _filtra(df_dati)
+    di_ath = _filtra(df_diario)
+    p_ath = _filtra(df_profilo)
+    s_ath = _filtra(df_scheda)
+    m_ath = _filtra(df_macros)
+
+    tonnellaggio_tot = 0.0
+    if not d_ath.empty and {"Carico", "Ripetizioni"}.issubset(d_ath.columns):
+        car = pd.to_numeric(d_ath["Carico"], errors="coerce").fillna(0.0)
+        rip = pd.to_numeric(d_ath["Ripetizioni"], errors="coerce").fillna(0.0)
+        tonnellaggio_tot = float((car * rip).sum())
+
+    return {
+        "dati": d_ath,
+        "diario": di_ath,
+        "profilo": p_ath,
+        "scheda": s_ath,
+        "macros": m_ath,
+        "giorni_sett": int(giorni_sett or 4),
+        "tonnellaggio_tot": tonnellaggio_tot,
+    }
 
 
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
