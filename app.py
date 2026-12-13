@@ -2134,6 +2134,10 @@ def render_allenamento_leggibile(
                                 _df_upd["Peso (kg)"] = pd.to_numeric(_df_upd["Peso (kg)"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
                                 _np_num = pd.to_numeric(str(_nuovo_peso).replace(",", ".").strip(), errors="coerce")
                                 _nuovo_peso = float(_np_num) if pd.notna(_np_num) else 0.0
+                                _df_upd_num_cols = ["Peso (kg)", "Ripetizioni", "1RM Stimato (kg)", "Volume (kg)", "Serie", "N_Serie"]
+                                for _c_num in _df_upd_num_cols:
+                                    if _c_num in _df_upd.columns:
+                                        _df_upd[_c_num] = pd.to_numeric(_df_upd[_c_num].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
                                 _df_upd.loc[_idx_r, "Peso (kg)"] = float(_nuovo_peso)
                                 _df_upd["Ripetizioni"] = pd.to_numeric(_df_upd["Ripetizioni"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
                                 _nr_num = pd.to_numeric(str(_nuove_reps).replace(",", ".").strip(), errors="coerce")
