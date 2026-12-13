@@ -879,11 +879,52 @@ def _carica_profilo_coach() -> dict:
                 d.update({k: str(v) for k, v in loaded.items() if v is not None})
         except Exception:
             pass
+    try:
+        _df_u = globals().get("df_utenti")
+        if _df_u is not None and not _df_u.empty and "Username" in _df_u.columns:
+            _m = _df_u["Username"].astype(str).str.strip().str.lower() == "__coach_profilo__"
+            if _m.any():
+                _row = _df_u[_m].iloc[0]
+                _raw_json = str(_row.get("Note", "") or "").strip()
+                if _raw_json.startswith("{"):
+                    loaded_gs = json.loads(_raw_json)
+                    if isinstance(loaded_gs, dict):
+                        d.update({k: str(v) for k, v in loaded_gs.items() if v is not None})
+                if "Avatar" in _df_u.columns and str(_row.get("Avatar", "") or "").strip():
+                    d["avatar_b64"] = str(_row.get("Avatar", "")).strip()
+    except Exception:
+        pass
     return d
 
 def _salva_profilo_coach(data: dict) -> None:
     import json
     COACH_PROFILE_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        _df_u = globals().get("df_utenti")
+        _f_u = globals().get("FILE_UTENTI", "utenti.csv")
+        if _df_u is not None and "Username" in _df_u.columns:
+            _data_meta = {k: v for k, v in data.items() if k != "avatar_b64"}
+            _meta_str = json.dumps(_data_meta, ensure_ascii=False)
+            _av_str = str(data.get("avatar_b64", "") or "").strip()
+            _m = _df_u["Username"].astype(str).str.strip().str.lower() == "__coach_profilo__"
+            if _m.any():
+                _idx = _df_u[_m].index[0]
+            else:
+                _new_row = {c: "" for c in _df_u.columns}
+                _new_row["Username"] = "__coach_profilo__"
+                if "Ruolo" in _df_u.columns:
+                    _new_row["Ruolo"] = "coach"
+                _df_u.loc[len(_df_u)] = _new_row
+                _idx = _df_u.index[-1]
+            if "Note" not in _df_u.columns:
+                _df_u["Note"] = ""
+            if "Avatar" not in _df_u.columns:
+                _df_u["Avatar"] = ""
+            _df_u.at[_idx, "Note"] = _meta_str
+            _df_u.at[_idx, "Avatar"] = _av_str
+            salva_csv_sicuro(_df_u, _f_u)
+    except Exception:
+        pass
 
 
 def _normalizza_avatar_src(raw_val: str) -> str:
@@ -2284,7 +2325,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
         st.divider()
         with st.expander("🗂️ Scheda Unica Atleta", expanded=True):
-            _esclusi_u = {"coach", "coachrp", "admin", "staff", ""}
+            _esclusi_u = {"coach", "coachrp", "admin", "staff", "__coach_profilo__", ""}
             _mappa_atleti_u = {}
             for _df_nome in ("df_utenti", "df_profilo", "df_scheda", "df_dati", "df_diario", "df_macros"):
                 if _df_nome in locals():
