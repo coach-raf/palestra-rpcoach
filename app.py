@@ -2027,21 +2027,30 @@ def riallinea_settimane_atleta(
     date_atleta = []
     _uniche_date = list(dict.fromkeys([d for d in date_atleta if pd.notna(d) and str(d).strip()]))
     _mappa_sett = {
-        d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
+        d: str(calcola_settimana_atleta(d, giorni_sett, date_atleta))
         for d in _uniche_date
     }
 
     if not df_dati.empty:
         mask_d = df_dati["Atleta"] == atleta
-        df_dati.loc[mask_d, "Settimana"] = df_dati.loc[mask_d, "Data"].map(_mappa_sett)
+        if mask_d.any():
+            _prev_d = df_dati.loc[mask_d, "Settimana"].astype(str) if "Settimana" in df_dati.columns else ""
+            _mapped_d = df_dati.loc[mask_d, "Data"].map(_mappa_sett)
+            df_dati.loc[mask_d, "Settimana"] = _mapped_d.fillna(_prev_d).astype(str)
 
     if not df_diario.empty:
         mask_di = df_diario["Atleta"] == atleta
-        df_diario.loc[mask_di, "Settimana"] = df_diario.loc[mask_di, "Data"].map(_mappa_sett)
+        if mask_di.any():
+            _prev_di = df_diario.loc[mask_di, "Settimana"].astype(str) if "Settimana" in df_diario.columns else ""
+            _mapped_di = df_diario.loc[mask_di, "Data"].map(_mappa_sett)
+            df_diario.loc[mask_di, "Settimana"] = _mapped_di.fillna(_prev_di).astype(str)
 
     if not df_profilo.empty:
         mask_p = df_profilo["Atleta"] == atleta
-        df_profilo.loc[mask_p, "Settimana"] = df_profilo.loc[mask_p, "Data"].map(_mappa_sett)
+        if mask_p.any():
+            _prev_p = df_profilo.loc[mask_p, "Settimana"].astype(str) if "Settimana" in df_profilo.columns else ""
+            _mapped_p = df_profilo.loc[mask_p, "Data"].map(_mappa_sett)
+            df_profilo.loc[mask_p, "Settimana"] = _mapped_p.fillna(_prev_p).astype(str)
 
     return df_dati, df_diario, df_profilo
 
