@@ -2172,6 +2172,10 @@ def render_allenamento_leggibile(
                                 if _mask_rest.any():
                                     _rest_ord = _df_upd.loc[_mask_rest].sort_values(by="N_Serie")
                                     for _pos, _r_idx in enumerate(_rest_ord.index, start=1):
+                                        _df_upd_num_cols = ["Peso (kg)", "Ripetizioni", "1RM Stimato (kg)", "Volume (kg)", "Serie", "N_Serie"]
+                                        for _c_num in _df_upd_num_cols:
+                                            if _c_num in _df_upd.columns:
+                                                _df_upd[_c_num] = pd.to_numeric(_df_upd[_c_num].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
                                         _df_upd.loc[_r_idx, "N_Serie"] = int(_pos)
                                 _df_upd = _df_upd.reset_index(drop=True)
                                 _di_u = df_diario_full.copy() if df_diario_full is not None else pd.DataFrame(columns=COLONNE_DIARIO)
