@@ -1939,7 +1939,7 @@ def render_allenamento_leggibile(
         ["Data", "Settimana", "Sessione"], sort=False
     ):
         vol_sess = (
-            grp_sess["Peso (kg)"] * grp_sess["Serie"] * grp_sess["Ripetizioni"]
+            (pd.to_numeric(grp_sess["Peso (kg)"].astype("string").str.replace(",", ".", regex=False), errors="coerce").fillna(0.0) * pd.to_numeric(grp_sess["Serie"].astype("string").str.replace(",", ".", regex=False), errors="coerce").fillna(0.0) * pd.to_numeric(grp_sess["Ripetizioni"].astype("string").str.replace(",", ".", regex=False), errors="coerce").fillna(0.0))
         ).sum()
         num_ser_sess = len(grp_sess)
         num_es_sess = grp_sess["Esercizio"].nunique()
