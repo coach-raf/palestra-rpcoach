@@ -1,809 +1,3 @@
-def _rp_ath_sec_0():
-    st.markdown("#### Inserimento rapido e qualitativo delle serie")
-
-    top1, top2 = st.columns([2, 3])
-    with top1:
-        data = st.date_input(
-            "Giorno allenamento",
-            value=datetime.date.today(),
-            key=f"data_allenamento_serie_{atleta}",
-        )
-    _msg_serie_key = f"__last_serie_msg_{atleta}"
-    if st.session_state.get(_msg_serie_key):
-        st.success(st.session_state.pop(_msg_serie_key))
-    _df_ath_sess = (
-        df_dati[df_dati["Atleta"] == atleta]
-        if not df_dati.empty
-        else pd.DataFrame(columns=COLONNE_DATI)
-    )
-    _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
-        _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
-    )
-    with top2:
-        scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx, key="wf_sessione_3330")
-
-    sessione_personalizzata = ""
-    if scelta_sessione == "Sessione Personalizzata...":
-        sessione_personalizzata = st.text_input(
-            "Scrivi il nome della sessione (es. Giorno 3 - Spinta & Spalle)"
-        )
-
-    sessione_corrente = (
-        sessione_personalizzata.strip()
-        if scelta_sessione == "Sessione Personalizzata..."
-        else scelta_sessione
-    )
-    settimana_calcolata = calcola_settimana_atleta(
-        str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
-    )
-    st.caption(
-        f"🗓️ **{settimana_calcolata}** · Sessione: **{sessione_corrente or '—'}**"
-    )
-
-    c_ricerca, c_es = st.columns([1.4, 2.6])
-    with c_ricerca:
-        filtro_es_testo = st.text_input(
-            "🔍 Filtra esercizio", placeholder="es. leg press, panca..."
-        ).strip().lower()
-
-    esercizi_filtrati = [
-        e
-        for e in LISTA_ESERCIZI_ESTESA
-        if not filtro_es_testo
-        or filtro_es_testo in e.lower()
-        or e == "Altro (scrivi tu...)"
-    ]
-    if not esercizi_filtrati:
-        esercizi_filtrati = ["Altro (scrivi tu...)"]
-
-    with c_es:
-        scelta_esercizio = st.selectbox("Esercizio", esercizi_filtrati, key="wf_esercizio_3367")
-
-    esercizio_personalizzato = ""
-    if scelta_esercizio == "Altro (scrivi tu...)":
-        esercizio_personalizzato = st.text_input(
-            "Scrivi il nome dell'esercizio personalizzato"
-        )
-
-    esercizio_corrente = (
-        esercizio_personalizzato.strip()
-        if scelta_esercizio == "Altro (scrivi tu...)"
-        else scelta_esercizio
-    )
-
-    storico_es = df_dati[
-        (df_dati["Atleta"] == atleta) & (df_dati["Esercizio"] == esercizio_corrente)
-    ].sort_values(by=["Data", "N_Serie"])
-
-    serie_gia_fatte = storico_es[
-        (storico_es["Data"] == str(data))
-        & (storico_es["Sessione"] == sessione_corrente)
-    ]
-    prossima_serie = (
-        int(serie_gia_fatte["N_Serie"].max()) + 1
-        if not serie_gia_fatte.empty
-        else 1
-    )
-
-    if not storico_es.empty:
-        ultima_es = storico_es.iloc[-1]
-        peso_suggerito = float(ultima_es["Peso (kg)"])
-        reps_suggerite = (
-            int(ultima_es["Ripetizioni"]) if int(ultima_es["Ripetizioni"]) > 0 else 8
-        )
-        rpe_suggerito = str(ultima_es["RPE / RIR"])
-        st.info(
-            f"💡 Ultimo riferimento su **{esercizio_corrente}** ({ultima_es['Data']}): "
-            f"**{peso_suggerito} kg × {reps_suggerite} rip** ({rpe_suggerito} · 1RM ~{ultima_es['1RM Stimato (kg)']} kg)"
-        )
-    else:
-        peso_suggerito = 20.0
-        reps_suggerite = 8
-        rpe_suggerito = OPZIONI_RPE[2]
-
-    rpe_idx = OPZIONI_RPE.index(rpe_suggerito) if rpe_suggerito in OPZIONI_RPE else 2
-
-    serie_oggi_atleta = df_dati[
-        (df_dati["Atleta"] == atleta) & (df_dati["Data"] == str(data))
-    ]
-    if not serie_oggi_atleta.empty:
-        ultima_oggi = serie_oggi_atleta.iloc[-1]
-        if st.button(
-            f"⚡ Copia ultima serie ({ultima_oggi['Esercizio']}: {ultima_oggi['Peso (kg)']} kg × {ultima_oggi['Ripetizioni']} rip)",
-            key="btn_copia_ultima_serie",
-            use_container_width=True,
-        ):
-            es_copia = str(ultima_oggi["Esercizio"])
-            sess_copia = str(ultima_oggi["Sessione"])
-            sett_copia = calcola_settimana_atleta(
-                str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
-            )
-            _s_nser = pd.to_numeric(
-                df_dati[
-                    (df_dati["Atleta"] == atleta)
-                    & (df_dati["Data"] == str(data))
-                    & (df_dati["Sessione"] == sess_copia)
-                    & (df_dati["Esercizio"] == es_copia)
-                ]["N_Serie"],
-                errors="coerce",
-            ).dropna()
-            n_ser_copia = int(_s_nser.max()) + 1 if not _s_nser.empty else 1
-            peso_c = float(ultima_oggi["Peso (kg)"])
-            reps_c = int(ultima_oggi["Ripetizioni"])
-            riga_copiata = pd.DataFrame(
-                [
-                    [
-                        atleta,
-                        sett_copia,
-                        sess_copia,
-                        es_copia,
-                        n_ser_copia,
-                        peso_c,
-                        1,
-                        reps_c,
-                        str(ultima_oggi["RPE / RIR"]),
-                        calcola_1rm(peso_c, reps_c),
-                        str(data),
-                        str(ultima_oggi["Note"]),
-                    ]
-                ],
-                columns=COLONNE_DATI,
-            )
-            df_dati = pd.concat([df_dati, riga_copiata], ignore_index=True)
-            salva_csv_sicuro(df_dati, FILE_DATI)
-            st.success(f"Copiata Serie {n_ser_copia} di {es_copia}!")
-            st.rerun()
-
-    _form_sig = f"{atleta}_{esercizio_corrente}_{sessione_corrente}_{prossima_serie}_{round(float(peso_suggerito), 2)}_{int(reps_suggerite)}"
-    with st.form("form_singola_serie", clear_on_submit=True):
-        s1, s2, s3, s4 = st.columns([1.1, 1.3, 1.3, 2.3])
-        with s1:
-            n_serie = st.number_input(
-                "Serie n°", min_value=1, step=1, value=int(prossima_serie), key=f"num_serie_{_form_sig}"
-            )
-        with s2:
-            peso = st.number_input(
-                "Peso (kg)", min_value=0.0, step=0.5, value=float(peso_suggerito), key=f"num_peso_{_form_sig}"
-            )
-        with s3:
-            reps = st.number_input(
-                "Ripetizioni", min_value=1, step=1, value=int(reps_suggerite), key=f"num_reps_{_form_sig}"
-            )
-        with s4:
-            rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key=f"sel_rpe_{_form_sig}")
-
-        note = st.text_input(
-            "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)",
-            key=f"txt_note_{_form_sig}",
-        )
-
-        if st.form_submit_button("✅ Salva serie", use_container_width=True):
-            _es_clean = str(esercizio_corrente).strip()
-            _sess_clean = str(sessione_corrente).strip()
-            if _es_clean and _sess_clean:
-                _peso_val = float(peso)
-                _reps_val = int(reps)
-                _nser_val = int(n_serie)
-                _data_str = str(data)
-                _date_pool = sorted(
-                    set(
-                        [str(d) for d in _df_ath_sess["Data"].dropna().tolist() if str(d)]
-                        + [_data_str]
-                    )
-                )
-                _sett_val = calcola_settimana_atleta(_data_str, giorni_sett_attuale, _date_pool)
-                rm_stimato = calcola_1rm(_peso_val, _reps_val)
-                tonnellaggio_serie = round(_peso_val * _reps_val, 1)
-                nuova_riga = pd.DataFrame(
-                    [
-                        [
-                            atleta,
-                            _sett_val,
-                            _sess_clean,
-                            _es_clean,
-                            _nser_val,
-                            _peso_val,
-                            1,
-                            _reps_val,
-                            rpe,
-                            rm_stimato,
-                            _data_str,
-                            note.strip(),
-                        ]
-                    ],
-                    columns=COLONNE_DATI,
-                )
-                df_dati = pd.concat([df_dati, nuova_riga], ignore_index=True)
-                salva_csv_sicuro(df_dati, FILE_DATI)
-                st.session_state[_msg_serie_key] = (
-                    f"Serie {_nser_val} salvata · {_es_clean}: {_peso_val:g} kg × {_reps_val} rip "
-                    f"({_sett_val} · Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"
-                )
-                st.rerun()
-            else:
-                st.warning("Inserisci correttamente la sessione e l'esercizio.")
-
-    if not serie_oggi_atleta.empty:
-        st.markdown(f"**📋 Riepilogo ordinato del {data}:**")
-        render_allenamento_leggibile(
-            serie_oggi_atleta,
-            df_diario[df_diario["Atleta"] == atleta],
-            df_scheda[df_scheda["Atleta"] == atleta],
-            consenti_modifica=True,
-            df_dati_full=df_dati,
-            df_diario_full=df_diario,
-            df_profilo_full=df_profilo,
-            giorni_sett_atleta=giorni_sett_attuale,
-            scope_key="oggi",
-        )
-
-def _rp_ath_sec_1():
-    _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
-    with _c_sh1:
-        st.markdown("#### 📋 Scheda di allenamento assegnata dal coach")
-        st.caption(
-            "Seleziona il giorno, espandi la seduta e registra le serie direttamente sull'esercizio."
-        )
-    _popup_open_k = f"wf_scheda_popup_open_{atleta}"
-    _popup_session_k = f"wf_scheda_popup_sessione_{atleta}"
-    if _popup_open_k not in st.session_state:
-        st.session_state[_popup_open_k] = False
-
-    with _c_sh2:
-        st.write("")
-        if hasattr(st, "dialog"):
-            if st.button("📋 Apri in pop-up", key=f"open_dlg_scheda_{atleta}", use_container_width=True):
-                st.session_state[_popup_open_k] = True
-                st.rerun()
-
-    if st.session_state.get(_popup_session_k):
-        st.caption(
-            f"Ultima seduta vista nel pop-up: **{st.session_state[_popup_session_k]}**. "
-            "Puoi consultare la scheda qui sotto e aprire **Carica serie** su ogni esercizio."
-        )
-
-    if hasattr(st, "dialog") and st.session_state.get(_popup_open_k, False):
-        @st.dialog(f"📋 Scheda Coach — {atleta.capitalize()}", width="large")
-        def _dialog_scheda_iniziale():
-            st.caption("Consulta la tua scheda assegnata e carica le serie direttamente dalla vista interattiva.")
-            _mia_d = df_scheda[df_scheda["Atleta"] == atleta].copy()
-            _g_d = None
-            if _mia_d.empty:
-                st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
-            else:
-                _sess_d = sorted(
-                    [x for x in _mia_d["Sessione"].dropna().astype(str).str.strip().unique() if x]
-                )
-                _g_d = st.selectbox("Giorno / seduta", _sess_d, key=f"dlg_giorno_{atleta}")
-                _sub_d = _mia_d[_mia_d["Sessione"].astype(str).str.strip() == _g_d]
-                for _, _r_d in _sub_d.iterrows():
-                    _s_d = str(_r_d.get("Serie Target", "")).strip()
-                    _rp_d = str(_r_d.get("Ripetizioni Target", "")).strip()
-                    _rc_d = str(_r_d.get("RPE / Recupero", "")).strip()
-                    _det_d = " · ".join([p for p in [f"{_s_d} serie" if _s_d else "", f"{_rp_d} rip" if _rp_d else "", f"Rec: {_rc_d}" if _rc_d else ""] if p])
-                    st.markdown(f"- **{_r_d.get('Esercizio', '')}**" + (f" — `{_det_d}`" if _det_d else ""))
-            if st.button("Chiudi e vai a Carica serie", key=f"close_dlg_scheda_{atleta}", use_container_width=True):
-                if _g_d:
-                    st.session_state[_popup_session_k] = _g_d
-                st.session_state[_popup_open_k] = False
-                st.rerun()
-        _dialog_scheda_iniziale()
-
-    mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
-    if not mia_scheda.empty:
-        mia_scheda["Ordine_num"] = pd.to_numeric(
-            mia_scheda.get("Ordine", 999), errors="coerce"
-        ).fillna(999)
-        mia_scheda["GruppoMuscolare"] = mia_scheda["Esercizio"].apply(
-            _classifica_gruppo_muscolare
-        )
-        ordine_gruppi_sch = [
-            "Petto",
-            "Dorso",
-            "Spalle",
-            "Gambe",
-            "Bicipiti",
-            "Tricipiti",
-            "Addome / Core",
-            "Altro",
-        ]
-        mia_scheda["_ord_g"] = mia_scheda["GruppoMuscolare"].apply(
-            lambda g: ordine_gruppi_sch.index(g) if g in ordine_gruppi_sch else 99
-        )
-        sessioni_disponibili = sorted(
-            [
-                x
-                for x in mia_scheda["Sessione"]
-                .dropna()
-                .astype(str)
-                .str.strip()
-                .unique()
-                if x
-            ]
-        )
-        if sessioni_disponibili:
-            giorno_scelto = st.selectbox(
-                "Seleziona giorno / seduta assegnata dal coach",
-                sessioni_disponibili,
-                key=f"ath_giorno_scheda_{atleta}",
-            )
-            g_sch = mia_scheda[
-                mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto
-            ].sort_values(by=["_ord_g", "Ordine_num", "Esercizio"])
-            with st.expander(
-                f"📋 Apri scheda: {giorno_scelto} ({len(g_sch)} esercizi)",
-                expanded=False,
-            ):
-                for grp_nome, grp_rows in g_sch.groupby(
-                    "GruppoMuscolare", sort=False
-                ):
-                    st.markdown(f"**{grp_nome}**")
-                    for _, r_es in grp_rows.iterrows():
-                        ser_v = str(r_es.get("Serie Target", "")).strip()
-                        rep_v = str(r_es.get("Ripetizioni Target", "")).strip()
-                        rec_v = str(r_es.get("RPE / Recupero", "")).strip()
-                        not_v = str(r_es.get("Note Scheda", "")).strip()
-                        dettagli = " · ".join(
-                            [
-                                p_x
-                                for p_x in [
-                                    f"{ser_v} serie" if ser_v else "",
-                                    f"{rep_v} rip" if rep_v else "",
-                                    f"Rec: {rec_v}" if rec_v else "",
-                                ]
-                                if p_x
-                            ]
-                        )
-                        st.markdown(
-                            f"- **{r_es.get('Esercizio', '')}**"
-                            + (f" — `{dettagli}`" if dettagli else "")
-                        )
-                        if not_v:
-                            st.caption(f"  📝 Note coach: {not_v}")
-                        _es_nome_s = str(r_es.get("Esercizio", "")).strip()
-                        _n_ser_target = 3
-                        try:
-                            _digits_s = "".join(ch for ch in ser_v if ch.isdigit())
-                            if _digits_s:
-                                _n_ser_target = max(1, min(12, int(_digits_s)))
-                        except Exception:
-                            _n_ser_target = 3
-                        with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
-                            _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
-                            _key_box_s = f"wf_qser_{_wf_k0}"
-                            with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
-                                _st_rows_s = []
-                                for _idx_sr in range(1, _n_ser_target + 1):
-                                    st.markdown(f"**Serie {_idx_sr}**")
-                                    _c_kg, _c_rp = st.columns(2)
-                                    with _c_kg:
-                                        _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
-                                        try:
-                                            _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
-                                        except ValueError:
-                                            _kg_v = 0.0
-                                    with _c_rp:
-                                        _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
-                                        try:
-                                            _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
-                                        except ValueError:
-                                            _rp_v = 0
-                                    _c_rpe, _c_nt = st.columns([1, 2])
-                                    with _c_rpe:
-                                        _rpe_v = st.text_input("RPE / RIR", value="", placeholder="es. 8", key=f"{_key_box_s}_rpe_{_idx_sr}")
-                                    with _c_nt:
-                                        _nt_v = st.text_input(f"Nota Serie {_idx_sr}", value="", placeholder="Facoltativa...", key=f"{_key_box_s}_nt_{_idx_sr}")
-                                    _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
-                                _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
-                                if _sub_s:
-                                    _righe_da_salvare = [
-                                        x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
-                                    ]
-                                    if not _righe_da_salvare:
-                                        st.warning("Compila almeno una serie prima di salvare.")
-                                    else:
-                                        _ath_clean_s = str(atleta).strip().lower()
-                                        _dt_rif_s = str(data) if "data" in locals() and data else str(datetime.date.today())
-                                        _sess_rif_s = str(giorno_scelto).strip()
-                                        _es_rif_s = str(_es_nome_s).strip()
-                                        _ath_pool_s = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s]
-                                        _dt_pool_s = sorted(
-                                            set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_rif_s])
-                                        )
-                                        _sett_s = calcola_settimana_atleta(_dt_rif_s, giorni_sett_attuale, _dt_pool_s)
-                                        _mask_es_esist = (
-                                            (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s)
-                                            & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
-                                            & (df_dati["Sessione"].astype(str).str.strip() == _sess_rif_s)
-                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
-                                        )
-                                        _max_ns_s = pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max()
-                                        _n_esist_s = int(_max_ns_s) if pd.notna(_max_ns_s) else 0
-                                        _nuove_righe_list = []
-                                        for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
-                                            _ns_num = _n_esist_s + _offset_i
-                                            _rm_s = calcola_1rm(_p_kg, _p_rp)
-                                            _nuove_righe_list.append([
-                                                _ath_clean_s,
-                                                _sett_s,
-                                                _sess_rif_s,
-                                                _es_rif_s,
-                                                _ns_num,
-                                                _p_kg,
-                                                1,
-                                                _p_rp,
-                                                _p_rpe,
-                                                _rm_s,
-                                                _dt_rif_s,
-                                                _p_nt,
-                                            ])
-                                        _nuove_df_list = _nuove_righe_list
-                                        df_dati = pd.concat([df_dati, pd.DataFrame(_nuove_righe_list, columns=COLONNE_DATI)], ignore_index=True)
-                                        salva_csv_sicuro(df_dati, FILE_DATI)
-                                        st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                        if "_msg_serie_key" in locals():
-                                            st.session_state[_msg_serie_key] = f"Salvate {len(_nuove_df_list)} serie per {_es_rif_s} ({_sett_s} · {_dt_rif_s})."
-                                        st.rerun()
-    else:
-        st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
-
-def _rp_ath_sec_2():
-    with st.form("feedback_sessione", clear_on_submit=True):
-        st.markdown("#### Valutazione della singola sessione")
-
-        s_col1, s_col2 = st.columns(2)
-        with s_col1:
-            data_sessione = st.date_input(
-                "Giorno della sessione", value=datetime.date.today()
-            )
-        with s_col2:
-            sessione_fb = st.selectbox("Sessione", opzioni_sessioni, key="wf_sessione_3632")
-
-        sessione_fb_custom = ""
-        if sessione_fb == "Sessione Personalizzata...":
-            sessione_fb_custom = st.text_input("Nome sessione personalizzata")
-
-        v1, v2, v3, v4 = st.columns(4)
-        with v1:
-            voto_allenamento = st.slider("Voto (1–10)", 1, 10, 8)
-        with v2:
-            fatica = st.slider("Fatica (1–10)", 1, 10, 5)
-        with v3:
-            stress = st.slider("Stress (1–10)", 1, 10, 4)
-        with v4:
-            sonno = st.slider("Sonno (1–10)", 1, 10, 7)
-
-        note_coach = st.text_area(
-            "Note per il coach (sensazioni, eventuali fastidi, richieste sulla scheda)",
-            height=95,
-        )
-
-        if st.form_submit_button(
-            "💾 Salva feedback sessione", use_container_width=True
-        ):
-            sess_fb_fin = (
-                sessione_fb_custom.strip()
-                if sessione_fb == "Sessione Personalizzata..."
-                else sessione_fb
-            )
-            sett_sess = calcola_settimana_atleta(
-                str(data_sessione),
-                giorni_sett_attuale,
-                date_atleta_lista + [str(data_sessione)],
-            )
-            nuovo_fb = pd.DataFrame(
-                [
-                    [
-                        atleta,
-                        sett_sess,
-                        str(data_sessione),
-                        sess_fb_fin or "Sessione 1",
-                        int(voto_allenamento),
-                        int(fatica),
-                        int(stress),
-                        int(sonno),
-                        note_coach.strip(),
-                    ]
-                ],
-                columns=COLONNE_DIARIO,
-            )
-            df_diario = pd.concat([df_diario, nuovo_fb], ignore_index=True)
-            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-                df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-            )
-            salva_csv_sicuro(df_diario, FILE_DIARIO)
-            st.success("Feedback della sessione e note al coach salvati!")
-            st.rerun()
-
-    miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
-    if not miei_diari.empty:
-        st.markdown("#### Storico valutazioni sessione")
-        st.dataframe(
-            miei_diari.drop(columns=["Atleta"]).sort_values(
-                by="Data", ascending=False
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-def _rp_ath_sec_3():
-    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
-    altezza_default = (
-        int(miei_prof.iloc[-1]["Altezza (cm)"])
-        if not miei_prof.empty and int(miei_prof.iloc[-1]["Altezza (cm)"]) > 0
-        else 175
-    )
-    peso_default = (
-        float(miei_prof.iloc[-1]["Peso Corporeo (kg)"])
-        if not miei_prof.empty
-        and float(miei_prof.iloc[-1]["Peso Corporeo (kg)"]) > 0
-        else 75.0
-    )
-
-    with st.form("form_profilo_benessere", clear_on_submit=False):
-        st.markdown("#### Dati fisici, appetito e stato digestivo")
-
-        p1, p2, p3 = st.columns(3)
-        with p1:
-            data_check = st.date_input(
-                "Data rilevazione", value=datetime.date.today()
-            )
-        with p2:
-            peso_corporeo = st.number_input(
-                "Peso corporeo (kg)",
-                min_value=30.0,
-                max_value=250.0,
-                step=0.1,
-                value=peso_default,
-            )
-        with p3:
-            altezza_cm = st.number_input(
-                "Altezza (cm)",
-                min_value=120,
-                max_value=230,
-                step=1,
-                value=altezza_default,
-            )
-
-        b1, b2 = st.columns([1.2, 1.8])
-        with b1:
-            fame = st.slider("Livello di fame (1–10)", 1, 10, 6)
-        with b2:
-            problemi_digestivi = st.selectbox(
-                "Problemi digestivi",
-                [
-                    "Nessuno (digestione regolare)",
-                    "Gonfiore addominale",
-                    "Pesantezza post-pasto",
-                    "Reflusso / acidità",
-                    "Nausea / scarso appetito",
-                    "Irregolarità intestinale",
-                    "Altro (specifica sotto)",
-                ],
-            )
-
-        dettagli_digestione = st.text_area(
-            "Note su fame, pasti o digestione (es. orari, alimenti che danno fastidio)",
-            height=80,
-        )
-        st.markdown("#### 📐 Misure Corporee (cm)")
-        mc1, mc2 = st.columns(2)
-        with mc1:
-            mis_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mv_{atleta}")
-            mis_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mt_{atleta}")
-            mis_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=0.0, step=0.5, key=f"mc_{atleta}")
-        with mc2:
-            mis_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mf_{atleta}")
-            mis_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=0.0, step=0.5, key=f"mb_{atleta}")
-            mis_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=0.0, step=0.5, key=f"mk_{atleta}")
-        note_misure = st.text_input("Note misure", key=f"mn_{atleta}")
-
-        if st.form_submit_button(
-            "📌 Salva check, benessere & misure", use_container_width=True
-        ):
-            sett_check = calcola_settimana_atleta(
-                str(data_check),
-                giorni_sett_attuale,
-                date_atleta_lista + [str(data_check)],
-            )
-            nuovo_prof = pd.DataFrame(
-                [
-                    [
-                        atleta,
-                        str(data_check),
-                        sett_check,
-                        float(peso_corporeo),
-                        int(altezza_cm),
-                        int(fame),
-                        problemi_digestivi,
-                        dettagli_digestione.strip(),
-                        float(mis_vita),
-                        float(mis_fianchi),
-                        float(mis_torace),
-                        float(mis_braccio),
-                        float(mis_coscia),
-                        float(mis_collo),
-                        note_misure.strip(),
-                    ]
-                ],
-                columns=COLONNE_PROFILO,
-            )
-            df_profilo = pd.concat([df_profilo, nuovo_prof], ignore_index=True)
-            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-                df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
-            )
-            salva_csv_sicuro(df_profilo, FILE_PROFILO)
-            st.success("Check fisico e digestivo salvato con successo!")
-            st.rerun()
-
-    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
-    if not miei_prof.empty:
-        ultimo = miei_prof.iloc[-1]
-        bmi = (
-            round(
-                ultimo["Peso Corporeo (kg)"]
-                / ((ultimo["Altezza (cm)"] / 100.0) ** 2),
-                1,
-            )
-            if ultimo["Altezza (cm)"] > 0
-            else 0.0
-        )
-        c_p1, c_p2, c_p3, c_p4 = st.columns(4)
-        with c_p1:
-            st.metric("Ultimo peso", f"{ultimo['Peso Corporeo (kg)']} kg")
-        with c_p2:
-            st.metric("Altezza", f"{ultimo['Altezza (cm)']} cm")
-        with c_p3:
-            st.metric("BMI indicativo", f"{bmi}")
-        with c_p4:
-            st.metric("Fame", f"{ultimo['Fame (1-10)']}/10")
-
-        if len(miei_prof) > 1:
-            grafico_mobile_pulito(miei_prof.sort_values("Data")[["Data", "Peso Corporeo (kg)"]], "Peso Corporeo (kg)", "Peso (kg)")
-
-        st.dataframe(
-            miei_prof.drop(columns=["Atleta"]).sort_values(
-                by="Data", ascending=False
-            ),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-def _rp_ath_sec_4():
-    st.markdown("### 💬 Chat Privata con il Coach")
-    st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
-    df_chat = render_thread_chat(
-        df_chat,
-        atleta,
-        chiave_prefisso=f"ath_chat_{atleta}",
-        consenti_elimina=False,
-    )
-    with st.form(f"form_chat_atleta_{atleta}", clear_on_submit=True):
-        msg_ath_in = st.text_area(
-            "Il tuo messaggio per il coach",
-            height=80,
-            placeholder="Chiedi chiarimenti sulla scheda, sui macro, su un esercizio o aggiorna su come ti senti...",
-        )
-        if st.form_submit_button("📤 Invia al coach", use_container_width=True):
-            if msg_ath_in.strip():
-                now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-                nuova_m = pd.DataFrame(
-                    [
-                        [
-                            now_str,
-                            atleta,
-                            atleta,
-                            "atleta",
-                            msg_ath_in.strip(),
-                        ]
-                    ],
-                    columns=COLONNE_CHAT,
-                )
-                df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
-                salva_csv_sicuro(df_chat, FILE_CHAT)
-                st.rerun()
-            else:
-                st.warning("Scrivi un messaggio prima di inviare.")
-
-def _rp_ath_sec_5():
-    st.markdown("### 👤 Il mio Profilo")
-    mask_p = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
-    avatar_att = ""
-    stato_att = "Attivo"
-    scad_att = ""
-    email_att = ""
-    if mask_p.any():
-        riga_p = df_utenti.loc[mask_p].iloc[0]
-        avatar_att = str(riga_p.get("Avatar", "") or "").strip()
-        stato_att = str(riga_p.get("Stato", "Attivo") or "Attivo").strip()
-        scad_att = str(riga_p.get("ScadenzaAbbonamento", "") or riga_p.get("Scadenza", "") or "").strip()
-        email_att = str(riga_p.get("Email", "") or "").strip()
-
-    iniziali = "".join([w[0].upper() for w in str(atleta).replace("_", " ").split() if w])[:2] or "AT"
-    if avatar_att.startswith("data:image/"):
-        avatar_html = f'<img src="{avatar_att}" style="width:76px;height:76px;border-radius:14px;object-fit:cover;border:2px solid var(--primary, #E11D48);" />'
-    else:
-        avatar_html = (
-            f'<div style="width:76px;height:76px;border-radius:14px;display:flex;align-items:center;'
-            f'justify-content:center;font-weight:700;font-size:1.35rem;background:rgba(225,29,72,0.16);'
-            f'border:2px solid var(--primary, #E11D48);">{iniziali}</div>'
-        )
-
-    st.markdown(
-        f"""
-        <div class="rp-card-soft" style="display:flex;align-items:center;gap:14px;">
-            {avatar_html}
-            <div>
-                <div style="font-size:1.15rem;font-weight:700;letter-spacing:0.03em;">{str(atleta).upper()}</div>
-                <div style="opacity:0.8;font-size:0.9rem;">@{str(atleta).lower()} • Stato: {stato_att}</div>
-                {f'<div style="opacity:0.75;font-size:0.85rem;">Email: {email_att}</div>' if email_att else ''}
-                {f'<div style="opacity:0.75;font-size:0.85rem;">Scadenza: {scad_att}</div>' if scad_att else ''}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    with st.expander("🖼️ Immagine profilo", expanded=not bool(avatar_att)):
-        up_avatar = st.file_uploader(
-            "Carica o aggiorna la tua foto profilo",
-            type=["png", "jpg", "jpeg", "webp"],
-            key=f"up_avatar_{atleta}",
-        )
-        c_av1, c_av2 = st.columns([2, 1])
-        with c_av1:
-            if st.button("Salva foto profilo", key=f"btn_save_avatar_{atleta}", use_container_width=True):
-                if up_avatar is not None and mask_p.any():
-                    b64_img = _componi_avatar_base64(up_avatar)
-                    df_utenti.loc[mask_p, "Avatar"] = b64_img
-                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
-                    st.success("Foto profilo aggiornata!")
-                    st.rerun()
-                else:
-                    st.warning("Seleziona prima un'immagine.")
-        with c_av2:
-            if avatar_att and st.button("Rimuovi", key=f"btn_del_avatar_{atleta}", use_container_width=True):
-                if mask_p.any():
-                    df_utenti.loc[mask_p, "Avatar"] = ""
-                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
-                    st.success("Foto profilo rimossa.")
-                    st.rerun()
-
-def _rp_ath_sec_6():
-    _cp_view = _carica_profilo_coach()
-    st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
-    if _cp_view.get('avatar_b64'):
-        st.markdown(f'<img src="{_normalizza_avatar_src(_cp_view["avatar_b64"])}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
-    elif Path('logo_rp.jpg').exists():
-        st.image('logo_rp.jpg', width=120)
-    st.markdown(f"#### {_cp_view.get('nome', 'RP Coaching')} — {_cp_view.get('titolo', 'Il tuo Coach')}")
-    if _cp_view.get('bio'):
-        st.caption(_cp_view['bio'])
-    _wa_raw = ''.join(ch for ch in str(_cp_view.get('whatsapp', '') or '') if ch.isdigit())
-    _ig_raw = str(_cp_view.get('instagram', '') or '').strip().lstrip('@')
-    _em_raw = str(_cp_view.get('email', '') or '').strip()
-    _contatti_items = []
-    if _wa_raw:
-        _contatti_items.append(f'• WhatsApp: <a href="https://wa.me/{_wa_raw}" target="_blank">Scrivimi su WhatsApp</a>')
-    if _ig_raw:
-        _contatti_items.append(f'• Instagram: <a href="https://instagram.com/{_ig_raw}" target="_blank">@{_ig_raw}</a>')
-    if _em_raw:
-        _contatti_items.append(f'• Email: <a href="mailto:{_em_raw}">{_em_raw}</a>')
-    _contatti_html = '<br/>'.join(_contatti_items) if _contatti_items else 'Contatti non impostati'
-    st.markdown(
-        f"""
-        <div class="rp-card-soft">
-            <strong>Contatti diretti</strong><br/>
-            <small>{_contatti_html}</small>
-        </div>
-        <div class="rp-card-soft">
-            <strong>Versione Piattaforma</strong><br/>
-            <small>RP Coaching Web App • Edizione 2026</small>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
 import base64
 import datetime
 import hashlib
@@ -4899,10 +4093,819 @@ button[data-baseweb=\"tab\"] {
         ]
     )
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
+
+def _rp_ath_sec_0():
+    global df_dati
+    st.markdown("#### Inserimento rapido e qualitativo delle serie")
+
+    top1, top2 = st.columns([2, 3])
+    with top1:
+        data = st.date_input(
+            "Giorno allenamento",
+            value=datetime.date.today(),
+            key=f"data_allenamento_serie_{atleta}",
+        )
+    _msg_serie_key = f"__last_serie_msg_{atleta}"
+    if st.session_state.get(_msg_serie_key):
+        st.success(st.session_state.pop(_msg_serie_key))
+    _df_ath_sess = (
+        df_dati[df_dati["Atleta"] == atleta]
+        if not df_dati.empty
+        else pd.DataFrame(columns=COLONNE_DATI)
+    )
+    _sess_sugg, _sess_idx = suggerisci_sessione_successiva(
+        _df_ath_sess, str(data), giorni_sett_attuale, opzioni_sessioni
+    )
+    with top2:
+        scelta_sessione = st.selectbox("Sessione", opzioni_sessioni, index=_sess_idx, key="wf_sessione_3330")
+
+    sessione_personalizzata = ""
+    if scelta_sessione == "Sessione Personalizzata...":
+        sessione_personalizzata = st.text_input(
+            "Scrivi il nome della sessione (es. Giorno 3 - Spinta & Spalle)"
+        )
+
+    sessione_corrente = (
+        sessione_personalizzata.strip()
+        if scelta_sessione == "Sessione Personalizzata..."
+        else scelta_sessione
+    )
+    settimana_calcolata = calcola_settimana_atleta(
+        str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
+    )
+    st.caption(
+        f"🗓️ **{settimana_calcolata}** · Sessione: **{sessione_corrente or '—'}**"
+    )
+
+    c_ricerca, c_es = st.columns([1.4, 2.6])
+    with c_ricerca:
+        filtro_es_testo = st.text_input(
+            "🔍 Filtra esercizio", placeholder="es. leg press, panca..."
+        ).strip().lower()
+
+    esercizi_filtrati = [
+        e
+        for e in LISTA_ESERCIZI_ESTESA
+        if not filtro_es_testo
+        or filtro_es_testo in e.lower()
+        or e == "Altro (scrivi tu...)"
+    ]
+    if not esercizi_filtrati:
+        esercizi_filtrati = ["Altro (scrivi tu...)"]
+
+    with c_es:
+        scelta_esercizio = st.selectbox("Esercizio", esercizi_filtrati, key="wf_esercizio_3367")
+
+    esercizio_personalizzato = ""
+    if scelta_esercizio == "Altro (scrivi tu...)":
+        esercizio_personalizzato = st.text_input(
+            "Scrivi il nome dell'esercizio personalizzato"
+        )
+
+    esercizio_corrente = (
+        esercizio_personalizzato.strip()
+        if scelta_esercizio == "Altro (scrivi tu...)"
+        else scelta_esercizio
+    )
+
+    storico_es = df_dati[
+        (df_dati["Atleta"] == atleta) & (df_dati["Esercizio"] == esercizio_corrente)
+    ].sort_values(by=["Data", "N_Serie"])
+
+    serie_gia_fatte = storico_es[
+        (storico_es["Data"] == str(data))
+        & (storico_es["Sessione"] == sessione_corrente)
+    ]
+    prossima_serie = (
+        int(serie_gia_fatte["N_Serie"].max()) + 1
+        if not serie_gia_fatte.empty
+        else 1
+    )
+
+    if not storico_es.empty:
+        ultima_es = storico_es.iloc[-1]
+        peso_suggerito = float(ultima_es["Peso (kg)"])
+        reps_suggerite = (
+            int(ultima_es["Ripetizioni"]) if int(ultima_es["Ripetizioni"]) > 0 else 8
+        )
+        rpe_suggerito = str(ultima_es["RPE / RIR"])
+        st.info(
+            f"💡 Ultimo riferimento su **{esercizio_corrente}** ({ultima_es['Data']}): "
+            f"**{peso_suggerito} kg × {reps_suggerite} rip** ({rpe_suggerito} · 1RM ~{ultima_es['1RM Stimato (kg)']} kg)"
+        )
+    else:
+        peso_suggerito = 20.0
+        reps_suggerite = 8
+        rpe_suggerito = OPZIONI_RPE[2]
+
+    rpe_idx = OPZIONI_RPE.index(rpe_suggerito) if rpe_suggerito in OPZIONI_RPE else 2
+
+    serie_oggi_atleta = df_dati[
+        (df_dati["Atleta"] == atleta) & (df_dati["Data"] == str(data))
+    ]
+    if not serie_oggi_atleta.empty:
+        ultima_oggi = serie_oggi_atleta.iloc[-1]
+        if st.button(
+            f"⚡ Copia ultima serie ({ultima_oggi['Esercizio']}: {ultima_oggi['Peso (kg)']} kg × {ultima_oggi['Ripetizioni']} rip)",
+            key="btn_copia_ultima_serie",
+            use_container_width=True,
+        ):
+            es_copia = str(ultima_oggi["Esercizio"])
+            sess_copia = str(ultima_oggi["Sessione"])
+            sett_copia = calcola_settimana_atleta(
+                str(data), giorni_sett_attuale, date_atleta_lista + [str(data)]
+            )
+            _s_nser = pd.to_numeric(
+                df_dati[
+                    (df_dati["Atleta"] == atleta)
+                    & (df_dati["Data"] == str(data))
+                    & (df_dati["Sessione"] == sess_copia)
+                    & (df_dati["Esercizio"] == es_copia)
+                ]["N_Serie"],
+                errors="coerce",
+            ).dropna()
+            n_ser_copia = int(_s_nser.max()) + 1 if not _s_nser.empty else 1
+            peso_c = float(ultima_oggi["Peso (kg)"])
+            reps_c = int(ultima_oggi["Ripetizioni"])
+            riga_copiata = pd.DataFrame(
+                [
+                    [
+                        atleta,
+                        sett_copia,
+                        sess_copia,
+                        es_copia,
+                        n_ser_copia,
+                        peso_c,
+                        1,
+                        reps_c,
+                        str(ultima_oggi["RPE / RIR"]),
+                        calcola_1rm(peso_c, reps_c),
+                        str(data),
+                        str(ultima_oggi["Note"]),
+                    ]
+                ],
+                columns=COLONNE_DATI,
+            )
+            df_dati = pd.concat([df_dati, riga_copiata], ignore_index=True)
+            salva_csv_sicuro(df_dati, FILE_DATI)
+            st.success(f"Copiata Serie {n_ser_copia} di {es_copia}!")
+            st.rerun()
+
+    _form_sig = f"{atleta}_{esercizio_corrente}_{sessione_corrente}_{prossima_serie}_{round(float(peso_suggerito), 2)}_{int(reps_suggerite)}"
+    with st.form("form_singola_serie", clear_on_submit=True):
+        s1, s2, s3, s4 = st.columns([1.1, 1.3, 1.3, 2.3])
+        with s1:
+            n_serie = st.number_input(
+                "Serie n°", min_value=1, step=1, value=int(prossima_serie), key=f"num_serie_{_form_sig}"
+            )
+        with s2:
+            peso = st.number_input(
+                "Peso (kg)", min_value=0.0, step=0.5, value=float(peso_suggerito), key=f"num_peso_{_form_sig}"
+            )
+        with s3:
+            reps = st.number_input(
+                "Ripetizioni", min_value=1, step=1, value=int(reps_suggerite), key=f"num_reps_{_form_sig}"
+            )
+        with s4:
+            rpe = st.selectbox("RPE / RIR", OPZIONI_RPE, index=rpe_idx, key=f"sel_rpe_{_form_sig}")
+
+        note = st.text_input(
+            "Nota qualitativa (es. controllo eccentrica 3'', fermo al petto, ultimo set tirato)",
+            key=f"txt_note_{_form_sig}",
+        )
+
+        if st.form_submit_button("✅ Salva serie", use_container_width=True):
+            _es_clean = str(esercizio_corrente).strip()
+            _sess_clean = str(sessione_corrente).strip()
+            if _es_clean and _sess_clean:
+                _peso_val = float(peso)
+                _reps_val = int(reps)
+                _nser_val = int(n_serie)
+                _data_str = str(data)
+                _date_pool = sorted(
+                    set(
+                        [str(d) for d in _df_ath_sess["Data"].dropna().tolist() if str(d)]
+                        + [_data_str]
+                    )
+                )
+                _sett_val = calcola_settimana_atleta(_data_str, giorni_sett_attuale, _date_pool)
+                rm_stimato = calcola_1rm(_peso_val, _reps_val)
+                tonnellaggio_serie = round(_peso_val * _reps_val, 1)
+                nuova_riga = pd.DataFrame(
+                    [
+                        [
+                            atleta,
+                            _sett_val,
+                            _sess_clean,
+                            _es_clean,
+                            _nser_val,
+                            _peso_val,
+                            1,
+                            _reps_val,
+                            rpe,
+                            rm_stimato,
+                            _data_str,
+                            note.strip(),
+                        ]
+                    ],
+                    columns=COLONNE_DATI,
+                )
+                df_dati = pd.concat([df_dati, nuova_riga], ignore_index=True)
+                salva_csv_sicuro(df_dati, FILE_DATI)
+                st.session_state[_msg_serie_key] = (
+                    f"Serie {_nser_val} salvata · {_es_clean}: {_peso_val:g} kg × {_reps_val} rip "
+                    f"({_sett_val} · Volume serie: {tonnellaggio_serie:g} kg · 1RM stimato: {rm_stimato} kg)"
+                )
+                st.rerun()
+            else:
+                st.warning("Inserisci correttamente la sessione e l'esercizio.")
+
+    if not serie_oggi_atleta.empty:
+        st.markdown(f"**📋 Riepilogo ordinato del {data}:**")
+        render_allenamento_leggibile(
+            serie_oggi_atleta,
+            df_diario[df_diario["Atleta"] == atleta],
+            df_scheda[df_scheda["Atleta"] == atleta],
+            consenti_modifica=True,
+            df_dati_full=df_dati,
+            df_diario_full=df_diario,
+            df_profilo_full=df_profilo,
+            giorni_sett_atleta=giorni_sett_attuale,
+            scope_key="oggi",
+        )
+
+def _rp_ath_sec_1():
+    global df_dati
+    _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
+    with _c_sh1:
+        st.markdown("#### 📋 Scheda di allenamento assegnata dal coach")
+        st.caption(
+            "Seleziona il giorno, espandi la seduta e registra le serie direttamente sull'esercizio."
+        )
+    _popup_open_k = f"wf_scheda_popup_open_{atleta}"
+    _popup_session_k = f"wf_scheda_popup_sessione_{atleta}"
+    if _popup_open_k not in st.session_state:
+        st.session_state[_popup_open_k] = False
+
+    with _c_sh2:
+        st.write("")
+        if hasattr(st, "dialog"):
+            if st.button("📋 Apri in pop-up", key=f"open_dlg_scheda_{atleta}", use_container_width=True):
+                st.session_state[_popup_open_k] = True
+                st.rerun()
+
+    if st.session_state.get(_popup_session_k):
+        st.caption(
+            f"Ultima seduta vista nel pop-up: **{st.session_state[_popup_session_k]}**. "
+            "Puoi consultare la scheda qui sotto e aprire **Carica serie** su ogni esercizio."
+        )
+
+    if hasattr(st, "dialog") and st.session_state.get(_popup_open_k, False):
+        @st.dialog(f"📋 Scheda Coach — {atleta.capitalize()}", width="large")
+        def _dialog_scheda_iniziale():
+            st.caption("Consulta la tua scheda assegnata e carica le serie direttamente dalla vista interattiva.")
+            _mia_d = df_scheda[df_scheda["Atleta"] == atleta].copy()
+            _g_d = None
+            if _mia_d.empty:
+                st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
+            else:
+                _sess_d = sorted(
+                    [x for x in _mia_d["Sessione"].dropna().astype(str).str.strip().unique() if x]
+                )
+                _g_d = st.selectbox("Giorno / seduta", _sess_d, key=f"dlg_giorno_{atleta}")
+                _sub_d = _mia_d[_mia_d["Sessione"].astype(str).str.strip() == _g_d]
+                for _, _r_d in _sub_d.iterrows():
+                    _s_d = str(_r_d.get("Serie Target", "")).strip()
+                    _rp_d = str(_r_d.get("Ripetizioni Target", "")).strip()
+                    _rc_d = str(_r_d.get("RPE / Recupero", "")).strip()
+                    _det_d = " · ".join([p for p in [f"{_s_d} serie" if _s_d else "", f"{_rp_d} rip" if _rp_d else "", f"Rec: {_rc_d}" if _rc_d else ""] if p])
+                    st.markdown(f"- **{_r_d.get('Esercizio', '')}**" + (f" — `{_det_d}`" if _det_d else ""))
+            if st.button("Chiudi e vai a Carica serie", key=f"close_dlg_scheda_{atleta}", use_container_width=True):
+                if _g_d:
+                    st.session_state[_popup_session_k] = _g_d
+                st.session_state[_popup_open_k] = False
+                st.rerun()
+        _dialog_scheda_iniziale()
+
+    mia_scheda = df_scheda[df_scheda["Atleta"] == atleta].copy()
+    if not mia_scheda.empty:
+        mia_scheda["Ordine_num"] = pd.to_numeric(
+            mia_scheda.get("Ordine", 999), errors="coerce"
+        ).fillna(999)
+        mia_scheda["GruppoMuscolare"] = mia_scheda["Esercizio"].apply(
+            _classifica_gruppo_muscolare
+        )
+        ordine_gruppi_sch = [
+            "Petto",
+            "Dorso",
+            "Spalle",
+            "Gambe",
+            "Bicipiti",
+            "Tricipiti",
+            "Addome / Core",
+            "Altro",
+        ]
+        mia_scheda["_ord_g"] = mia_scheda["GruppoMuscolare"].apply(
+            lambda g: ordine_gruppi_sch.index(g) if g in ordine_gruppi_sch else 99
+        )
+        sessioni_disponibili = sorted(
+            [
+                x
+                for x in mia_scheda["Sessione"]
+                .dropna()
+                .astype(str)
+                .str.strip()
+                .unique()
+                if x
+            ]
+        )
+        if sessioni_disponibili:
+            giorno_scelto = st.selectbox(
+                "Seleziona giorno / seduta assegnata dal coach",
+                sessioni_disponibili,
+                key=f"ath_giorno_scheda_{atleta}",
+            )
+            g_sch = mia_scheda[
+                mia_scheda["Sessione"].astype(str).str.strip() == giorno_scelto
+            ].sort_values(by=["_ord_g", "Ordine_num", "Esercizio"])
+            with st.expander(
+                f"📋 Apri scheda: {giorno_scelto} ({len(g_sch)} esercizi)",
+                expanded=False,
+            ):
+                for grp_nome, grp_rows in g_sch.groupby(
+                    "GruppoMuscolare", sort=False
+                ):
+                    st.markdown(f"**{grp_nome}**")
+                    for _, r_es in grp_rows.iterrows():
+                        ser_v = str(r_es.get("Serie Target", "")).strip()
+                        rep_v = str(r_es.get("Ripetizioni Target", "")).strip()
+                        rec_v = str(r_es.get("RPE / Recupero", "")).strip()
+                        not_v = str(r_es.get("Note Scheda", "")).strip()
+                        dettagli = " · ".join(
+                            [
+                                p_x
+                                for p_x in [
+                                    f"{ser_v} serie" if ser_v else "",
+                                    f"{rep_v} rip" if rep_v else "",
+                                    f"Rec: {rec_v}" if rec_v else "",
+                                ]
+                                if p_x
+                            ]
+                        )
+                        st.markdown(
+                            f"- **{r_es.get('Esercizio', '')}**"
+                            + (f" — `{dettagli}`" if dettagli else "")
+                        )
+                        if not_v:
+                            st.caption(f"  📝 Note coach: {not_v}")
+                        _es_nome_s = str(r_es.get("Esercizio", "")).strip()
+                        _n_ser_target = 3
+                        try:
+                            _digits_s = "".join(ch for ch in ser_v if ch.isdigit())
+                            if _digits_s:
+                                _n_ser_target = max(1, min(12, int(_digits_s)))
+                        except Exception:
+                            _n_ser_target = 3
+                        with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
+                            _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
+                            _key_box_s = f"wf_qser_{_wf_k0}"
+                            with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
+                                _st_rows_s = []
+                                for _idx_sr in range(1, _n_ser_target + 1):
+                                    st.markdown(f"**Serie {_idx_sr}**")
+                                    _c_kg, _c_rp = st.columns(2)
+                                    with _c_kg:
+                                        _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
+                                        try:
+                                            _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
+                                        except ValueError:
+                                            _kg_v = 0.0
+                                    with _c_rp:
+                                        _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
+                                        try:
+                                            _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
+                                        except ValueError:
+                                            _rp_v = 0
+                                    _c_rpe, _c_nt = st.columns([1, 2])
+                                    with _c_rpe:
+                                        _rpe_v = st.text_input("RPE / RIR", value="", placeholder="es. 8", key=f"{_key_box_s}_rpe_{_idx_sr}")
+                                    with _c_nt:
+                                        _nt_v = st.text_input(f"Nota Serie {_idx_sr}", value="", placeholder="Facoltativa...", key=f"{_key_box_s}_nt_{_idx_sr}")
+                                    _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
+                                _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
+                                if _sub_s:
+                                    _righe_da_salvare = [
+                                        x for x in _st_rows_s if (x[1] > 0 or x[2] > 0 or x[3] or x[4])
+                                    ]
+                                    if not _righe_da_salvare:
+                                        st.warning("Compila almeno una serie prima di salvare.")
+                                    else:
+                                        _ath_clean_s = str(atleta).strip().lower()
+                                        _dt_rif_s = str(data) if "data" in locals() and data else str(datetime.date.today())
+                                        _sess_rif_s = str(giorno_scelto).strip()
+                                        _es_rif_s = str(_es_nome_s).strip()
+                                        _ath_pool_s = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s]
+                                        _dt_pool_s = sorted(
+                                            set([str(d) for d in _ath_pool_s["Data"].dropna().tolist() if str(d)] + [_dt_rif_s])
+                                        )
+                                        _sett_s = calcola_settimana_atleta(_dt_rif_s, giorni_sett_attuale, _dt_pool_s)
+                                        _mask_es_esist = (
+                                            (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_clean_s)
+                                            & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_rif_s[:10])
+                                            & (df_dati["Sessione"].astype(str).str.strip() == _sess_rif_s)
+                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_rif_s.lower())
+                                        )
+                                        _max_ns_s = pd.to_numeric(df_dati.loc[_mask_es_esist, "N_Serie"], errors="coerce").max()
+                                        _n_esist_s = int(_max_ns_s) if pd.notna(_max_ns_s) else 0
+                                        _nuove_righe_list = []
+                                        for _offset_i, (_, _p_kg, _p_rp, _p_rpe, _p_nt) in enumerate(_righe_da_salvare, start=1):
+                                            _ns_num = _n_esist_s + _offset_i
+                                            _rm_s = calcola_1rm(_p_kg, _p_rp)
+                                            _nuove_righe_list.append([
+                                                _ath_clean_s,
+                                                _sett_s,
+                                                _sess_rif_s,
+                                                _es_rif_s,
+                                                _ns_num,
+                                                _p_kg,
+                                                1,
+                                                _p_rp,
+                                                _p_rpe,
+                                                _rm_s,
+                                                _dt_rif_s,
+                                                _p_nt,
+                                            ])
+                                        _nuove_df_list = _nuove_righe_list
+                                        df_dati = pd.concat([df_dati, pd.DataFrame(_nuove_righe_list, columns=COLONNE_DATI)], ignore_index=True)
+                                        salva_csv_sicuro(df_dati, FILE_DATI)
+                                        st.session_state.pop("__gs_cache_carichi_atleti", None)
+                                        if "_msg_serie_key" in locals():
+                                            st.session_state[_msg_serie_key] = f"Salvate {len(_nuove_df_list)} serie per {_es_rif_s} ({_sett_s} · {_dt_rif_s})."
+                                        st.rerun()
+    else:
+        st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
+
+def _rp_ath_sec_2():
+    with st.form("feedback_sessione", clear_on_submit=True):
+        st.markdown("#### Valutazione della singola sessione")
+
+        s_col1, s_col2 = st.columns(2)
+        with s_col1:
+            data_sessione = st.date_input(
+                "Giorno della sessione", value=datetime.date.today()
+            )
+        with s_col2:
+            sessione_fb = st.selectbox("Sessione", opzioni_sessioni, key="wf_sessione_3632")
+
+        sessione_fb_custom = ""
+        if sessione_fb == "Sessione Personalizzata...":
+            sessione_fb_custom = st.text_input("Nome sessione personalizzata")
+
+        v1, v2, v3, v4 = st.columns(4)
+        with v1:
+            voto_allenamento = st.slider("Voto (1–10)", 1, 10, 8)
+        with v2:
+            fatica = st.slider("Fatica (1–10)", 1, 10, 5)
+        with v3:
+            stress = st.slider("Stress (1–10)", 1, 10, 4)
+        with v4:
+            sonno = st.slider("Sonno (1–10)", 1, 10, 7)
+
+        note_coach = st.text_area(
+            "Note per il coach (sensazioni, eventuali fastidi, richieste sulla scheda)",
+            height=95,
+        )
+
+        if st.form_submit_button(
+            "💾 Salva feedback sessione", use_container_width=True
+        ):
+            sess_fb_fin = (
+                sessione_fb_custom.strip()
+                if sessione_fb == "Sessione Personalizzata..."
+                else sessione_fb
+            )
+            sett_sess = calcola_settimana_atleta(
+                str(data_sessione),
+                giorni_sett_attuale,
+                date_atleta_lista + [str(data_sessione)],
+            )
+            nuovo_fb = pd.DataFrame(
+                [
+                    [
+                        atleta,
+                        sett_sess,
+                        str(data_sessione),
+                        sess_fb_fin or "Sessione 1",
+                        int(voto_allenamento),
+                        int(fatica),
+                        int(stress),
+                        int(sonno),
+                        note_coach.strip(),
+                    ]
+                ],
+                columns=COLONNE_DIARIO,
+            )
+            df_diario = pd.concat([df_diario, nuovo_fb], ignore_index=True)
+            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
+            )
+            salva_csv_sicuro(df_diario, FILE_DIARIO)
+            st.success("Feedback della sessione e note al coach salvati!")
+            st.rerun()
+
+    miei_diari = df_diario[df_diario["Atleta"] == atleta].copy()
+    if not miei_diari.empty:
+        st.markdown("#### Storico valutazioni sessione")
+        st.dataframe(
+            miei_diari.drop(columns=["Atleta"]).sort_values(
+                by="Data", ascending=False
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+def _rp_ath_sec_3():
+    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
+    altezza_default = (
+        int(miei_prof.iloc[-1]["Altezza (cm)"])
+        if not miei_prof.empty and int(miei_prof.iloc[-1]["Altezza (cm)"]) > 0
+        else 175
+    )
+    peso_default = (
+        float(miei_prof.iloc[-1]["Peso Corporeo (kg)"])
+        if not miei_prof.empty
+        and float(miei_prof.iloc[-1]["Peso Corporeo (kg)"]) > 0
+        else 75.0
+    )
+
+    with st.form("form_profilo_benessere", clear_on_submit=False):
+        st.markdown("#### Dati fisici, appetito e stato digestivo")
+
+        p1, p2, p3 = st.columns(3)
+        with p1:
+            data_check = st.date_input(
+                "Data rilevazione", value=datetime.date.today()
+            )
+        with p2:
+            peso_corporeo = st.number_input(
+                "Peso corporeo (kg)",
+                min_value=30.0,
+                max_value=250.0,
+                step=0.1,
+                value=peso_default,
+            )
+        with p3:
+            altezza_cm = st.number_input(
+                "Altezza (cm)",
+                min_value=120,
+                max_value=230,
+                step=1,
+                value=altezza_default,
+            )
+
+        b1, b2 = st.columns([1.2, 1.8])
+        with b1:
+            fame = st.slider("Livello di fame (1–10)", 1, 10, 6)
+        with b2:
+            problemi_digestivi = st.selectbox(
+                "Problemi digestivi",
+                [
+                    "Nessuno (digestione regolare)",
+                    "Gonfiore addominale",
+                    "Pesantezza post-pasto",
+                    "Reflusso / acidità",
+                    "Nausea / scarso appetito",
+                    "Irregolarità intestinale",
+                    "Altro (specifica sotto)",
+                ],
+            )
+
+        dettagli_digestione = st.text_area(
+            "Note su fame, pasti o digestione (es. orari, alimenti che danno fastidio)",
+            height=80,
+        )
+        st.markdown("#### 📐 Misure Corporee (cm)")
+        mc1, mc2 = st.columns(2)
+        with mc1:
+            mis_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mv_{atleta}")
+            mis_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mt_{atleta}")
+            mis_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=0.0, step=0.5, key=f"mc_{atleta}")
+        with mc2:
+            mis_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mf_{atleta}")
+            mis_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=0.0, step=0.5, key=f"mb_{atleta}")
+            mis_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=0.0, step=0.5, key=f"mk_{atleta}")
+        note_misure = st.text_input("Note misure", key=f"mn_{atleta}")
+
+        if st.form_submit_button(
+            "📌 Salva check, benessere & misure", use_container_width=True
+        ):
+            sett_check = calcola_settimana_atleta(
+                str(data_check),
+                giorni_sett_attuale,
+                date_atleta_lista + [str(data_check)],
+            )
+            nuovo_prof = pd.DataFrame(
+                [
+                    [
+                        atleta,
+                        str(data_check),
+                        sett_check,
+                        float(peso_corporeo),
+                        int(altezza_cm),
+                        int(fame),
+                        problemi_digestivi,
+                        dettagli_digestione.strip(),
+                        float(mis_vita),
+                        float(mis_fianchi),
+                        float(mis_torace),
+                        float(mis_braccio),
+                        float(mis_coscia),
+                        float(mis_collo),
+                        note_misure.strip(),
+                    ]
+                ],
+                columns=COLONNE_PROFILO,
+            )
+            df_profilo = pd.concat([df_profilo, nuovo_prof], ignore_index=True)
+            df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
+            )
+            salva_csv_sicuro(df_profilo, FILE_PROFILO)
+            st.success("Check fisico e digestivo salvato con successo!")
+            st.rerun()
+
+    miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
+    if not miei_prof.empty:
+        ultimo = miei_prof.iloc[-1]
+        bmi = (
+            round(
+                ultimo["Peso Corporeo (kg)"]
+                / ((ultimo["Altezza (cm)"] / 100.0) ** 2),
+                1,
+            )
+            if ultimo["Altezza (cm)"] > 0
+            else 0.0
+        )
+        c_p1, c_p2, c_p3, c_p4 = st.columns(4)
+        with c_p1:
+            st.metric("Ultimo peso", f"{ultimo['Peso Corporeo (kg)']} kg")
+        with c_p2:
+            st.metric("Altezza", f"{ultimo['Altezza (cm)']} cm")
+        with c_p3:
+            st.metric("BMI indicativo", f"{bmi}")
+        with c_p4:
+            st.metric("Fame", f"{ultimo['Fame (1-10)']}/10")
+
+        if len(miei_prof) > 1:
+            grafico_mobile_pulito(miei_prof.sort_values("Data")[["Data", "Peso Corporeo (kg)"]], "Peso Corporeo (kg)", "Peso (kg)")
+
+        st.dataframe(
+            miei_prof.drop(columns=["Atleta"]).sort_values(
+                by="Data", ascending=False
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+def _rp_ath_sec_4():
+    st.markdown("### 💬 Chat Privata con il Coach")
+    st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
+    df_chat = render_thread_chat(
+        df_chat,
+        atleta,
+        chiave_prefisso=f"ath_chat_{atleta}",
+        consenti_elimina=False,
+    )
+    with st.form(f"form_chat_atleta_{atleta}", clear_on_submit=True):
+        msg_ath_in = st.text_area(
+            "Il tuo messaggio per il coach",
+            height=80,
+            placeholder="Chiedi chiarimenti sulla scheda, sui macro, su un esercizio o aggiorna su come ti senti...",
+        )
+        if st.form_submit_button("📤 Invia al coach", use_container_width=True):
+            if msg_ath_in.strip():
+                now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                nuova_m = pd.DataFrame(
+                    [
+                        [
+                            now_str,
+                            atleta,
+                            atleta,
+                            "atleta",
+                            msg_ath_in.strip(),
+                        ]
+                    ],
+                    columns=COLONNE_CHAT,
+                )
+                df_chat = pd.concat([df_chat, nuova_m], ignore_index=True)
+                salva_csv_sicuro(df_chat, FILE_CHAT)
+                st.rerun()
+            else:
+                st.warning("Scrivi un messaggio prima di inviare.")
+
+def _rp_ath_sec_5():
+    st.markdown("### 👤 Il mio Profilo")
+    mask_p = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
+    avatar_att = ""
+    stato_att = "Attivo"
+    scad_att = ""
+    email_att = ""
+    if mask_p.any():
+        riga_p = df_utenti.loc[mask_p].iloc[0]
+        avatar_att = str(riga_p.get("Avatar", "") or "").strip()
+        stato_att = str(riga_p.get("Stato", "Attivo") or "Attivo").strip()
+        scad_att = str(riga_p.get("ScadenzaAbbonamento", "") or riga_p.get("Scadenza", "") or "").strip()
+        email_att = str(riga_p.get("Email", "") or "").strip()
+
+    iniziali = "".join([w[0].upper() for w in str(atleta).replace("_", " ").split() if w])[:2] or "AT"
+    if avatar_att.startswith("data:image/"):
+        avatar_html = f'<img src="{avatar_att}" style="width:76px;height:76px;border-radius:14px;object-fit:cover;border:2px solid var(--primary, #E11D48);" />'
+    else:
+        avatar_html = (
+            f'<div style="width:76px;height:76px;border-radius:14px;display:flex;align-items:center;'
+            f'justify-content:center;font-weight:700;font-size:1.35rem;background:rgba(225,29,72,0.16);'
+            f'border:2px solid var(--primary, #E11D48);">{iniziali}</div>'
+        )
+
+    st.markdown(
+        f"""
+        <div class="rp-card-soft" style="display:flex;align-items:center;gap:14px;">
+            {avatar_html}
+            <div>
+                <div style="font-size:1.15rem;font-weight:700;letter-spacing:0.03em;">{str(atleta).upper()}</div>
+                <div style="opacity:0.8;font-size:0.9rem;">@{str(atleta).lower()} • Stato: {stato_att}</div>
+                {f'<div style="opacity:0.75;font-size:0.85rem;">Email: {email_att}</div>' if email_att else ''}
+                {f'<div style="opacity:0.75;font-size:0.85rem;">Scadenza: {scad_att}</div>' if scad_att else ''}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.expander("🖼️ Immagine profilo", expanded=not bool(avatar_att)):
+        up_avatar = st.file_uploader(
+            "Carica o aggiorna la tua foto profilo",
+            type=["png", "jpg", "jpeg", "webp"],
+            key=f"up_avatar_{atleta}",
+        )
+        c_av1, c_av2 = st.columns([2, 1])
+        with c_av1:
+            if st.button("Salva foto profilo", key=f"btn_save_avatar_{atleta}", use_container_width=True):
+                if up_avatar is not None and mask_p.any():
+                    b64_img = _componi_avatar_base64(up_avatar)
+                    df_utenti.loc[mask_p, "Avatar"] = b64_img
+                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                    st.success("Foto profilo aggiornata!")
+                    st.rerun()
+                else:
+                    st.warning("Seleziona prima un'immagine.")
+        with c_av2:
+            if avatar_att and st.button("Rimuovi", key=f"btn_del_avatar_{atleta}", use_container_width=True):
+                if mask_p.any():
+                    df_utenti.loc[mask_p, "Avatar"] = ""
+                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                    st.success("Foto profilo rimossa.")
+                    st.rerun()
+
+def _rp_ath_sec_6():
+    _cp_view = _carica_profilo_coach()
+    st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
+    if _cp_view.get('avatar_b64'):
+        st.markdown(f'<img src="{_normalizza_avatar_src(_cp_view["avatar_b64"])}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
+    elif Path('logo_rp.jpg').exists():
+        st.image('logo_rp.jpg', width=120)
+    st.markdown(f"#### {_cp_view.get('nome', 'RP Coaching')} — {_cp_view.get('titolo', 'Il tuo Coach')}")
+    if _cp_view.get('bio'):
+        st.caption(_cp_view['bio'])
+    _wa_raw = ''.join(ch for ch in str(_cp_view.get('whatsapp', '') or '') if ch.isdigit())
+    _ig_raw = str(_cp_view.get('instagram', '') or '').strip().lstrip('@')
+    _em_raw = str(_cp_view.get('email', '') or '').strip()
+    _contatti_items = []
+    if _wa_raw:
+        _contatti_items.append(f'• WhatsApp: <a href="https://wa.me/{_wa_raw}" target="_blank">Scrivimi su WhatsApp</a>')
+    if _ig_raw:
+        _contatti_items.append(f'• Instagram: <a href="https://instagram.com/{_ig_raw}" target="_blank">@{_ig_raw}</a>')
+    if _em_raw:
+        _contatti_items.append(f'• Email: <a href="mailto:{_em_raw}">{_em_raw}</a>')
+    _contatti_html = '<br/>'.join(_contatti_items) if _contatti_items else 'Contatti non impostati'
+    st.markdown(
+        f"""
+        <div class="rp-card-soft">
+            <strong>Contatti diretti</strong><br/>
+            <small>{_contatti_html}</small>
+        </div>
+        <div class="rp-card-soft">
+            <strong>Versione Piattaforma</strong><br/>
+            <small>RP Coaching Web App • Edizione 2026</small>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
     if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
     _sel_ath_nav=st.session_state.get("nav_ath_attiva")
-    _sec_fns={"➕ Registra Serie": _rp_ath_sec_0(), "🏋️ Scheda di allenamento": _rp_ath_sec_1(), "🩺 Voto, Fatica, Stress & Note": _rp_ath_sec_2(), "⚖️ Peso, Altezza & Digestione": _rp_ath_sec_3(), "💬 Chat": _rp_ath_sec_4(), "👤 Profilo": _rp_ath_sec_5(), "ℹ️ Coach & Info": _rp_ath_sec_6()}
+    _sec_fns={"➕ Registra Serie": _rp_ath_sec_0, "🏋️ Scheda di allenamento": _rp_ath_sec_1, "🩺 Voto, Fatica, Stress & Note": _rp_ath_sec_2, "⚖️ Peso, Altezza & Digestione": _rp_ath_sec_3, "💬 Chat": _rp_ath_sec_4, "👤 Profilo": _rp_ath_sec_5, "ℹ️ Coach & Info": _rp_ath_sec_6}
     for _r in range(0,len(_v),2):
         _cs=st.columns(2)
         for _c in range(2):
