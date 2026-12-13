@@ -10,7 +10,6 @@ import time
 import pandas as pd
 from PIL import Image
 import streamlit as st
-import streamlit.components.v1 as _stc
 import streamlit.components.v1 as components
 
 FILE_UTENTI = "utenti.csv"
@@ -255,13 +254,6 @@ def _carica_page_icon(path_str: str | None, mtime: float = 0.0):
 page_icon_val = _carica_page_icon(str(logo_path), Path(logo_path).stat().st_mtime) if logo_path and Path(logo_path).exists() else "🐺"
 
 st.markdown("""<style>.rp-touch-header{font-size:0.8rem;font-weight:700;letter-spacing:0.03em;color:#94A3B8;text-transform:uppercase;margin:4px 0 6px 0}div[data-testid="stButton"]>button{min-height:46px;border-radius:11px;font-weight:600;padding:0.42rem 0.6rem;white-space:normal;line-height:1.2;margin-bottom:2px}@media (max-width:768px){div[data-testid="stButton"]>button{min-height:46px;font-size:0.88rem;padding:0.38rem 0.5rem}}</style>""",unsafe_allow_html=True)
-def _rp_scroll_to_section(key_name, sel_val):
-    _prev = st.session_state.get(key_name)
-    st.markdown("<div id=\"rp-sec-top\"></div>", unsafe_allow_html=True)
-    if _prev != sel_val:
-        st.session_state[key_name] = sel_val
-        _stc.html("<script>setTimeout(function(){var el=window.parent.document.getElementById('rp-sec-top');if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}},80);</script>", height=0)
-
 st.set_page_config(
     page_title="RP Coaching - Performance & Coaching",
     page_icon=page_icon_val,
@@ -4091,17 +4083,16 @@ button[data-baseweb=\"tab\"] {
                     st.rerun()
 
     _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
-    if st.session_state.get("nav_ath_attiva") not in _v: st.session_state["nav_ath_attiva"]=_v[0]
-    st.markdown("<div class=\"rp-touch-header\">Menu Rapido Atleta</div>",unsafe_allow_html=True)
+    if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
+    st.markdown("<div class=\"rp-touch-header\">Menu Rapido Atleta (tocca per aprire/chiudere)</div>",unsafe_allow_html=True)
     for _r in range(0,len(_v),2):
         _cs=st.columns(2)
         for _c in range(2):
             if _r+_c<len(_v):
-                _it=_v[_r+_c]; _on=st.session_state["nav_ath_attiva"]==_it
+                _it=_v[_r+_c]; _on=st.session_state.get("nav_ath_attiva")==_it
                 with _cs[_c]:
-                    if st.button(("● " if _on else "")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"): st.session_state["nav_ath_attiva"]=_it; st.rerun()
-    _sel_ath_nav=st.session_state["nav_ath_attiva"]
-    _rp_scroll_to_section("_last_scrolled_ath", _sel_ath_nav)
+                    if st.button(("▼ " if _on else "▶ ")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"): st.session_state["nav_ath_attiva"]=None if _on else _it; st.rerun()
+    _sel_ath_nav=st.session_state.get("nav_ath_attiva")
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     if _sel_ath_nav == "➕ Registra Serie":
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
