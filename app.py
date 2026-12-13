@@ -3410,6 +3410,33 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
 
         st.markdown("### 🧑‍💼 Profilo Coach & Gestione Dati Atleta")
+        with st.expander("🟢 Persone / Atleti (Vista Coach)", expanded=True):
+            _coach_self = str(st.session_state.get("utente_attivo", st.session_state.get("utente", ""))).strip().lower()
+            _ut_list = []
+            if "df_utenti" in globals() and df_utenti is not None and not df_utenti.empty and "Username" in df_utenti.columns:
+                _ut_list = sorted([
+                    str(u).strip().lower()
+                    for u in df_utenti["Username"].dropna().tolist()
+                    if str(u).strip().lower() and str(u).strip().lower() != _coach_self
+                    and str(u).strip().lower() not in {"coach", "coachrp", "admin", "staff", "__coach_profilo__"}
+                ])
+            if _ut_list:
+                _righe_pers = []
+                for _u in _ut_list:
+                    _m_u = df_utenti["Username"].astype(str).str.strip().str.lower() == _u
+                    _st_u = str(df_utenti.loc[_m_u, "Stato"].iloc[0]).strip() if _m_u.any() and "Stato" in df_utenti.columns else "Attivo"
+                    _ult_dt = "-"
+                    for _df_cand in [globals().get("df_profilo"), globals().get("df_dati")]:
+                        if _df_cand is not None and not _df_cand.empty and "Atleta" in _df_cand.columns and "Data" in _df_cand.columns:
+                            _sub_d = _df_cand[_df_cand["Atleta"].astype(str).str.strip().str.lower() == _u]
+                            if not _sub_d.empty:
+                                _ds = sorted([str(x).strip() for x in _sub_d["Data"].dropna().tolist() if str(x).strip()])
+                                if _ds:
+                                    _ult_dt = max(_ult_dt, _ds[-1]) if _ult_dt != "-" else _ds[-1]
+                    _righe_pers.append({"Atleta": _u, "Stato": _st_u or "Attivo", "Ultima attività": _ult_dt})
+                st.dataframe(_righe_pers, use_container_width=True, hide_index=True)
+            else:
+                st.info("Nessun atleta registrato al momento.")
         with st.expander("📸 Il mio Profilo Coach (Foto, Email & Contatti)", expanded=False):
             _cp = _carica_profilo_coach()
             if _cp.get("avatar_b64"):
