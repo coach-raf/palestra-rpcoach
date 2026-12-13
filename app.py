@@ -2064,10 +2064,10 @@ def render_allenamento_leggibile(
                     _mappa_ser = {}
                     for _, _sr in _grp_e_ord.iterrows():
                         _lbl_s = (
-                            f"S{int(_sr['N_Serie'])}: {_sr['Peso (kg)']:g} kg × "
-                            f"{int(_sr['Ripetizioni'])} rip ({_sr['RPE / RIR']})"
+                            f"S{(int(float(pd.to_numeric(str(_sr.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce"))) if pd.notna(pd.to_numeric(str(_sr.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce")) else 0)}: {float(pd.to_numeric(str(_sr.get("Peso (kg)", 0) or "0").replace(",", ".").strip(), errors="coerce") if pd.notna(pd.to_numeric(str(_sr.get("Peso (kg)", 0) or "0").replace(",", ".").strip(), errors="coerce")) else 0.0):g} kg × "
+                            f"{(int(float(pd.to_numeric(str(_sr.get("Ripetizioni", 0) or "0").replace(",", ".").strip(), errors="coerce"))) if pd.notna(pd.to_numeric(str(_sr.get("Ripetizioni", 0) or "0").replace(",", ".").strip(), errors="coerce")) else 0)} rip ({_sr['RPE / RIR']})"
                         )
-                        _mappa_ser[_lbl_s] = int(_sr["N_Serie"])
+                        _mappa_ser[_lbl_s] = (int(float(pd.to_numeric(str(_sr.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce"))) if pd.notna(pd.to_numeric(str(_sr.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce")) else 0)
                     _sel_s_lbl = st.selectbox(
                         "Serie da modificare o eliminare",
                         list(_mappa_ser.keys()),
