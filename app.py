@@ -4093,6 +4093,7 @@ button[data-baseweb=\"tab\"] {
         ]
     )
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
+    _sel_ath_nav = st.session_state.get("nav_ath_attiva")
     if _sel_ath_nav == "➕ Registra Serie":
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
 
