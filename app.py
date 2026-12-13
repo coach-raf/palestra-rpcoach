@@ -2572,7 +2572,77 @@ def carica_utenti() -> pd.DataFrame:
         pass
     return pd.DataFrame()
 
+def carica_diario() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_DIARIO", "diario.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=True)
+    except Exception:
+        pass
+    _cols = globals().get("COLONNE_DIARIO", [])
+    return pd.DataFrame(columns=_cols) if _cols else pd.DataFrame()
+
+def carica_profilo() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_PROFILO", "profilo.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=False)
+    except Exception:
+        pass
+    _cols = globals().get("COLONNE_PROFILO", [])
+    return pd.DataFrame(columns=_cols) if _cols else pd.DataFrame()
+
+def carica_scheda() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_SCHEDA", "scheda.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=True)
+    except Exception:
+        pass
+    _cols = globals().get("COLONNE_SCHEDA", [])
+    return pd.DataFrame(columns=_cols) if _cols else pd.DataFrame()
+
+def carica_macros() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_MACROS", "macros.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=False)
+    except Exception:
+        pass
+    _cols = globals().get("COLONNE_MACROS", [])
+    return pd.DataFrame(columns=_cols) if _cols else pd.DataFrame()
+
 df_utenti = carica_utenti()
+def carica_dati_carichi() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_DATI", "dati_carichi.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=False)
+    except Exception:
+        pass
+    _cols = globals().get("COLONNE_DATI", [])
+    return pd.DataFrame(columns=_cols) if _cols else pd.DataFrame()
+
 df_dati = carica_dati_carichi()
 df_diario = carica_diario()
 df_profilo = carica_profilo()
