@@ -2271,11 +2271,20 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
         st.divider()
         with st.expander("🗂️ Scheda Unica Atleta", expanded=True):
-            _lista_atleti_u = []
-            if "df_utenti" in locals() and not df_utenti.empty and "Utente" in df_utenti.columns:
-                _lista_atleti_u = [str(u).strip() for u in df_utenti["Utente"].dropna().tolist() if str(u).strip().lower() not in {"coach", "coachrp", "admin", ""}]
-            if not _lista_atleti_u and not df_profilo.empty and "Atleta" in df_profilo.columns:
-                _lista_atleti_u = sorted({str(u).strip() for u in df_profilo["Atleta"].dropna().tolist() if str(u).strip().lower() not in {"coach", "coachrp", "admin", ""}})
+            _esclusi_u = {"coach", "coachrp", "admin", "staff", ""}
+            _mappa_atleti_u = {}
+            for _df_nome in ("df_utenti", "df_profilo", "df_scheda", "df_dati", "df_diario", "df_macros"):
+                if _df_nome in locals():
+                    _df_tmp_u = locals()[_df_nome]
+                    if hasattr(_df_tmp_u, "empty") and not _df_tmp_u.empty:
+                        for _col_u in ("Username", "Utente", "Atleta", "Nome"):
+                            if _col_u in _df_tmp_u.columns:
+                                for _val_u in _df_tmp_u[_col_u].dropna().tolist():
+                                    _s_u = str(_val_u).strip()
+                                    _k_u = _s_u.lower()
+                                    if _k_u and _k_u not in _esclusi_u and not _k_u.startswith("coach"):
+                                        _mappa_atleti_u.setdefault(_k_u, _s_u)
+            _lista_atleti_u = [_mappa_atleti_u[k] for k in sorted(_mappa_atleti_u.keys(), key=lambda x: _mappa_atleti_u[x].lower())]
             if not _lista_atleti_u:
                 st.info("Nessun atleta disponibile al momento.")
             else:
@@ -4891,33 +4900,31 @@ button[data-baseweb=\"tab\"] {
             st.rerun()
 
     with tab_info_coach:
-        st.markdown("### ℹ️ Coach & Info")
-        if Path("logo_rp.jpg").exists():
-            st.image("logo_rp.jpg", width=120)
-
-        coach_img_path = "assets/lupo_fuoco.jpg" if Path("assets/lupo_fuoco.jpg").exists() else ("logo_rp.jpg" if Path("logo_rp.jpg").exists() else None)
-        c_inf1, c_inf2 = st.columns([1, 3])
-        with c_inf1:
-            if coach_img_path:
-                st.image(coach_img_path, use_container_width=True)
-        with c_inf2:
-            st.markdown("#### RP Coaching — Il tuo Coach")
-            st.caption("Coaching personalizzato, programmazione e monitoraggio continuo.")
-
-        # Modifica qui i tuoi contatti diretti (WhatsApp, Instagram, Email)
-        wa_numero = "393000000000"
-        ig_handle = "rpcoaching"
-        email_coach = "coach@rpcoaching.it"
-
+        _cp_view = _carica_profilo_coach()
+        st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
+        if _cp_view.get('avatar_b64'):
+            st.markdown(f'<img src="data:image/png;base64,{_cp_view["avatar_b64"]}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
+        elif Path('logo_rp.jpg').exists():
+            st.image('logo_rp.jpg', width=120)
+        st.markdown(f"#### {_cp_view.get('nome', 'RP Coaching')} — {_cp_view.get('titolo', 'Il tuo Coach')}")
+        if _cp_view.get('bio'):
+            st.caption(_cp_view['bio'])
+        _wa_raw = ''.join(ch for ch in str(_cp_view.get('whatsapp', '') or '') if ch.isdigit())
+        _ig_raw = str(_cp_view.get('instagram', '') or '').strip().lstrip('@')
+        _em_raw = str(_cp_view.get('email', '') or '').strip()
+        _contatti_items = []
+        if _wa_raw:
+            _contatti_items.append(f'• WhatsApp: <a href="https://wa.me/{_wa_raw}" target="_blank">Scrivimi su WhatsApp</a>')
+        if _ig_raw:
+            _contatti_items.append(f'• Instagram: <a href="https://instagram.com/{_ig_raw}" target="_blank">@{_ig_raw}</a>')
+        if _em_raw:
+            _contatti_items.append(f'• Email: <a href="mailto:{_em_raw}">{_em_raw}</a>')
+        _contatti_html = '<br/>'.join(_contatti_items) if _contatti_items else 'Contatti non impostati'
         st.markdown(
             f"""
             <div class="rp-card-soft">
                 <strong>Contatti diretti</strong><br/>
-                <small>
-                    • WhatsApp: <a href="https://wa.me/{wa_numero}" target="_blank">Scrivimi su WhatsApp</a><br/>
-                    • Instagram: <a href="https://instagram.com/{ig_handle}" target="_blank">@{ig_handle}</a><br/>
-                    • Email: <a href="mailto:{email_coach}">{email_coach}</a>
-                </small>
+                <small>{_contatti_html}</small>
             </div>
             <div class="rp-card-soft">
                 <strong>Versione Piattaforma</strong><br/>
@@ -4926,8 +4933,6 @@ button[data-baseweb=\"tab\"] {
             """,
             unsafe_allow_html=True,
         )
-
-
     render_box_vitastrong()
 
     st.markdown(
