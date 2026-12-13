@@ -4156,6 +4156,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         st.caption(f"Nessun file ricevuto da {ath_plan} in da_atleta.")
                 st.divider()
                 st.markdown(f"##### ✏️ Scheda completa modificabile di **{ath_plan}**")
+                _ath_key = str(ath_plan).strip().lower()
+                _mask_ath = df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_key
+                _df_ath = df_scheda[_mask_ath].copy()
                 if _df_ath.empty:
                     st.info(f"Nessun esercizio caricato ancora per **{ath_plan}**. Compila il modulo qui sotto per iniziare.")
                 else:
