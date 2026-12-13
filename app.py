@@ -2559,6 +2559,19 @@ def render_box_vitastrong():
     st.code(VITASTRONG_CODE, language=None)
 
 
+def carica_utenti() -> pd.DataFrame:
+    try:
+        _f = globals().get("FILE_UTENTI", "utenti.csv")
+        if "gsheets_attivo" in globals() and gsheets_attivo():
+            _df = leggi_tabella(_f)
+            if _df is not None and not _df.empty:
+                return _df
+        if Path(_f).exists():
+            return carica_csv_veloce(_f, dtype_str=True)
+    except Exception:
+        pass
+    return pd.DataFrame()
+
 df_utenti = carica_utenti()
 df_dati = carica_dati_carichi()
 df_diario = carica_diario()
