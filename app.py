@@ -2131,6 +2131,9 @@ def render_allenamento_leggibile(
                                 use_container_width=True,
                             ):
                                 _df_upd = df_dati_full.copy()
+                                _df_upd["Peso (kg)"] = pd.to_numeric(_df_upd["Peso (kg)"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce")
+                                _np_num = pd.to_numeric(str(_nuovo_peso).replace(",", ".").strip(), errors="coerce")
+                                _nuovo_peso = float(_np_num) if pd.notna(_np_num) else 0.0
                                 _df_upd.loc[_idx_r, "Peso (kg)"] = float(_nuovo_peso)
                                 _df_upd.loc[_idx_r, "Ripetizioni"] = int(_nuove_reps)
                                 _df_upd.loc[_idx_r, "RPE / RIR"] = _nuovo_rpe
