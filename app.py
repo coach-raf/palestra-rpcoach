@@ -4155,7 +4155,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     for s in _df_ath_sc.get("Sessione", pd.Series(dtype=str)).dropna().unique()
                     if str(s).strip()
                 ] if not _df_ath_sc.empty else []
-                _sess_opzioni = list(dict.fromkeys((opzioni_sessioni or []) + _sess_esistenti + ["Nuova sessione..."]))
+                _sess_opzioni = list(dict.fromkeys((list(globals().get("opzioni_sessioni") or ["Giorno 1", "Giorno 2", "Giorno 3", "Giorno 4", "Giorno 5", "Giorno 6"])) + _sess_esistenti + ["Nuova sessione..."]))
 
                 _c_s1, _c_s2 = st.columns([2, 1])
                 with _c_s1:
