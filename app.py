@@ -885,6 +885,19 @@ def _salva_profilo_coach(data: dict) -> None:
     import json
     COACH_PROFILE_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
+
+def _normalizza_avatar_src(raw_val: str) -> str:
+    s = str(raw_val or '').strip()
+    if not s:
+        return ''
+    if 'base64,' in s:
+        b64_part = s.split('base64,', 1)[-1].strip()
+        mime = 'image/jpeg'
+        if s.startswith('data:') and ';base64,' in s:
+            mime = s[5:].split(';base64,', 1)[0].strip() or 'image/jpeg'
+        return f'data:{mime};base64,{b64_part}'
+    return f'data:image/jpeg;base64,{s}'
+
 def _componi_avatar_base64(uploaded_file) -> str:
     import base64
     import io
@@ -2293,14 +2306,25 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 c_top_l, c_top_r = st.columns([1, 3])
                 with c_top_l:
                     _av_shown = False
-                    for _ext in ("png", "jpg", "jpeg", "webp"):
-                        for _cand in (Path(f"avatar_{_ath_sel_norm}.{_ext}"), Path("avatars") / f"{_ath_sel_norm}.{_ext}"):
-                            if _cand.exists():
-                                st.image(str(_cand), caption=_ath_sel_u, width="stretch")
-                                _av_shown = True
+                    if "df_utenti" in locals() and not df_utenti.empty:
+                        _id_col = "Username" if "Username" in df_utenti.columns else ("Utente" if "Utente" in df_utenti.columns else None)
+                        _av_col = "Avatar" if "Avatar" in df_utenti.columns else ("avatar" if "avatar" in df_utenti.columns else None)
+                        if _id_col and _av_col:
+                            _r_av = df_utenti[df_utenti[_id_col].astype(str).str.strip().str.lower() == _ath_sel_norm]
+                            if not _r_av.empty:
+                                _raw_av = str(_r_av.iloc[0][_av_col] or "").strip()
+                                if _raw_av:
+                                    st.markdown(f'<img src="{_normalizza_avatar_src(_raw_av)}" style="width:120px;height:120px;border-radius:12px;object-fit:cover;" />', unsafe_allow_html=True)
+                                    _av_shown = True
+                    if not _av_shown:
+                        for _ext in ("png", "jpg", "jpeg", "webp"):
+                            for _cand in (Path(f"avatar_{_ath_sel_norm}.{_ext}"), Path("avatars") / f"{_ath_sel_norm}.{_ext}"):
+                                if _cand.exists():
+                                    st.image(str(_cand), caption=_ath_sel_u, width="stretch")
+                                    _av_shown = True
+                                    break
+                            if _av_shown:
                                 break
-                        if _av_shown:
-                            break
                     if not _av_shown:
                         st.caption("Nessuna foto profilo salvata")
                 with c_top_r:
@@ -2391,6 +2415,8 @@ elif st.session_state.utente_loggato in COACH_USERS:
         st.markdown("### 🧑‍💼 Profilo Coach & Gestione Dati Atleta")
         with st.expander("📸 Il mio Profilo Coach (Foto, Email & Contatti)", expanded=False):
             _cp = _carica_profilo_coach()
+            if _cp.get("avatar_b64"):
+                st.markdown(f'<div style="margin-bottom:8px;"><img src="{_normalizza_avatar_src(_cp["avatar_b64"])}" style="width:84px;height:84px;border-radius:50%;object-fit:cover;" /></div>', unsafe_allow_html=True)
             with st.form("form_coach_prof_save"):
                 a1, a2 = st.columns(2)
                 with a1:
@@ -4891,19 +4917,12 @@ button[data-baseweb=\"tab\"] {
                         st.success("Foto profilo rimossa.")
                         st.rerun()
 
-        st.divider()
-        if st.button("🚪 Esci dall'account", key=f"btn_logout_ath_{atleta}", use_container_width=True):
-            for k in list(st.session_state.keys()):
-                if k.startswith("utente_") or k.startswith("ruolo_") or k.startswith("logged_"):
-                    st.session_state.pop(k, None)
-            st.session_state["autenticato"] = False
-            st.rerun()
 
     with tab_info_coach:
         _cp_view = _carica_profilo_coach()
         st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
         if _cp_view.get('avatar_b64'):
-            st.markdown(f'<img src="data:image/png;base64,{_cp_view["avatar_b64"]}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
+            st.markdown(f'<img src="{_normalizza_avatar_src(_cp_view["avatar_b64"])}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
         elif Path('logo_rp.jpg').exists():
             st.image('logo_rp.jpg', width=120)
         st.markdown(f"#### {_cp_view.get('nome', 'RP Coaching')} — {_cp_view.get('titolo', 'Il tuo Coach')}")
