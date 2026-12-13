@@ -874,6 +874,91 @@ def _rp_ath_sec_5():
 
 def _rp_ath_sec_6():
     _cp_view = _carica_profilo_coach()
+
+    with st.expander("📧 Email account & Recupero password", expanded=False):
+        st.caption("Associa o aggiorna la tua email per poter recuperare la password in autonomia.")
+        nuova_email_ath = st.text_input(
+            "Indirizzo email",
+            value=email_corr,
+            key=f"email_ath_{atleta}",
+            placeholder="nome@esempio.com",
+        ).strip()
+        if st.button("Salva email", key=f"salva_email_ath_{atleta}"):
+            if nuova_email_ath and ("@" not in nuova_email_ath or "." not in nuova_email_ath.split("@")[-1]):
+                st.error("Inserisci un indirizzo email valido.")
+            else:
+                df_utenti.loc[mask_ath_acc, "Email"] = nuova_email_ath
+                salva_csv_sicuro(df_utenti, FILE_UTENTI)
+                st.success("Email aggiornata e salvata!")
+                st.rerun()
+
+
+
+    with st.expander("📏 Le mie Misure", expanded=False):
+        _ath_cur = str(atleta).strip().lower()
+        if _ath_cur and _ath_cur not in {"coach", "coachrp", "admin"}:
+            _pr_ath = df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == _ath_cur] if not df_profilo.empty else pd.DataFrame(columns=COLONNE_PROFILO)
+            _lp_ath = _pr_ath.iloc[-1] if not _pr_ath.empty else pd.Series(dtype="object")
+            with st.form(f"frm_mis_ath_{_ath_cur}"):
+                s1, s2, s3 = st.columns(3)
+                with s1:
+                    sp_peso = st.number_input("Peso (kg)", min_value=0.0, max_value=300.0, value=float(_lp_ath.get("Peso Corporeo (kg)", 0.0) or 0.0), step=0.5)
+                    sp_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Vita (cm)", 0.0) or 0.0), step=0.5)
+                with s2:
+                    sp_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Fianchi (cm)", 0.0) or 0.0), step=0.5)
+                    sp_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Torace (cm)", 0.0) or 0.0), step=0.5)
+                with s3:
+                    sp_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=float(_lp_ath.get("Braccio (cm)", 0.0) or 0.0), step=0.5)
+                    sp_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=float(_lp_ath.get("Coscia (cm)", 0.0) or 0.0), step=0.5)
+                sp_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=float(_lp_ath.get("Collo (cm)", 0.0) or 0.0), step=0.5)
+                sp_note = st.text_input("Note personali sulle misure", value=str(_lp_ath.get("Note Misure", "") or ""))
+                if st.form_submit_button("💾 Salva le mie misure", width="stretch"):
+                    _nr_ath = pd.DataFrame([[
+                        _ath_cur,
+                        str(datetime.date.today()),
+                        str(_lp_ath.get("Settimana", "Settimana 1") or "Settimana 1"),
+                        float(sp_peso),
+                        int(_lp_ath.get("Altezza (cm)", 0) or 0),
+                        int(_lp_ath.get("Fame (1-10)", 0) or 0),
+                        str(_lp_ath.get("Problemi Digestivi", "") or ""),
+                        str(_lp_ath.get("Dettagli Digestione / Alimentazione", "") or ""),
+                        float(sp_vita),
+                        float(sp_fianchi),
+                        float(sp_torace),
+                        float(sp_braccio),
+                        float(sp_coscia),
+                        float(sp_collo),
+                        sp_note.strip(),
+                    ]], columns=COLONNE_PROFILO)
+                    df_profilo = pd.concat([df_profilo, _nr_ath], ignore_index=True)
+                    salva_csv_sicuro(df_profilo, FILE_PROFILO)
+                    st.success("Le tue misure sono state salvate.")
+                    st.rerun()
+
+        with st.expander("📁 Documenti e file", expanded=False):
+            _f_paths = []
+            for _f in _file_coach_ath:
+                _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
+                if isinstance(_raw, (str, Path)) and str(_raw).strip():
+                    _f_paths.append(Path(str(_raw)))
+            for _idx_f, _f_item in enumerate(_f_paths):
+                if not _f_item.exists() or not _f_item.is_file():
+                    continue
+                _b_f = _f_item.read_bytes()
+                _is_img = _f_item.suffix.lower() in _img_ext_c
+                _ico_f = "🖼️" if _is_img else "📄"
+                _c1, _c2 = st.columns([4, 1.3])
+                with _c1:
+                    st.markdown(f"<small>{_ico_f} <strong>{_f_item.name}</strong></small>", unsafe_allow_html=True)
+                with _c2:
+                    st.download_button(
+                        label="⬇️ Scarica",
+                        data=_b_f,
+                        file_name=_f_item.name,
+                        key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
+                            use_container_width=True,
+                        )
+
     st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
     if _cp_view.get('avatar_b64'):
         st.markdown(f'<img src="{_normalizza_avatar_src(_cp_view["avatar_b64"])}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;margin-bottom:8px;" />', unsafe_allow_html=True)
@@ -1227,6 +1312,7 @@ st.set_page_config(
     page_icon=page_icon_val,
     layout="centered",
 )
+st.markdown("""<style>div.stButton > button, div.stFormSubmitButton > button, [data-testid="stExpander"] summary {transition: transform 0.05s ease, background-color 0.08s ease, border-color 0.08s ease !important;}div.stButton > button:active, div.stFormSubmitButton > button:active, [data-testid="stExpander"] summary:active {transform: scale(0.985) !important;background-color: #d92344 !important;color: #ffffff !important;}</style>""", unsafe_allow_html=True)
 
 st.markdown("""
 <style>
@@ -3661,6 +3747,40 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
     st.divider()
     _vc = ['✏️ Modifica / Elimina Dati Atleta', '📄 Scheda & Macros Atleta', '💬 Feedback & Benessere', '✅ Approvazioni, Rinnovi & Espulsione']
+try:
+    from datetime import datetime as _dt_now_cls
+    _now_ts = _dt_now_cls.now()
+    _att_map = {}
+    for _df_f, _lbl_f in [(globals().get('df_diario'), 'Diario'), (globals().get('df_dati'), 'Serie'), (globals().get('df_chat'), 'Chat')]:
+        if isinstance(_df_f, pd.DataFrame) and not _df_f.empty and 'Atleta' in _df_f.columns:
+            _col_dt = next((c for c in ['Data', 'Timestamp', 'Ora', 'DataOra'] if c in _df_f.columns), None)
+            for _, _r_f in _df_f.tail(250).iterrows():
+                _a_raw = str(_r_f.get('Atleta', '')).strip()
+                if not _a_raw or _a_raw.lower() == 'coach':
+                    continue
+                _a_k = _a_raw.lower()
+                _dt_str = str(_r_f.get(_col_dt, '')).strip() if _col_dt else ''
+                _dt_parsed = None
+                for _fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%Y-%m-%d', '%d/%m/%Y'):
+                    try:
+                        _dt_parsed = _dt_now_cls.strptime(_dt_str[:19], _fmt)
+                        break
+                    except Exception:
+                        pass
+                _prev = _att_map.get(_a_k)
+                if _prev is None or (_dt_parsed and (_prev['dt'] is None or _dt_parsed >= _prev['dt'])):
+                    _att_map[_a_k] = {'nome': _a_raw, 'dt': _dt_parsed, 'label': _dt_str or _lbl_f}
+    if _att_map:
+        _online_pills = []
+        for _k, _info in sorted(_att_map.items(), key=lambda kv: (kv[1]['dt'] is None, kv[1]['dt']), reverse=True)[:8]:
+            _is_recent = (_info['dt'] is not None and abs((_now_ts - _info['dt']).total_seconds()) / 3600.0 <= 24.0)
+            _dot = '🟢' if _is_recent else '⚪'
+            _when = _info['dt'].strftime('%d/%m %H:%M') if _info['dt'] else _info['label']
+            _online_pills.append(f'{_dot} **{_info["nome"].title()}** ({_when})')
+        st.caption('📡 **Atleti online / attivi:**  ' + '  ·  '.join(_online_pills))
+except Exception:
+    pass
+
     if "nav_coach_attiva" not in st.session_state:
         st.session_state["nav_coach_attiva"] = None
     @st.fragment
@@ -4238,7 +4358,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         salva_csv_sicuro(df_scheda, FILE_SCHEDA)
                         if hasattr(st, "cache_data"):
                             st.cache_data.clear()
-                        st.success(f"Salvata scheda completa di {ath_plan} ({len(_righe_nuove_ath)} esercizi).")
+                        from datetime import datetime as _dt_save_cls
+                        st.session_state['last_scheda_save_msg'] = f"✅ Salvata scheda di **{ath_plan}** ({len(_righe_nuove_ath)} esercizi) alle {_dt_save_cls.now().strftime('%H:%M:%S')}."
+                        st.success(st.session_state['last_scheda_save_msg'])
                         st.rerun()
 
                 with st.expander("🌐 Vedi schede di tutti gli atleti", expanded=False):
@@ -4941,24 +5063,6 @@ button[data-baseweb=\"tab\"] {
     mask_ath_acc = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
     if mask_ath_acc.any():
         email_corr = str(df_utenti.loc[mask_ath_acc, "Email"].iloc[0]).strip()
-        with st.expander("📧 Email account & Recupero password", expanded=False):
-            st.caption("Associa o aggiorna la tua email per poter recuperare la password in autonomia.")
-            nuova_email_ath = st.text_input(
-                "Indirizzo email",
-                value=email_corr,
-                key=f"email_ath_{atleta}",
-                placeholder="nome@esempio.com",
-            ).strip()
-            if st.button("Salva email", key=f"salva_email_ath_{atleta}"):
-                if nuova_email_ath and ("@" not in nuova_email_ath or "." not in nuova_email_ath.split("@")[-1]):
-                    st.error("Inserisci un indirizzo email valido.")
-                else:
-                    df_utenti.loc[mask_ath_acc, "Email"] = nuova_email_ath
-                    salva_csv_sicuro(df_utenti, FILE_UTENTI)
-                    st.success("Email aggiornata e salvata!")
-                    st.rerun()
-
-
     opzioni_sessioni = opzioni_sessioni_da_giorni(giorni_sett_attuale)
     date_atleta_lista = []
     if not df_dati.empty:
@@ -4974,70 +5078,6 @@ button[data-baseweb=\"tab\"] {
             df_profilo.loc[df_profilo["Atleta"] == atleta, "Data"].dropna().tolist()
         )
 
-    with st.expander("📏 Le mie Misure", expanded=False):
-        _ath_cur = str(atleta).strip().lower()
-        if _ath_cur and _ath_cur not in {"coach", "coachrp", "admin"}:
-            _pr_ath = df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == _ath_cur] if not df_profilo.empty else pd.DataFrame(columns=COLONNE_PROFILO)
-            _lp_ath = _pr_ath.iloc[-1] if not _pr_ath.empty else pd.Series(dtype="object")
-            with st.form(f"frm_mis_ath_{_ath_cur}"):
-                s1, s2, s3 = st.columns(3)
-                with s1:
-                    sp_peso = st.number_input("Peso (kg)", min_value=0.0, max_value=300.0, value=float(_lp_ath.get("Peso Corporeo (kg)", 0.0) or 0.0), step=0.5)
-                    sp_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Vita (cm)", 0.0) or 0.0), step=0.5)
-                with s2:
-                    sp_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Fianchi (cm)", 0.0) or 0.0), step=0.5)
-                    sp_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Torace (cm)", 0.0) or 0.0), step=0.5)
-                with s3:
-                    sp_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=float(_lp_ath.get("Braccio (cm)", 0.0) or 0.0), step=0.5)
-                    sp_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=float(_lp_ath.get("Coscia (cm)", 0.0) or 0.0), step=0.5)
-                sp_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=float(_lp_ath.get("Collo (cm)", 0.0) or 0.0), step=0.5)
-                sp_note = st.text_input("Note personali sulle misure", value=str(_lp_ath.get("Note Misure", "") or ""))
-                if st.form_submit_button("💾 Salva le mie misure", width="stretch"):
-                    _nr_ath = pd.DataFrame([[
-                        _ath_cur,
-                        str(datetime.date.today()),
-                        str(_lp_ath.get("Settimana", "Settimana 1") or "Settimana 1"),
-                        float(sp_peso),
-                        int(_lp_ath.get("Altezza (cm)", 0) or 0),
-                        int(_lp_ath.get("Fame (1-10)", 0) or 0),
-                        str(_lp_ath.get("Problemi Digestivi", "") or ""),
-                        str(_lp_ath.get("Dettagli Digestione / Alimentazione", "") or ""),
-                        float(sp_vita),
-                        float(sp_fianchi),
-                        float(sp_torace),
-                        float(sp_braccio),
-                        float(sp_coscia),
-                        float(sp_collo),
-                        sp_note.strip(),
-                    ]], columns=COLONNE_PROFILO)
-                    df_profilo = pd.concat([df_profilo, _nr_ath], ignore_index=True)
-                    salva_csv_sicuro(df_profilo, FILE_PROFILO)
-                    st.success("Le tue misure sono state salvate.")
-                    st.rerun()
-
-        with st.expander("📁 Documenti e file", expanded=False):
-            _f_paths = []
-            for _f in _file_coach_ath:
-                _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
-                if isinstance(_raw, (str, Path)) and str(_raw).strip():
-                    _f_paths.append(Path(str(_raw)))
-            for _idx_f, _f_item in enumerate(_f_paths):
-                if not _f_item.exists() or not _f_item.is_file():
-                    continue
-                _b_f = _f_item.read_bytes()
-                _is_img = _f_item.suffix.lower() in _img_ext_c
-                _ico_f = "🖼️" if _is_img else "📄"
-                _c1, _c2 = st.columns([4, 1.3])
-                with _c1:
-                    st.markdown(f"<small>{_ico_f} <strong>{_f_item.name}</strong></small>", unsafe_allow_html=True)
-                with _c2:
-                    st.download_button(
-                        label="⬇️ Scarica",
-                        data=_b_f,
-                        file_name=_f_item.name,
-                        key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
-                            use_container_width=True,
-                        )
     with st.expander("📩 Invia foto o PDF al Coach", expanded=False):
         u_in = st.file_uploader("Carica foto o PDF per il Coach", type=["png", "jpg", "jpeg", "webp", "pdf"], accept_multiple_files=True, key=f"up_a2c_{str(atleta).strip().lower()}")
         n_in = st.text_input("Nota opzionale", key=f"note_a2c_{str(atleta).strip().lower()}")
