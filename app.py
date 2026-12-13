@@ -921,6 +921,31 @@ from PIL import Image
 import streamlit as st
 import streamlit.components.v1 as components
 
+def _componi_avatar_base64(uploaded_file):
+    if uploaded_file is None:
+        return ""
+    try:
+        raw = uploaded_file.getvalue() if hasattr(uploaded_file, "getvalue") else uploaded_file.read()
+    except Exception:
+        return ""
+    if not raw:
+        return ""
+    try:
+        import base64, io
+        from PIL import Image
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("RGB")
+        img.thumbnail((256, 256))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        import base64
+        mime = getattr(uploaded_file, "type", "") or "image/png"
+        b64 = base64.b64encode(raw).decode("ascii")
+        return f"data:{mime};base64,{b64}"
+
 FILE_UTENTI = "utenti.csv"
 FILE_DATI = "carichi_atleti.csv"
 FILE_DIARIO = "diario_sessioni.csv"
