@@ -4668,41 +4668,6 @@ button[data-baseweb=\"tab\"] {
                 _r_u_atleta.iloc[0].get("NotaScadenza", ""),
                 per_coach=False,
             )
-        with st.expander("📁 Documenti e file", expanded=False):
-            _f_paths = []
-            for _f in _file_coach_ath:
-                _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
-                if isinstance(_raw, (str, Path)) and str(_raw).strip():
-                    _f_paths.append(Path(str(_raw)))
-            for _idx_f, _f_item in enumerate(_f_paths):
-                if not _f_item.exists() or not _f_item.is_file():
-                    continue
-                _b_f = _f_item.read_bytes()
-                _is_img = _f_item.suffix.lower() in _img_ext_c
-                _ico_f = "🖼️" if _is_img else "📄"
-                _c1, _c2 = st.columns([4, 1.3])
-                with _c1:
-                    st.markdown(f"<small>{_ico_f} <strong>{_f_item.name}</strong></small>", unsafe_allow_html=True)
-                with _c2:
-                    st.download_button(
-                        label="⬇️ Scarica",
-                        data=_b_f,
-                        file_name=_f_item.name,
-                        key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
-                            use_container_width=True,
-                        )
-    with st.expander("📩 Invia foto o PDF al Coach", expanded=False):
-        u_in = st.file_uploader("Carica foto o PDF per il Coach", type=["png", "jpg", "jpeg", "webp", "pdf"], accept_multiple_files=True, key=f"up_a2c_{str(atleta).strip().lower()}")
-        n_in = st.text_input("Nota opzionale", key=f"note_a2c_{str(atleta).strip().lower()}")
-        if u_in and st.button("📤 Invia al Coach", key=f"btn_a2c_{str(atleta).strip().lower()}", use_container_width=True):
-            out_d = Path("file_coach") / str(atleta).strip().lower() / "da_atleta"
-            out_d.mkdir(parents=True, exist_ok=True)
-            tg = "".join(c if c.isalnum() or c in "_-" else "_" for c in n_in.strip()).strip("_")
-            for idx, obj in enumerate(u_in, 1):
-                ext = Path(obj.name).suffix.lower() or ".pdf"
-                nm = f"{datetime.date.today().isoformat()}_{tg}_{idx}" if tg else f"{datetime.date.today().isoformat()}_{idx}_{Path(obj.name).stem}"
-                (out_d / ("".join(c if c.isalnum() or c in "_-" else "_" for c in nm) + ext)).write_bytes(obj.getvalue())
-            st.success("Inviato al Coach!"); st.rerun()
     if "df_scheda" in locals() and isinstance(df_scheda, pd.DataFrame) and not df_scheda.empty:
         _sc_top = df_scheda[df_scheda["Atleta"] == atleta].copy()
         if not _sc_top.empty:
@@ -4947,6 +4912,41 @@ button[data-baseweb=\"tab\"] {
                     st.success("Le tue misure sono state salvate.")
                     st.rerun()
 
+        with st.expander("📁 Documenti e file", expanded=False):
+            _f_paths = []
+            for _f in _file_coach_ath:
+                _raw = (_f.get("path") or _f.get("file") or _f.get("name")) if isinstance(_f, dict) else (_f[0] if isinstance(_f, (tuple, list)) and _f else _f)
+                if isinstance(_raw, (str, Path)) and str(_raw).strip():
+                    _f_paths.append(Path(str(_raw)))
+            for _idx_f, _f_item in enumerate(_f_paths):
+                if not _f_item.exists() or not _f_item.is_file():
+                    continue
+                _b_f = _f_item.read_bytes()
+                _is_img = _f_item.suffix.lower() in _img_ext_c
+                _ico_f = "🖼️" if _is_img else "📄"
+                _c1, _c2 = st.columns([4, 1.3])
+                with _c1:
+                    st.markdown(f"<small>{_ico_f} <strong>{_f_item.name}</strong></small>", unsafe_allow_html=True)
+                with _c2:
+                    st.download_button(
+                        label="⬇️ Scarica",
+                        data=_b_f,
+                        file_name=_f_item.name,
+                        key=f"dl_ath_file_{str(atleta).strip().lower()}_{_idx_f}_{_f_item.name}",
+                            use_container_width=True,
+                        )
+    with st.expander("📩 Invia foto o PDF al Coach", expanded=False):
+        u_in = st.file_uploader("Carica foto o PDF per il Coach", type=["png", "jpg", "jpeg", "webp", "pdf"], accept_multiple_files=True, key=f"up_a2c_{str(atleta).strip().lower()}")
+        n_in = st.text_input("Nota opzionale", key=f"note_a2c_{str(atleta).strip().lower()}")
+        if u_in and st.button("📤 Invia al Coach", key=f"btn_a2c_{str(atleta).strip().lower()}", use_container_width=True):
+            out_d = Path("file_coach") / str(atleta).strip().lower() / "da_atleta"
+            out_d.mkdir(parents=True, exist_ok=True)
+            tg = "".join(c if c.isalnum() or c in "_-" else "_" for c in n_in.strip()).strip("_")
+            for idx, obj in enumerate(u_in, 1):
+                ext = Path(obj.name).suffix.lower() or ".pdf"
+                nm = f"{datetime.date.today().isoformat()}_{tg}_{idx}" if tg else f"{datetime.date.today().isoformat()}_{idx}_{Path(obj.name).stem}"
+                (out_d / ("".join(c if c.isalnum() or c in "_-" else "_" for c in nm) + ext)).write_bytes(obj.getvalue())
+            st.success("Inviato al Coach!"); st.rerun()
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
     if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
