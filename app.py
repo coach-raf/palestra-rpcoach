@@ -4896,18 +4896,24 @@ button[data-baseweb=\"tab\"] {
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
     if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
-    _sel_ath_nav=st.session_state.get("nav_ath_attiva")
-    _sec_fns={"➕ Registra Serie": _rp_ath_sec_0, "🏋️ Scheda di allenamento": _rp_ath_sec_1, "🩺 Voto, Fatica, Stress & Note": _rp_ath_sec_2, "⚖️ Peso, Altezza & Digestione": _rp_ath_sec_3, "💬 Chat": _rp_ath_sec_4, "👤 Profilo": _rp_ath_sec_5, "ℹ️ Coach & Info": _rp_ath_sec_6}
-    for _r in range(0,len(_v),2):
-        _cs=st.columns(2)
-        for _c in range(2):
-            if _r+_c<len(_v):
-                _it=_v[_r+_c]; _on=(_sel_ath_nav==_it)
-                with _cs[_c]:
-                    if st.button(("▼ " if _on else "▶ ")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"): st.session_state["nav_ath_attiva"]=None if _on else _it; st.rerun()
-        for _c in range(2):
-            if _r+_c<len(_v) and _sel_ath_nav==_v[_r+_c]:
-                _sec_fns[_v[_r+_c]]()
+    @st.fragment
+    def _rp_ath_accordion():
+        _cur=st.session_state.get("nav_ath_attiva")
+        _sec_fns={"➕ Registra Serie": _rp_ath_sec_0, "🏋️ Scheda di allenamento": _rp_ath_sec_1, "🩺 Voto, Fatica, Stress & Note": _rp_ath_sec_2, "⚖️ Peso, Altezza & Digestione": _rp_ath_sec_3, "💬 Chat": _rp_ath_sec_4, "👤 Profilo": _rp_ath_sec_5, "ℹ️ Coach & Info": _rp_ath_sec_6}
+        for _r in range(0,len(_v),2):
+            _cs=st.columns(2)
+            for _c in range(2):
+                if _r+_c<len(_v):
+                    _it=_v[_r+_c]; _on=(_cur==_it)
+                    with _cs[_c]:
+                        if st.button(("▼ " if _on else "▶ ")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"):
+                            st.session_state["nav_ath_attiva"]=None if _on else _it
+                            st.rerun(scope="fragment")
+            _cur_after=st.session_state.get("nav_ath_attiva")
+            for _c in range(2):
+                if _r+_c<len(_v) and _cur_after==_v[_r+_c]:
+                    _sec_fns[_v[_r+_c]]()
+    _rp_ath_accordion()
     render_box_vitastrong()
 
     st.markdown(
