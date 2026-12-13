@@ -946,6 +946,16 @@ def _componi_avatar_base64(uploaded_file):
         b64 = base64.b64encode(raw).decode("ascii")
         return f"data:{mime};base64,{b64}"
 
+
+def _normalizza_avatar_src(val):
+    if val is None:
+        return ""
+    s = str(val).strip()
+    if not s or s.lower() in ("nan", "none", "null"):
+        return ""
+    if s.startswith(("data:image/", "http://", "https://", "/")):
+        return s
+    return f"data:image/jpeg;base64,{s}"
 FILE_UTENTI = "utenti.csv"
 FILE_DATI = "carichi_atleti.csv"
 FILE_DIARIO = "diario_sessioni.csv"
