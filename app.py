@@ -2025,36 +2025,23 @@ def riallinea_settimane_atleta(
     giorni_sett: int,
 ):
     date_atleta = []
-    if not df_dati.empty:
-        date_atleta.extend(
-            df_dati.loc[df_dati["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
-    if not df_diario.empty:
-        date_atleta.extend(
-            df_diario.loc[df_diario["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
-    if not df_profilo.empty:
-        date_atleta.extend(
-            df_profilo.loc[df_profilo["Atleta"] == atleta, "Data"].dropna().tolist()
-        )
+    _uniche_date = list(dict.fromkeys([d for d in date_atleta if pd.notna(d) and str(d).strip()]))
+    _mappa_sett = {
+        d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
+        for d in _uniche_date
+    }
 
     if not df_dati.empty:
         mask_d = df_dati["Atleta"] == atleta
-        df_dati.loc[mask_d, "Settimana"] = df_dati.loc[mask_d, "Data"].apply(
-            lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
+        df_dati.loc[mask_d, "Settimana"] = df_dati.loc[mask_d, "Data"].map(_mappa_sett)
 
     if not df_diario.empty:
         mask_di = df_diario["Atleta"] == atleta
-        df_diario.loc[mask_di, "Settimana"] = df_diario.loc[mask_di, "Data"].apply(
-            lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
+        df_diario.loc[mask_di, "Settimana"] = df_diario.loc[mask_di, "Data"].map(_mappa_sett)
 
     if not df_profilo.empty:
         mask_p = df_profilo["Atleta"] == atleta
-        df_profilo.loc[mask_p, "Settimana"] = df_profilo.loc[mask_p, "Data"].apply(
-            lambda d: calcola_settimana_atleta(d, giorni_sett, date_atleta)
-        )
+        df_profilo.loc[mask_p, "Settimana"] = df_profilo.loc[mask_p, "Data"].map(_mappa_sett)
 
     return df_dati, df_diario, df_profilo
 
