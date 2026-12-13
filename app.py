@@ -692,21 +692,14 @@ def _rp_ath_sec_3():
             "Note su fame, pasti o digestione (es. orari, alimenti che danno fastidio)",
             height=80,
         )
-        st.markdown("#### 📐 Misure Corporee (cm)")
-        mc1, mc2 = st.columns(2)
-        with mc1:
-            mis_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mv_{atleta}")
-            mis_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mt_{atleta}")
-            mis_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=0.0, step=0.5, key=f"mc_{atleta}")
-        with mc2:
-            mis_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=0.0, step=0.5, key=f"mf_{atleta}")
-            mis_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=0.0, step=0.5, key=f"mb_{atleta}")
-            mis_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=0.0, step=0.5, key=f"mk_{atleta}")
-        note_misure = st.text_input("Note misure", key=f"mn_{atleta}")
-
         if st.form_submit_button(
-            "📌 Salva check, benessere & misure", use_container_width=True
+            "📌 Salva check fisico e digestivo", use_container_width=True
         ):
+            _ult_m = (
+                df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()].iloc[-1]
+                if (not df_profilo.empty and not df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()].empty)
+                else pd.Series(dtype="object")
+            )
             sett_check = calcola_settimana_atleta(
                 str(data_check),
                 giorni_sett_attuale,
@@ -723,13 +716,13 @@ def _rp_ath_sec_3():
                         int(fame),
                         problemi_digestivi,
                         dettagli_digestione.strip(),
-                        float(mis_vita),
-                        float(mis_fianchi),
-                        float(mis_torace),
-                        float(mis_braccio),
-                        float(mis_coscia),
-                        float(mis_collo),
-                        note_misure.strip(),
+                        float(_ult_m.get("Vita (cm)", 0.0) or 0.0),
+                        float(_ult_m.get("Fianchi (cm)", 0.0) or 0.0),
+                        float(_ult_m.get("Torace (cm)", 0.0) or 0.0),
+                        float(_ult_m.get("Braccio (cm)", 0.0) or 0.0),
+                        float(_ult_m.get("Coscia (cm)", 0.0) or 0.0),
+                        float(_ult_m.get("Collo (cm)", 0.0) or 0.0),
+                        str(_ult_m.get("Note Misure", "") or "").strip(),
                     ]
                 ],
                 columns=COLONNE_PROFILO,
@@ -741,6 +734,53 @@ def _rp_ath_sec_3():
             salva_csv_sicuro(df_profilo, FILE_PROFILO)
             st.success("Check fisico e digestivo salvato con successo!")
             st.rerun()
+
+    with st.expander("📏 Misure Corporee (sezione separata)", expanded=False):
+        _m_ath = df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()] if not df_profilo.empty else pd.DataFrame(columns=COLONNE_PROFILO)
+        _m_ult = _m_ath.iloc[-1] if not _m_ath.empty else pd.Series(dtype="object")
+        with st.form(f"form_misure_separate_{atleta}", clear_on_submit=False):
+            mc1, mc2 = st.columns(2)
+            with mc1:
+                mis_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=float(_m_ult.get("Vita (cm)", 0.0) or 0.0), step=0.5, key=f"mv_{atleta}")
+                mis_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=float(_m_ult.get("Torace (cm)", 0.0) or 0.0), step=0.5, key=f"mt_{atleta}")
+                mis_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=float(_m_ult.get("Coscia (cm)", 0.0) or 0.0), step=0.5, key=f"mc_{atleta}")
+            with mc2:
+                mis_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=float(_m_ult.get("Fianchi (cm)", 0.0) or 0.0), step=0.5, key=f"mf_{atleta}")
+                mis_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=float(_m_ult.get("Braccio (cm)", 0.0) or 0.0), step=0.5, key=f"mb_{atleta}")
+                mis_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=float(_m_ult.get("Collo (cm)", 0.0) or 0.0), step=0.5, key=f"mk_{atleta}")
+            note_misure = st.text_input("Note misure", value=str(_m_ult.get("Note Misure", "") or ""), key=f"mn_{atleta}")
+            if st.form_submit_button("💾 Salva misure corporee", use_container_width=True):
+                _dt_m = str(datetime.date.today())
+                _sett_m = calcola_settimana_atleta(_dt_m, giorni_sett_attuale, date_atleta_lista + [_dt_m])
+                _nuovo_m = pd.DataFrame(
+                    [
+                        [
+                            atleta,
+                            _dt_m,
+                            _sett_m,
+                            float(_m_ult.get("Peso Corporeo (kg)", peso_default) or peso_default),
+                            int(_m_ult.get("Altezza (cm)", altezza_default) or altezza_default),
+                            int(_m_ult.get("Fame (1-10)", 6) or 6),
+                            str(_m_ult.get("Problemi Digestivi", "Nessuno (digestione regolare)") or "Nessuno (digestione regolare)"),
+                            str(_m_ult.get("Dettagli Digestione / Alimentazione", "") or "").strip(),
+                            float(mis_vita),
+                            float(mis_fianchi),
+                            float(mis_torace),
+                            float(mis_braccio),
+                            float(mis_coscia),
+                            float(mis_collo),
+                            note_misure.strip(),
+                        ]
+                    ],
+                    columns=COLONNE_PROFILO,
+                )
+                df_profilo = pd.concat([df_profilo, _nuovo_m], ignore_index=True)
+                df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
+                    df_dati, df_diario, df_profilo, atleta, giorni_sett_attuale
+                )
+                salva_csv_sicuro(df_profilo, FILE_PROFILO)
+                st.success("Misure corporee salvate!")
+                st.rerun()
 
     miei_prof = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["profilo"].copy()
     if not miei_prof.empty:
