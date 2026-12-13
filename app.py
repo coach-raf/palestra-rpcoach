@@ -894,47 +894,6 @@ def _rp_ath_sec_6():
 
 
 
-    with st.expander("📏 Le mie Misure", expanded=False):
-        _ath_cur = str(atleta).strip().lower()
-        if _ath_cur and _ath_cur not in {"coach", "coachrp", "admin"}:
-            _pr_ath = df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == _ath_cur] if not df_profilo.empty else pd.DataFrame(columns=COLONNE_PROFILO)
-            _lp_ath = _pr_ath.iloc[-1] if not _pr_ath.empty else pd.Series(dtype="object")
-            with st.form(f"frm_mis_ath_{_ath_cur}"):
-                s1, s2, s3 = st.columns(3)
-                with s1:
-                    sp_peso = st.number_input("Peso (kg)", min_value=0.0, max_value=300.0, value=float(_lp_ath.get("Peso Corporeo (kg)", 0.0) or 0.0), step=0.5)
-                    sp_vita = st.number_input("Vita (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Vita (cm)", 0.0) or 0.0), step=0.5)
-                with s2:
-                    sp_fianchi = st.number_input("Fianchi (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Fianchi (cm)", 0.0) or 0.0), step=0.5)
-                    sp_torace = st.number_input("Torace (cm)", min_value=0.0, max_value=250.0, value=float(_lp_ath.get("Torace (cm)", 0.0) or 0.0), step=0.5)
-                with s3:
-                    sp_braccio = st.number_input("Braccio (cm)", min_value=0.0, max_value=150.0, value=float(_lp_ath.get("Braccio (cm)", 0.0) or 0.0), step=0.5)
-                    sp_coscia = st.number_input("Coscia (cm)", min_value=0.0, max_value=200.0, value=float(_lp_ath.get("Coscia (cm)", 0.0) or 0.0), step=0.5)
-                sp_collo = st.number_input("Collo (cm)", min_value=0.0, max_value=120.0, value=float(_lp_ath.get("Collo (cm)", 0.0) or 0.0), step=0.5)
-                sp_note = st.text_input("Note personali sulle misure", value=str(_lp_ath.get("Note Misure", "") or ""))
-                if st.form_submit_button("💾 Salva le mie misure", width="stretch"):
-                    _nr_ath = pd.DataFrame([[
-                        _ath_cur,
-                        str(datetime.date.today()),
-                        str(_lp_ath.get("Settimana", "Settimana 1") or "Settimana 1"),
-                        float(sp_peso),
-                        int(_lp_ath.get("Altezza (cm)", 0) or 0),
-                        int(_lp_ath.get("Fame (1-10)", 0) or 0),
-                        str(_lp_ath.get("Problemi Digestivi", "") or ""),
-                        str(_lp_ath.get("Dettagli Digestione / Alimentazione", "") or ""),
-                        float(sp_vita),
-                        float(sp_fianchi),
-                        float(sp_torace),
-                        float(sp_braccio),
-                        float(sp_coscia),
-                        float(sp_collo),
-                        sp_note.strip(),
-                    ]], columns=COLONNE_PROFILO)
-                    df_profilo = pd.concat([df_profilo, _nr_ath], ignore_index=True)
-                    salva_csv_sicuro(df_profilo, FILE_PROFILO)
-                    st.success("Le tue misure sono state salvate.")
-                    st.rerun()
-
         with st.expander("📁 Documenti e file", expanded=False):
             _f_paths = []
             for _f in _file_coach_ath:
