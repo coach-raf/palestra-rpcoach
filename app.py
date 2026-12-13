@@ -3747,40 +3747,6 @@ elif st.session_state.utente_loggato in COACH_USERS:
 
     st.divider()
     _vc = ['✏️ Modifica / Elimina Dati Atleta', '📄 Scheda & Macros Atleta', '💬 Feedback & Benessere', '✅ Approvazioni, Rinnovi & Espulsione']
-try:
-    from datetime import datetime as _dt_now_cls
-    _now_ts = _dt_now_cls.now()
-    _att_map = {}
-    for _df_f, _lbl_f in [(globals().get('df_diario'), 'Diario'), (globals().get('df_dati'), 'Serie'), (globals().get('df_chat'), 'Chat')]:
-        if isinstance(_df_f, pd.DataFrame) and not _df_f.empty and 'Atleta' in _df_f.columns:
-            _col_dt = next((c for c in ['Data', 'Timestamp', 'Ora', 'DataOra'] if c in _df_f.columns), None)
-            for _, _r_f in _df_f.tail(250).iterrows():
-                _a_raw = str(_r_f.get('Atleta', '')).strip()
-                if not _a_raw or _a_raw.lower() == 'coach':
-                    continue
-                _a_k = _a_raw.lower()
-                _dt_str = str(_r_f.get(_col_dt, '')).strip() if _col_dt else ''
-                _dt_parsed = None
-                for _fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%Y-%m-%d', '%d/%m/%Y'):
-                    try:
-                        _dt_parsed = _dt_now_cls.strptime(_dt_str[:19], _fmt)
-                        break
-                    except Exception:
-                        pass
-                _prev = _att_map.get(_a_k)
-                if _prev is None or (_dt_parsed and (_prev['dt'] is None or _dt_parsed >= _prev['dt'])):
-                    _att_map[_a_k] = {'nome': _a_raw, 'dt': _dt_parsed, 'label': _dt_str or _lbl_f}
-    if _att_map:
-        _online_pills = []
-        for _k, _info in sorted(_att_map.items(), key=lambda kv: (kv[1]['dt'] is None, kv[1]['dt']), reverse=True)[:8]:
-            _is_recent = (_info['dt'] is not None and abs((_now_ts - _info['dt']).total_seconds()) / 3600.0 <= 24.0)
-            _dot = '🟢' if _is_recent else '⚪'
-            _when = _info['dt'].strftime('%d/%m %H:%M') if _info['dt'] else _info['label']
-            _online_pills.append(f'{_dot} **{_info["nome"].title()}** ({_when})')
-        st.caption('📡 **Atleti online / attivi:**  ' + '  ·  '.join(_online_pills))
-except Exception:
-    pass
-
     if "nav_coach_attiva" not in st.session_state:
         st.session_state["nav_coach_attiva"] = None
     @st.fragment
