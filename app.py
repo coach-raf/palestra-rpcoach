@@ -531,7 +531,7 @@ def _rp_ath_sec_2():
         )
 
 def _rp_ath_sec_3():
-    global df_profilo
+    global df_profilo, df_dati, df_diario, df_scheda, df_macros
     miei_prof = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["profilo"].copy()
     altezza_default = (
         int(miei_prof.iloc[-1]["Altezza (cm)"])
