@@ -1,4 +1,7 @@
 from pathlib import Path
+from email.utils import parsedate_to_datetime
+import time
+import urllib.request
 import pandas as pd
 import streamlit as st
 
@@ -12,6 +15,35 @@ GSHEET_TAB_MAP = {
     "macros_atleti.csv": "macros_atleti",
     "chat_privata.csv": "chat_privata",
 }
+
+
+def _calcola_offset_orario() -> float:
+    try:
+        req = urllib.request.Request("https://www.google.com", method="HEAD")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            date_hdr = resp.headers.get("Date")
+            if date_hdr:
+                server_ts = parsedate_to_datetime(date_hdr).timestamp()
+                diff = server_ts - time.time()
+                return diff if abs(diff) > 30 else 0.0
+    except Exception:
+        pass
+    return 0.0
+
+
+def _applica_patch_orario_oauth() -> None:
+    offset = _calcola_offset_orario()
+    if offset == 0.0:
+        return
+    try:
+        import google.auth._helpers as _ga_helpers
+        if not getattr(_ga_helpers, "_rp_time_patched", False):
+            _orig_utcnow = _ga_helpers.utcnow
+            import datetime as _dt
+            _ga_helpers.utcnow = lambda: _orig_utcnow() + _dt.timedelta(seconds=offset)
+            _ga_helpers._rp_time_patched = True
+    except Exception:
+        pass
 
 
 def gsheets_attivo() -> bool:
@@ -32,6 +64,7 @@ def _client_gspread():
     import gspread
     from google.oauth2.service_account import Credentials
 
+    _applica_patch_orario_oauth()
     scopes = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive",
