@@ -4081,19 +4081,17 @@ button[data-baseweb=\"tab\"] {
                     st.success("Le tue misure sono state salvate.")
                     st.rerun()
 
-    tab_carichi, tab_scheda, tab_sessione, tab_check, tab_chat_ath, tab_profilo_ath, tab_info_coach = st.tabs(
-        [
-            "➕ Registra Serie",
-            "Scheda di allenamento",
-            "🩺 Voto, Fatica, Stress & Note",
-            "⚖️ Peso, Altezza & Digestione",
-            "💬 Chat",
-            "👤 Profilo",
-            "ℹ️ Coach & Info",
-        ]
-    )
+    _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]; st.session_state["nav_ath_attiva"]=st.session_state.get("nav_ath_attiva") if st.session_state.get("nav_ath_attiva") in _v else _v[0]; st.markdown("<div class=\"rp-touch-header\">Menu Rapido Atleta</div>",unsafe_allow_html=True)
+    for _r in range(0,len(_v),2):
+        _cs=st.columns(2)
+        for _c in range(2):
+            if _r+_c<len(_v):
+                _it=_v[_r+_c]; _on=st.session_state["nav_ath_attiva"]==_it
+                with _cs[_c]:
+                    if st.button(("● " if _on else "")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"): st.session_state["nav_ath_attiva"]=_it; st.rerun()
+    _sel_ath_nav=st.session_state["nav_ath_attiva"]
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
-    with tab_carichi:
+    if _sel_ath_nav == "➕ Registra Serie":
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
 
         top1, top2 = st.columns([2, 3])
@@ -4333,7 +4331,7 @@ button[data-baseweb=\"tab\"] {
             )
 
     # --- TAB 2: SCHEDA ASSEGNATA DAL COACH ---
-    with tab_scheda:
+    if _sel_ath_nav == "🏋️ Scheda di allenamento":
         _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
         with _c_sh1:
             st.markdown("#### 📋 Scheda di allenamento assegnata dal coach")
@@ -4544,7 +4542,7 @@ button[data-baseweb=\"tab\"] {
             st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
     # --- TAB 3: VOTO, FATICA, STRESS & NOTE COACH ---
-    with tab_sessione:
+    if _sel_ath_nav == "🩺 Voto, Fatica, Stress & Note":
         with st.form("feedback_sessione", clear_on_submit=True):
             st.markdown("#### Valutazione della singola sessione")
 
@@ -4624,7 +4622,7 @@ button[data-baseweb=\"tab\"] {
             )
 
     # --- TAB 4: PESO, ALTEZZA, FAME & PROBLEMI DIGESTIVI ---
-    with tab_check:
+    if _sel_ath_nav == "⚖️ Peso, Altezza & Digestione":
         miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
         altezza_default = (
             int(miei_prof.iloc[-1]["Altezza (cm)"])
@@ -4858,7 +4856,7 @@ button[data-baseweb=\"tab\"] {
         st.info("Non hai ancora registrato nessuna serie. Qui sotto trovi il tuo allenamento settimanale assegnato.")
         _scheda_sett_ref(mia_scheda_tot, "🗓️ Il tuo Allenamento Settimanale (Scheda Assegnata)")
 
-    with tab_chat_ath:
+    if _sel_ath_nav == "💬 Chat":
         st.markdown("### 💬 Chat Privata con il Coach")
         st.caption("Scrivi qui al tuo coach in privato: solo tu e il coach potete leggere questi messaggi.")
         df_chat = render_thread_chat(
@@ -4894,7 +4892,7 @@ button[data-baseweb=\"tab\"] {
                 else:
                     st.warning("Scrivi un messaggio prima di inviare.")
 
-    with tab_profilo_ath:
+    if _sel_ath_nav == "👤 Profilo":
         st.markdown("### 👤 Il mio Profilo")
         mask_p = df_utenti["Username"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()
         avatar_att = ""
@@ -4959,7 +4957,7 @@ button[data-baseweb=\"tab\"] {
                         st.rerun()
 
 
-    with tab_info_coach:
+    if _sel_ath_nav == "ℹ️ Coach & Info":
         _cp_view = _carica_profilo_coach()
         st.markdown(f"### ℹ️ {_cp_view.get('nome', 'RP Coaching')} — Coach & Info")
         if _cp_view.get('avatar_b64'):
