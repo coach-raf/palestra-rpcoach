@@ -1714,6 +1714,30 @@ def _barra_scadenza_abbonamento(scadenza_str: str, nota_str: str, per_coach: boo
 
 
 COACH_PROFILE_FILE = Path("coach_profilo.json")
+COACH_PROFILE_SHEET = "coach_profilo.csv"
+
+def _comprimi_avatar_per_gsheets(b64_str: str, max_len: int = 44000) -> str:
+    s = str(b64_str or "").strip()
+    if not s or len(s) <= max_len:
+        return s
+    try:
+        import base64, io
+        from PIL import Image
+        header = "data:image/jpeg;base64,"
+        raw_b64 = s.split(",", 1)[1] if "," in s else s
+        img = Image.open(io.BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+        for side in (220, 160, 128, 96):
+            im_r = img.copy()
+            im_r.thumbnail((side, side))
+            for q in (78, 62, 48, 35):
+                buf = io.BytesIO()
+                im_r.save(buf, format="JPEG", quality=q, optimize=True)
+                cand = header + base64.b64encode(buf.getvalue()).decode("ascii")
+                if len(cand) <= max_len:
+                    return cand
+    except Exception:
+        pass
+    return s[:max_len]
 
 def _carica_profilo_coach() -> dict:
     import json
@@ -1726,15 +1750,25 @@ def _carica_profilo_coach() -> dict:
         "instagram": "rpcoaching",
         "avatar_b64": "",
     }
-    if COACH_PROFILE_FILE.exists():
-        try:
-            loaded = json.loads(COACH_PROFILE_FILE.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                d.update({k: str(v) for k, v in loaded.items() if v is not None})
-        except Exception:
-            pass
+    # 1. Prova prima da tabella dedicata su Google Sheets (sopravvive ai riavvii del container)
+    try:
+        if gsheets_attivo():
+            _df_cp = leggi_tabella(COACH_PROFILE_SHEET)
+            if _df_cp is not None and not _df_cp.empty:
+                _r = _df_cp.iloc[0]
+                for k in list(d.keys()):
+                    if k in _df_cp.columns and pd.notna(_r[k]):
+                        val = str(_r[k]).strip()
+                        if val:
+                            d[k] = val
+    except Exception:
+        pass
+
+    # 2. Integra eventuale riga __coach_profilo__ da df_utenti / utenti.csv
     try:
         _df_u = globals().get("df_utenti")
+        if (_df_u is None or _df_u.empty) and gsheets_attivo():
+            _df_u = leggi_tabella(globals().get("FILE_UTENTI", "utenti.csv"))
         if _df_u is not None and not _df_u.empty and "Username" in _df_u.columns:
             _m = _df_u["Username"].astype(str).str.strip().str.lower() == "__coach_profilo__"
             if _m.any():
@@ -1743,23 +1777,63 @@ def _carica_profilo_coach() -> dict:
                 if _raw_json.startswith("{"):
                     loaded_gs = json.loads(_raw_json)
                     if isinstance(loaded_gs, dict):
-                        d.update({k: str(v) for k, v in loaded_gs.items() if v is not None})
-                if "Avatar" in _df_u.columns and str(_row.get("Avatar", "") or "").strip():
+                        for k, v in loaded_gs.items():
+                            if v is not None and str(v).strip() and (k not in d or d[k] in {"", "RP Coaching", "Performance & Coaching", "Coaching personalizzato, programmazione e monitoraggio continuo.", "coach@rpcoaching.it", "393000000000", "rpcoaching"}):
+                                d[k] = str(v).strip()
+                if not d.get("avatar_b64") and "Avatar" in _df_u.columns and str(_row.get("Avatar", "") or "").strip():
                     d["avatar_b64"] = str(_row.get("Avatar", "")).strip()
+    except Exception:
+        pass
+
+    # 3. Fallback / cache su file locale
+    if COACH_PROFILE_FILE.exists():
+        try:
+            loaded = json.loads(COACH_PROFILE_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                for k, v in loaded.items():
+                    if v is not None and str(v).strip() and not str(d.get(k, "")).strip():
+                        d[k] = str(v).strip()
+        except Exception:
+            pass
+    try:
+        COACH_PROFILE_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
         pass
     return d
 
 def _salva_profilo_coach(data: dict) -> None:
     import json
-    COACH_PROFILE_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    av_sicuro = _comprimi_avatar_per_gsheets(data.get("avatar_b64", ""))
+    clean_data = {
+        "nome": str(data.get("nome", "RP Coaching") or "RP Coaching").strip(),
+        "titolo": str(data.get("titolo", "Performance & Coaching") or "Performance & Coaching").strip(),
+        "bio": str(data.get("bio", "") or "").strip(),
+        "email": str(data.get("email", "") or "").strip(),
+        "whatsapp": str(data.get("whatsapp", "") or "").strip(),
+        "instagram": str(data.get("instagram", "") or "").strip(),
+        "avatar_b64": av_sicuro,
+    }
     try:
-        _df_u = globals().get("df_utenti")
+        COACH_PROFILE_FILE.write_text(json.dumps(clean_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+    # Salva direttamente su tabella dedicata Google Sheets
+    try:
+        if gsheets_attivo():
+            salva_tabella(COACH_PROFILE_SHEET, pd.DataFrame([clean_data]))
+    except Exception:
+        pass
+
+    # Mantieni sincronizzata anche la riga __coach_profilo__ su utenti.csv / Google Sheets
+    try:
         _f_u = globals().get("FILE_UTENTI", "utenti.csv")
+        _df_u = globals().get("df_utenti")
+        if (_df_u is None or _df_u.empty) and gsheets_attivo():
+            _df_u = leggi_tabella(_f_u)
         if _df_u is not None and "Username" in _df_u.columns:
-            _data_meta = {k: v for k, v in data.items() if k != "avatar_b64"}
+            _data_meta = {k: v for k, v in clean_data.items() if k != "avatar_b64"}
             _meta_str = json.dumps(_data_meta, ensure_ascii=False)
-            _av_str = str(data.get("avatar_b64", "") or "").strip()
             _m = _df_u["Username"].astype(str).str.strip().str.lower() == "__coach_profilo__"
             if _m.any():
                 _idx = _df_u[_m].index[0]
@@ -1775,356 +1849,12 @@ def _salva_profilo_coach(data: dict) -> None:
             if "Avatar" not in _df_u.columns:
                 _df_u["Avatar"] = ""
             _df_u.at[_idx, "Note"] = _meta_str
-            _df_u.at[_idx, "Avatar"] = _av_str
+            _df_u.at[_idx, "Avatar"] = av_sicuro
             salva_csv_sicuro(_df_u, _f_u)
-        try:
-            st.cache_data.clear()
-        except Exception:
-            pass
+            st.session_state.pop(f"__df_norm_{_f_u}", None)
     except Exception:
         pass
 
-
-def _normalizza_avatar_src(raw_val: str) -> str:
-    s = str(raw_val or '').strip()
-    if not s:
-        return ''
-    if 'base64,' in s:
-        b64_part = s.split('base64,', 1)[-1].strip()
-        mime = 'image/jpeg'
-        if s.startswith('data:') and ';base64,' in s:
-            mime = s[5:].split(';base64,', 1)[0].strip() or 'image/jpeg'
-        return f'data:{mime};base64,{b64_part}'
-    return f'data:image/jpeg;base64,{s}'
-
-def _componi_avatar_base64(uploaded_file) -> str:
-    import base64
-    import io
-    img = Image.open(uploaded_file).convert("RGB")
-    w, h = img.size
-    side = min(w, h)
-    left = (w - side) // 2
-    top = (h - side) // 2
-    img = img.crop((left, top, left + side, top + side)).resize((180, 180), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=82, optimize=True)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-
-def carica_utenti() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_UTENTI) if os.path.exists(FILE_UTENTI) else 0.0
-    _ck = f"__df_norm_{FILE_UTENTI}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_UTENTI)
-    if _gs is not None and not _gs.empty:
-        df = _gs.fillna("")
-    elif os.path.exists(FILE_UTENTI):
-        df = carica_csv_veloce(FILE_UTENTI, dtype_str=True)
-    else:
-        df = pd.DataFrame(columns=COLONNE_UTENTI)
-
-    for col in COLONNE_UTENTI:
-        if col not in df.columns:
-            if col == "Stato":
-                df[col] = "Attivo"
-            elif col == "GiorniSettimana":
-                df[col] = "4"
-            else:
-                df[col] = ""
-
-    df["Username"] = df["Username"].astype(str).str.strip().str.lower()
-    if "Email" not in df.columns:
-        df["Email"] = ""
-    df["Email"] = df["Email"].fillna("").astype(str).str.strip()
-    df["PinHash"] = df["PinHash"].astype(str).str.strip()
-    df["Stato"] = df["Stato"].astype(str).str.strip()
-    df.loc[df["Stato"] == "", "Stato"] = "Attivo"
-    df["Scadenza"] = df["Scadenza"].astype(str).str.strip()
-    df["GiorniSettimana"] = (
-        pd.to_numeric(df["GiorniSettimana"], errors="coerce")
-        .fillna(4)
-        .clip(1, 7)
-        .astype(int)
-        .astype(str)
-    )
-    res = df[COLONNE_UTENTI]
-    st.session_state[f"__df_norm_{FILE_UTENTI}"] = res
-    return res.copy()
-
-
-def carica_dati_carichi() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_DATI) if os.path.exists(FILE_DATI) else 0.0
-    _ck = f"__df_norm_{FILE_DATI}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_DATI)
-    if _gs is not None and not _gs.empty:
-        df = _gs
-    elif os.path.exists(FILE_DATI):
-        df = carica_csv_veloce(FILE_DATI)
-    else:
-        df = pd.DataFrame(columns=COLONNE_DATI)
-
-    for col in COLONNE_DATI:
-        if col not in df.columns:
-            if col == "Sessione":
-                df[col] = df["Split"] if "Split" in df.columns else "Sessione 1"
-            elif col == "Settimana":
-                df[col] = "Settimana 1"
-            elif col == "N_Serie":
-                df[col] = 1
-            elif col in ["Peso (kg)", "1RM Stimato (kg)"]:
-                df[col] = 0.0
-            elif col in ["Serie", "Ripetizioni"]:
-                df[col] = 1
-            else:
-                df[col] = ""
-
-    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
-    df["Data"] = df["Data"].fillna("").astype(str).str.strip()
-    df["Sessione"] = df["Sessione"].fillna("Sessione 1").astype(str).str.strip()
-    df.loc[df["Sessione"] == "", "Sessione"] = "Sessione 1"
-    df["Settimana"] = df["Settimana"].fillna("").astype(str).str.strip()
-    df["Esercizio"] = df["Esercizio"].fillna("").astype(str).str.strip()
-    df["RPE / RIR"] = df["RPE / RIR"].fillna("").astype(str)
-    df["Note"] = df["Note"].fillna("").astype(str)
-
-    df["N_Serie"] = pd.to_numeric(df["N_Serie"], errors="coerce").fillna(1).astype(int)
-    df["Peso (kg)"] = pd.to_numeric(df["Peso (kg)"], errors="coerce").fillna(0.0)
-    df["Serie"] = pd.to_numeric(df["Serie"], errors="coerce").fillna(1).astype(int)
-    df["Ripetizioni"] = (
-        pd.to_numeric(df["Ripetizioni"], errors="coerce").fillna(0).astype(int)
-    )
-
-    rm_esistente = pd.to_numeric(df["1RM Stimato (kg)"], errors="coerce")
-    rm_calcolato = [
-        calcola_1rm(p, r) for p, r in zip(df["Peso (kg)"], df["Ripetizioni"])
-    ]
-    df["1RM Stimato (kg)"] = (
-        rm_esistente.fillna(pd.Series(rm_calcolato, index=df.index)).round(1)
-    )
-    res = df[COLONNE_DATI]
-    st.session_state[f"__df_norm_{FILE_DATI}"] = res
-    return res.copy()
-
-
-def carica_diario() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_DIARIO) if os.path.exists(FILE_DIARIO) else 0.0
-    _ck = f"__df_norm_{FILE_DIARIO}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_DIARIO)
-    if _gs is not None and not _gs.empty:
-        df = _gs
-    elif os.path.exists(FILE_DIARIO):
-        df = carica_csv_veloce(FILE_DIARIO)
-    else:
-        df = pd.DataFrame(columns=COLONNE_DIARIO)
-
-    for col in COLONNE_DIARIO:
-        if col not in df.columns:
-            if col == "Sessione":
-                df[col] = df["Split"] if "Split" in df.columns else "Sessione 1"
-            elif col == "Settimana":
-                df[col] = "Settimana 1"
-            elif col in ["Voto Allenamento", "Fatica", "Stress", "Sonno"]:
-                df[col] = 0
-            else:
-                df[col] = ""
-
-    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
-    df["Data"] = df["Data"].fillna("").astype(str).str.strip()
-    df["Settimana"] = df["Settimana"].fillna("Settimana 1").astype(str).str.strip()
-    df.loc[df["Settimana"] == "", "Settimana"] = "Settimana 1"
-    df["Sessione"] = df["Sessione"].fillna("Sessione 1").astype(str).str.strip()
-    df.loc[df["Sessione"] == "", "Sessione"] = "Sessione 1"
-    for num_col in ["Voto Allenamento", "Fatica", "Stress", "Sonno"]:
-        df[num_col] = pd.to_numeric(df[num_col], errors="coerce").fillna(0).astype(int)
-    df["Note Coach"] = df["Note Coach"].fillna("").astype(str)
-    res = df[COLONNE_DIARIO]
-    st.session_state[f"__df_norm_{FILE_DIARIO}"] = res
-    return res.copy()
-
-
-def carica_profilo() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_PROFILO) if os.path.exists(FILE_PROFILO) else 0.0
-    _ck = f"__df_norm_{FILE_PROFILO}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_PROFILO)
-    if _gs is not None and not _gs.empty:
-        df = _gs
-    elif os.path.exists(FILE_PROFILO):
-        df = carica_csv_veloce(FILE_PROFILO)
-    else:
-        df = pd.DataFrame(columns=COLONNE_PROFILO)
-
-    for col in COLONNE_PROFILO:
-        if col not in df.columns:
-            if col in ["Peso Corporeo (kg)"]:
-                df[col] = 0.0
-            elif col in ["Altezza (cm)", "Fame (1-10)"]:
-                df[col] = 0
-            else:
-                df[col] = ""
-
-    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
-    df["Data"] = df["Data"].fillna("").astype(str).str.strip()
-    df["Settimana"] = df["Settimana"].fillna("Settimana 1").astype(str).str.strip()
-    df.loc[df["Settimana"] == "", "Settimana"] = "Settimana 1"
-    df["Peso Corporeo (kg)"] = pd.to_numeric(
-        df["Peso Corporeo (kg)"], errors="coerce"
-    ).fillna(0.0)
-    df["Altezza (cm)"] = (
-        pd.to_numeric(df["Altezza (cm)"], errors="coerce").fillna(0).astype(int)
-    )
-    df["Fame (1-10)"] = (
-        pd.to_numeric(df["Fame (1-10)"], errors="coerce").fillna(5).astype(int)
-    )
-    df["Problemi Digestivi"] = (
-        df["Problemi Digestivi"].fillna("Nessuno").astype(str).str.strip()
-    )
-    df["Dettagli Digestione / Alimentazione"] = (
-        df["Dettagli Digestione / Alimentazione"].fillna("").astype(str)
-    )
-    for _m_col in ["Vita (cm)", "Fianchi (cm)", "Torace (cm)", "Braccio (cm)", "Coscia (cm)", "Collo (cm)"]:
-        if _m_col in df.columns:
-            df[_m_col] = pd.to_numeric(df[_m_col], errors="coerce").fillna(0.0)
-    if "Note Misure" in df.columns:
-        df["Note Misure"] = df["Note Misure"].fillna("").astype(str)
-    res = df[COLONNE_PROFILO]
-    st.session_state[f"__df_norm_{FILE_PROFILO}"] = res
-    return res.copy()
-
-
-def carica_scheda() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_SCHEDA) if os.path.exists(FILE_SCHEDA) else 0.0
-    _ck = f"__df_norm_{FILE_SCHEDA}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_SCHEDA)
-    if _gs is not None and not _gs.empty:
-        df = _gs
-    elif os.path.exists(FILE_SCHEDA):
-        df = carica_csv_veloce(FILE_SCHEDA)
-    else:
-        df = pd.DataFrame(columns=COLONNE_SCHEDA)
-
-    for col in COLONNE_SCHEDA:
-        if col not in df.columns:
-            df[col] = 1 if col == "Ordine" else ""
-
-    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
-    df["Sessione"] = df["Sessione"].fillna("Sessione 1").astype(str).str.strip()
-    df["Ordine"] = pd.to_numeric(df["Ordine"], errors="coerce").fillna(1).astype(int)
-    df["Esercizio"] = df["Esercizio"].fillna("").astype(str).str.strip()
-    df["Serie Target"] = df["Serie Target"].fillna("").astype(str).str.strip()
-    df["Ripetizioni Target"] = df["Ripetizioni Target"].fillna("").astype(str).str.strip()
-    df["RPE / Recupero"] = df["RPE / Recupero"].fillna("").astype(str).str.strip()
-    df["Note Scheda"] = df["Note Scheda"].fillna("").astype(str).str.strip()
-    res = df[COLONNE_SCHEDA]
-    st.session_state[f"__df_norm_{FILE_SCHEDA}"] = res
-    return res.copy()
-
-
-def carica_macros() -> pd.DataFrame:
-    _mtime = os.path.getmtime(FILE_MACROS) if os.path.exists(FILE_MACROS) else 0.0
-    _ck = f"__df_norm_{FILE_MACROS}_{_mtime}"
-    if _ck in st.session_state:
-        return st.session_state[_ck].copy()
-    _gs = leggi_tabella(FILE_MACROS)
-    if _gs is not None and not _gs.empty:
-        df = _gs
-    elif os.path.exists(FILE_MACROS):
-        df = carica_csv_veloce(FILE_MACROS)
-    else:
-        df = pd.DataFrame(columns=COLONNE_MACROS)
-
-    for col in COLONNE_MACROS:
-        if col not in df.columns:
-            if col in ["Calorie (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)"]:
-                df[col] = 0
-            elif col == "Acqua (L)":
-                df[col] = 2.5
-            else:
-                df[col] = ""
-
-    df["Atleta"] = df["Atleta"].fillna("").astype(str).str.strip().str.lower()
-    df["Tipo Giorno"] = df["Tipo Giorno"].fillna("Macros").astype(str).str.strip()
-    df.loc[df["Tipo Giorno"] == "", "Tipo Giorno"] = "Macros"
-    df["Obiettivo"] = df["Obiettivo"].fillna("Mantenimento / Ricomposizione").astype(str).str.strip()
-    for c_int in ["Calorie (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)"]:
-        df[c_int] = pd.to_numeric(df[c_int], errors="coerce").fillna(0).astype(int)
-    df["Acqua (L)"] = pd.to_numeric(df["Acqua (L)"], errors="coerce").fillna(2.5).round(1)
-    df["Ultimo Aggiornamento"] = df["Ultimo Aggiornamento"].fillna("").astype(str).str.strip()
-    df["Note Nutrizionali"] = df["Note Nutrizionali"].fillna("").astype(str)
-    res = df[COLONNE_MACROS]
-    st.session_state[f"__df_norm_{FILE_MACROS}"] = res
-    return res.copy()
-
-
-def riallinea_settimane_atleta(
-    df_dati: pd.DataFrame,
-    df_diario: pd.DataFrame,
-    df_profilo: pd.DataFrame,
-    atleta: str,
-    giorni_sett: int,
-):
-    date_atleta = []
-    _uniche_date = list(dict.fromkeys([d for d in date_atleta if pd.notna(d) and str(d).strip()]))
-    _mappa_sett = {
-        d: str(calcola_settimana_atleta(d, giorni_sett, date_atleta))
-        for d in _uniche_date
-    }
-
-    if not df_dati.empty:
-        mask_d = df_dati["Atleta"] == atleta
-        if mask_d.any():
-            _prev_d = df_dati.loc[mask_d, "Settimana"].astype(str) if "Settimana" in df_dati.columns else ""
-            _mapped_d = df_dati.loc[mask_d, "Data"].map(_mappa_sett)
-            df_dati.loc[mask_d, "Settimana"] = _mapped_d.fillna(_prev_d).astype(str)
-
-    if not df_diario.empty:
-        mask_di = df_diario["Atleta"] == atleta
-        if mask_di.any():
-            _prev_di = df_diario.loc[mask_di, "Settimana"].astype(str) if "Settimana" in df_diario.columns else ""
-            _mapped_di = df_diario.loc[mask_di, "Data"].map(_mappa_sett)
-            df_diario.loc[mask_di, "Settimana"] = _mapped_di.fillna(_prev_di).astype(str)
-
-    if not df_profilo.empty:
-        mask_p = df_profilo["Atleta"] == atleta
-        if mask_p.any():
-            _prev_p = df_profilo.loc[mask_p, "Settimana"].astype(str) if "Settimana" in df_profilo.columns else ""
-            _mapped_p = df_profilo.loc[mask_p, "Data"].map(_mappa_sett)
-            df_profilo.loc[mask_p, "Settimana"] = _mapped_p.fillna(_prev_p).astype(str)
-
-    return df_dati, df_diario, df_profilo
-
-
-
-def aggiorna_giorni_atleta_coach(
-    atleta_target: str,
-    nuovi_giorni: int,
-    df_utenti: pd.DataFrame,
-    df_dati: pd.DataFrame,
-    df_diario: pd.DataFrame,
-    df_profilo: pd.DataFrame,
-):
-    ath_k = str(atleta_target).strip().lower()
-    g_val = int(max(1, min(7, int(nuovi_giorni))))
-    if not df_utenti.empty and "Username" in df_utenti.columns:
-        mask_u = df_utenti["Username"].astype(str).str.strip().str.lower() == ath_k
-        if mask_u.any():
-            df_utenti.loc[mask_u, "GiorniSettimana"] = str(g_val)
-            salva_csv_sicuro(df_utenti, FILE_UTENTI)
-    df_dati, df_diario, df_profilo = riallinea_settimane_atleta(
-        df_dati, df_diario, df_profilo, ath_k, g_val
-    )
-    salva_csv_sicuro(df_dati, FILE_DATI)
-    salva_csv_sicuro(df_diario, FILE_DIARIO)
-    salva_csv_sicuro(df_profilo, FILE_PROFILO)
-    for _ck in ("__gs_cache_utenti", "__gs_cache_carichi_atleti", "__gs_cache_diario_sessioni", "__gs_cache_profilo_benessere"):
-        st.session_state.pop(_ck, None)
     try:
         st.cache_data.clear()
     except Exception:
@@ -4871,7 +4601,7 @@ button[data-baseweb=\"tab\"] {
             df_profilo.loc[df_profilo["Atleta"] == atleta, "Data"].dropna().tolist()
         )
 
-    with st.expander("📏 Le mie Misure (Privato)", expanded=False):
+    with st.expander("📏 Le mie Misure", expanded=False):
         _ath_cur = str(atleta).strip().lower()
         if _ath_cur and _ath_cur not in {"coach", "coachrp", "admin"}:
             _pr_ath = df_profilo[df_profilo["Atleta"].astype(str).str.strip().str.lower() == _ath_cur] if not df_profilo.empty else pd.DataFrame(columns=COLONNE_PROFILO)
