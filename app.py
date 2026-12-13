@@ -1990,16 +1990,22 @@ def render_allenamento_leggibile(
             chips = []
             note_serie = []
             for _, s_row in grp_es.iterrows():
+                _n_num = pd.to_numeric(str(s_row.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce")
+                n_serie_val = int(float(_n_num)) if pd.notna(_n_num) else 0
+                _p_num = pd.to_numeric(str(s_row.get("Peso (kg)", 0) or "0").replace(",", ".").strip(), errors="coerce")
+                peso_val = float(_p_num) if pd.notna(_p_num) else 0.0
+                _r_num = pd.to_numeric(str(s_row.get("Ripetizioni", 0) or "0").replace(",", ".").strip(), errors="coerce")
+                rip_val = int(float(_r_num)) if pd.notna(_r_num) else 0
                 rpe_short = str(s_row["RPE / RIR"]).split("(")[0].strip()
                 chips.append(
                     '<span class="rp-set-chip">'
-                    f'<strong>S{int(s_row["N_Serie"])}</strong>: {s_row["Peso (kg)"]:g} kg x {int(s_row["Ripetizioni"])} rip'
+                    f'<strong>S{n_serie_val}</strong>: {peso_val:g} kg x {rip_val} rip'
                     f' <span style="opacity:0.75;">({rpe_short})</span>'
                     '</span>'
                 )
                 if str(s_row["Note"]).strip():
                     note_serie.append(
-                        f'S{int(s_row["N_Serie"])}: {str(s_row["Note"]).strip()}'
+                        f'S{n_serie_val}: {str(s_row["Note"]).strip()}'
                     )
 
             note_html = ""
