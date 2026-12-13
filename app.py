@@ -4535,6 +4535,7 @@ def _rp_ath_sec_1():
         st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
 def _rp_ath_sec_2():
+    global df_diario
     with st.form("feedback_sessione", clear_on_submit=True):
         st.markdown("#### Valutazione della singola sessione")
 
@@ -4614,6 +4615,7 @@ def _rp_ath_sec_2():
         )
 
 def _rp_ath_sec_3():
+    global df_profilo
     miei_prof = df_profilo[df_profilo["Atleta"] == atleta].copy()
     altezza_default = (
         int(miei_prof.iloc[-1]["Altezza (cm)"])
