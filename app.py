@@ -451,6 +451,7 @@ def _rp_ath_sec_1():
         st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
 def _rp_ath_sec_2():
+    global df_dati, df_diario, df_profilo, df_scheda, df_macros
     global df_diario
     with st.form("feedback_sessione", clear_on_submit=True):
         st.markdown("#### Valutazione della singola sessione")
