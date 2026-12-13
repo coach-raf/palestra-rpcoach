@@ -648,15 +648,11 @@ def _rp_ath_sec_3():
     miei_prof = _calcola_pacchetto_atleta(atleta, int(st.session_state.get("giorni_sett_atleta", 4) or 4), df_dati, df_diario, df_profilo, df_scheda, df_macros)["profilo"].copy()
     if not miei_prof.empty:
         ultimo = miei_prof.iloc[-1]
-        bmi = (
-            round(
-                ultimo["Peso Corporeo (kg)"]
-                / ((ultimo["Altezza (cm)"] / 100.0) ** 2),
-                1,
-            )
-            if ultimo["Altezza (cm)"] > 0
-            else 0.0
-        )
+        _w_bmi = pd.to_numeric(str(ultimo.get("Peso Corporeo (kg)", 0) or "0").replace(",", ".").strip(), errors="coerce")
+        _h_bmi = pd.to_numeric(str(ultimo.get("Altezza (cm)", 0) or "0").replace(",", ".").strip(), errors="coerce")
+        _h_m = (0.0 if pd.isna(_h_bmi) else float(_h_bmi)) / 100.0
+        _w_kg = 0.0 if pd.isna(_w_bmi) else float(_w_bmi)
+        bmi = round(_w_kg / (_h_m ** 2), 1) if _h_m > 0 else 0.0
         c_p1, c_p2, c_p3, c_p4 = st.columns(4)
         with c_p1:
             st.metric("Ultimo peso", f"{ultimo['Peso Corporeo (kg)']} kg")
@@ -1970,7 +1966,7 @@ def render_allenamento_leggibile(
         for es_nome, grp_es in grp_sess.groupby("Esercizio", sort=False):
             grp_es = grp_es.sort_values(by="N_Serie")
             vol_es = (
-                grp_es["Peso (kg)"] * grp_es["Serie"] * grp_es["Ripetizioni"]
+                (pd.to_numeric(grp_es["Peso (kg)"].astype("string").fillna("0").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0) * pd.to_numeric(grp_es["Serie"].astype("string").fillna("0").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0) * pd.to_numeric(grp_es["Ripetizioni"].astype("string").fillna("0").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0))
             ).sum()
             max_1rm_es = grp_es["1RM Stimato (kg)"].max()
             max_peso_es = grp_es["Peso (kg)"].max()
