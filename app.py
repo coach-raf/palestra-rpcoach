@@ -4081,19 +4081,17 @@ button[data-baseweb=\"tab\"] {
                     st.success("Le tue misure sono state salvate.")
                     st.rerun()
 
-    tab_carichi, tab_scheda, tab_sessione, tab_check, tab_chat_ath, tab_profilo_ath, tab_info_coach = st.tabs(
-        [
-            "➕ Registra Serie",
-            "Scheda di allenamento",
-            "🩺 Voto, Fatica, Stress & Note",
-            "⚖️ Peso, Altezza & Digestione",
-            "💬 Chat",
-            "👤 Profilo",
-            "ℹ️ Coach & Info",
-        ]
-    )
+    _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
+    if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
+    _sel_ath_nav=st.session_state.get("nav_ath_attiva")
+    for _r in range(0,len(_v),2):
+        _cs=st.columns(2)
+        for _c in range(2):
+            if _r+_c<len(_v):
+                _it=_v[_r+_c]; _on=(_sel_ath_nav==_it)
+                with _cs[_c]:
+                    if st.button(("▼ " if _on else "▶ ")+_it,key=f"ba_{_r+_c}",use_container_width=True,type="primary" if _on else "secondary"): st.session_state["nav_ath_attiva"]=None if _on else _it; st.rerun()
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
-    _sel_ath_nav = st.session_state.get("nav_ath_attiva")
     if _sel_ath_nav == "➕ Registra Serie":
         st.markdown("#### Inserimento rapido e qualitativo delle serie")
 
