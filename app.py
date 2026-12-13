@@ -4146,104 +4146,157 @@ elif st.session_state.utente_loggato in COACH_USERS:
                         st.caption(f"Nessun file ricevuto da {ath_plan} in da_atleta.")
                 st.divider()
                 st.markdown("#### 📄 Carica o modifica Scheda di Allenamento")
-                _ath_norm_sc = str(ath_plan).strip().lower()
-                _mask_ath_sc = df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_norm_sc
-                _df_ath_sc = df_scheda[_mask_ath_sc].copy()
 
+                _ath_key = str(ath_plan).strip().lower()
+                _mask_ath = df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_key
+                _df_ath = df_scheda[_mask_ath].copy()
+
+                # --- 1. VEDERE: SCHEDA COMPLETA DELL'ATLETA ---
+                st.markdown(f"##### 👀 Scheda completa di **{ath_plan}**")
+                if _df_ath.empty:
+                    st.info(f"Nessun esercizio caricato ancora per **{ath_plan}**. Compila il modulo qui sotto per iniziare.")
+                else:
+                    _df_ath["_ord_num"] = pd.to_numeric(_df_ath["Ordine"], errors="coerce").fillna(999)
+                    _df_ath = _df_ath.sort_values(by=["Sessione", "_ord_num", "Esercizio"], kind="mergesort")
+                    _sessioni_ath = [
+                        str(s).strip()
+                        for s in _df_ath["Sessione"].dropna().unique()
+                        if str(s).strip()
+                    ]
+                    st.caption(
+                        f"**{len(_df_ath)} esercizi** totali su **{len(_sessioni_ath)} sessioni** "
+                        f"({', '.join(_sessioni_ath) if _sessioni_ath else 'nessuna'})"
+                    )
+                    for _s_nome in _sessioni_ath:
+                        _sub_view = _df_ath[_df_ath["Sessione"].astype(str).str.strip() == _s_nome].copy()
+                        _cols_v = [
+                            c for c in ["Ordine", "Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]
+                            if c in _sub_view.columns
+                        ]
+                        with st.expander(f"🗓️ {_s_nome} ({len(_sub_view)} esercizi)", expanded=True):
+                            st.dataframe(_sub_view[_cols_v], use_container_width=True, hide_index=True)
+
+                with st.expander("🌐 Vedi schede di tutti gli atleti", expanded=False):
+                    if df_scheda.empty:
+                        st.info("Non ci sono schede salvate.")
+                    else:
+                        _df_all = df_scheda.copy()
+                        _df_all["_ord_num"] = pd.to_numeric(_df_all["Ordine"], errors="coerce").fillna(999)
+                        _df_all = _df_all.sort_values(by=["Atleta", "Sessione", "_ord_num", "Esercizio"], kind="mergesort")
+                        for _a_nome in [str(a).strip() for a in _df_all["Atleta"].dropna().unique() if str(a).strip()]:
+                            _sub_a = _df_all[_df_all["Atleta"].astype(str).str.strip() == _a_nome]
+                            _cols_a = [
+                                c for c in ["Sessione", "Ordine", "Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]
+                                if c in _sub_a.columns
+                            ]
+                            st.markdown(f"**{ _a_nome }** — {len(_sub_a)} esercizi")
+                            st.dataframe(_sub_a[_cols_a], use_container_width=True, hide_index=True)
+
+                st.divider()
+
+                # Selezione sessione attiva per compilare e modificare
                 _sess_esistenti = [
                     str(s).strip()
-                    for s in _df_ath_sc.get("Sessione", pd.Series(dtype=str)).dropna().unique()
+                    for s in _df_ath.get("Sessione", pd.Series(dtype=str)).dropna().unique()
                     if str(s).strip()
-                ] if not _df_ath_sc.empty else []
-                _sess_opzioni = list(dict.fromkeys((list(globals().get("opzioni_sessioni") or ["Giorno 1", "Giorno 2", "Giorno 3", "Giorno 4", "Giorno 5", "Giorno 6"])) + _sess_esistenti + ["Nuova sessione..."]))
+                ] if not _df_ath.empty else []
+                _base_sess = list(globals().get("sess_opts_pl") or globals().get("opzioni_sessioni") or ["Giorno 1", "Giorno 2", "Giorno 3", "Giorno 4", "Giorno 5", "Giorno 6"])
+                _sess_opzioni = list(dict.fromkeys(_base_sess + _sess_esistenti + ["Nuova sessione..."]))
 
-                _c_s1, _c_s2 = st.columns([2, 1])
-                with _c_s1:
-                    _sess_sel = st.selectbox(
-                        "Sessione di lavoro",
+                _sc_col1, _sc_col2 = st.columns([2, 1])
+                with _sc_col1:
+                    _sess_scelta = st.selectbox(
+                        "Sessione su cui lavorare",
                         _sess_opzioni,
-                        key=f"coach_sc_sess_sel_{_ath_norm_sc}",
+                        key=f"coach_sess_work_{_ath_key}",
                     )
-                with _c_s2:
-                    if _sess_sel == "Nuova sessione...":
-                        sess_clean = st.text_input(
+                with _sc_col2:
+                    if _sess_scelta == "Nuova sessione...":
+                        _sess_attiva = st.text_input(
                             "Nome nuova sessione",
                             value=f"Giorno {_safe_int(len(_sess_esistenti) + 1, 1)}",
-                            key=f"coach_sc_sess_new_{_ath_norm_sc}",
+                            key=f"coach_sess_new_name_{_ath_key}",
                         ).strip()
                     else:
-                        sess_clean = str(_sess_sel).strip()
+                        _sess_attiva = str(_sess_scelta).strip()
 
-                _df_sess_cur = (
-                    _df_ath_sc[_df_ath_sc["Sessione"].astype(str).str.strip() == sess_clean].copy()
-                    if (not _df_ath_sc.empty and sess_clean)
+                _df_sess_attiva = (
+                    _df_ath[_df_ath["Sessione"].astype(str).str.strip() == _sess_attiva].copy()
+                    if (not _df_ath.empty and _sess_attiva)
                     else pd.DataFrame(columns=COLONNE_SCHEDA)
                 )
-                if not _df_sess_cur.empty:
-                    _df_sess_cur["_ord_tmp"] = pd.to_numeric(_df_sess_cur["Ordine"], errors="coerce").fillna(999)
-                    _df_sess_cur = _df_sess_cur.sort_values(by=["_ord_tmp", "Esercizio"]).drop(columns=["_ord_tmp"])
+                if not _df_sess_attiva.empty:
+                    _df_sess_attiva["_ord_num"] = pd.to_numeric(_df_sess_attiva["Ordine"], errors="coerce").fillna(999)
+                    _df_sess_attiva = _df_sess_attiva.sort_values(by=["_ord_num", "Esercizio"], kind="mergesort")
 
-                _next_ord = (
-                    _safe_int(pd.to_numeric(_df_sess_cur["Ordine"], errors="coerce").max(), 0) + 1
-                    if not _df_sess_cur.empty
+                _ord_prossimo = (
+                    _safe_int(pd.to_numeric(_df_sess_attiva["Ordine"], errors="coerce").max(), 0) + 1
+                    if not _df_sess_attiva.empty
                     else 1
                 )
 
-                with st.expander("➕ Aggiungi esercizio rapido alla sessione", expanded=_df_sess_cur.empty):
-                    with st.form(f"form_coach_add_scheda_{_ath_norm_sc}"):
-                        _a1, _a2, _a3 = st.columns([2.2, 1, 1])
-                        with _a1:
-                            es_scelta = st.selectbox(
-                                "Esercizio dal catalogo",
-                                ["— Scrivi manuale —"] + LISTA_ESERCIZI_ESTESA,
-                                key=f"coach_sc_es_cat_{_ath_norm_sc}",
-                            )
-                            es_manuale = st.text_input(
-                                "Oppure nome esercizio personalizzato",
-                                value="",
-                                key=f"coach_sc_es_man_{_ath_norm_sc}",
-                            )
-                        with _a2:
-                            ord_add = st.number_input("Ordine", min_value=1, max_value=99, value=max(1, _next_ord), step=1)
-                            ser_add = st.text_input("Serie Target", value="3")
-                        with _a3:
-                            rep_add = st.text_input("Ripetizioni Target", value="8-10")
-                            rpe_add = st.text_input("RPE / Recupero", value="RPE 8 · 2'")
-                        note_add = st.text_input("Note Scheda", value="")
-                        if st.form_submit_button("➕ Aggiungi alla sessione", use_container_width=True):
-                            es_fin = es_manuale.strip() if es_manuale.strip() else ("" if es_scelta == "— Scrivi manuale —" else es_scelta.strip())
-                            if not sess_clean:
-                                st.warning("Specifica un nome sessione valido.")
-                            elif not es_fin:
-                                st.warning("Seleziona o scrivi il nome dell'esercizio.")
-                            else:
-                                riga_nuova_sc = pd.DataFrame([{
-                                    "Atleta": _ath_norm_sc,
-                                    "Sessione": sess_clean,
-                                    "Ordine": _safe_int(ord_add, 1),
-                                    "Esercizio": es_fin,
-                                    "Serie Target": ser_add.strip(),
-                                    "Ripetizioni Target": rep_add.strip(),
-                                    "RPE / Recupero": rpe_add.strip(),
-                                    "Note Scheda": note_add.strip(),
-                                }], columns=COLONNE_SCHEDA)
-                                df_scheda = pd.concat([df_scheda, riga_nuova_sc], ignore_index=True)
-                                salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                                st.success(f"Aggiunto '{es_fin}' in '{sess_clean}' per {ath_plan}.")
-                                st.rerun()
+                # --- 2. COMPILARE: AGGIUNGI ESERCIZIO ---
+                st.markdown(f"##### ➕ Aggiungi esercizio a **{_sess_attiva or 'Sessione'}**")
+                _cat_es = list(globals().get("LISTA_ESERCIZI_ESTESA") or [])
+                _opts_es = ["— Scrivi a mano —"] + _cat_es
 
-                st.markdown(f"**Editor rapido — {ath_plan} · {sess_clean or 'Sessione'}**")
-                if _df_sess_cur.empty:
-                    st.info("Nessun esercizio in questa sessione. Usa il form qui sopra per aggiungere i primi esercizi.")
+                with st.form(f"form_add_sc_facile_{_ath_key}", clear_on_submit=True):
+                    _f1, _f2 = st.columns([2.2, 1.3])
+                    with _f1:
+                        _es_sel = st.selectbox("Esercizio da elenco", _opts_es, key=f"add_es_sel_{_ath_key}")
+                    with _f2:
+                        _es_txt = st.text_input("Oppure scrivi nome esercizio", value="", key=f"add_es_txt_{_ath_key}")
+
+                    _g1, _g2, _g3, _g4 = st.columns([0.8, 1.0, 1.2, 1.5])
+                    with _g1:
+                        _ord_in = st.number_input("Ordine", min_value=1, max_value=99, value=max(1, _ord_prossimo), step=1)
+                    with _g2:
+                        _ser_in = st.text_input("Serie Target", value="3")
+                    with _g3:
+                        _rep_in = st.text_input("Ripetizioni Target", value="8-10")
+                    with _g4:
+                        _rpe_in = st.text_input("RPE / Recupero", value="RPE 8 · 2'")
+
+                    _note_in = st.text_input("Note (esecuzione, fermo, progressione)", value="")
+
+                    if st.form_submit_button("➕ Aggiungi alla scheda", type="primary", use_container_width=True):
+                        _es_finale = _es_txt.strip() if _es_txt.strip() else ("" if _es_sel == "— Scrivi a mano —" else str(_es_sel).strip())
+                        if not _sess_attiva:
+                            st.warning("Inserisci il nome della sessione.")
+                        elif not _es_finale:
+                            st.warning("Scegli un esercizio dall'elenco oppure scrivilo.")
+                        else:
+                            _nuova_r = pd.DataFrame(
+                                [{
+                                    "Atleta": _ath_key,
+                                    "Sessione": _sess_attiva,
+                                    "Ordine": _safe_int(_ord_in, 1),
+                                    "Esercizio": _es_finale,
+                                    "Serie Target": _ser_in.strip(),
+                                    "Ripetizioni Target": _rep_in.strip(),
+                                    "RPE / Recupero": _rpe_in.strip(),
+                                    "Note Scheda": _note_in.strip(),
+                                }],
+                                columns=COLONNE_SCHEDA,
+                            )
+                            df_scheda = pd.concat([df_scheda, _nuova_r], ignore_index=True)
+                            salva_csv_sicuro(df_scheda, FILE_SCHEDA)
+                            st.success(f"Aggiunto '{_es_finale}' in '{_sess_attiva}' per {ath_plan}.")
+                            st.rerun()
+
+                # --- 3. MODIFICARE: TABELLA DIRETTA DELLA SESSIONE ---
+                st.markdown(f"##### ✏️ Modifica esercizi di **{_sess_attiva or 'Sessione'}**")
+                if _df_sess_attiva.empty:
+                    st.caption("Nessun esercizio in questa sessione da modificare.")
                 else:
                     _cols_ed = ["Ordine", "Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]
-                    _grid_in = _df_sess_cur[_cols_ed].copy()
-                    _grid_in["Ordine"] = pd.to_numeric(_grid_in["Ordine"], errors="coerce").fillna(1).astype(int)
-                    for _c_txt in ["Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]:
-                        _grid_in[_c_txt] = _grid_in[_c_txt].fillna("").astype(str)
+                    _ed_df = _df_sess_attiva[_cols_ed].copy()
+                    _ed_df["Ordine"] = pd.to_numeric(_ed_df["Ordine"], errors="coerce").fillna(1).astype(int)
+                    for _c in ["Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]:
+                        _ed_df[_c] = _ed_df[_c].fillna("").astype(str)
 
-                    _grid_out = st.data_editor(
-                        _grid_in,
+                    _ed_ris = st.data_editor(
+                        _ed_df,
                         num_rows="dynamic",
                         use_container_width=True,
                         hide_index=True,
@@ -4255,95 +4308,94 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             "RPE / Recupero": st.column_config.TextColumn("RPE / Recupero"),
                             "Note Scheda": st.column_config.TextColumn("Note Scheda"),
                         },
-                        key=f"editor_scheda_{_ath_norm_sc}_{sess_clean}",
+                        key=f"de_scheda_{_ath_key}_{_sess_attiva}",
                     )
 
-                    if st.button("💾 Salva modifiche sessione", type="primary", use_container_width=True, key=f"save_ed_scheda_{_ath_norm_sc}_{sess_clean}"):
-                        _pulite = []
-                        for _, _r_ed in _grid_out.iterrows():
-                            _es_v = str(_r_ed.get("Esercizio", "")).strip()
-                            if not _es_v:
+                    if st.button("💾 Salva modifiche sessione", type="primary", use_container_width=True, key=f"btn_save_de_{_ath_key}_{_sess_attiva}"):
+                        _righe_agg = []
+                        for _, _rw in _ed_ris.iterrows():
+                            _nm = str(_rw.get("Esercizio", "")).strip()
+                            if not _nm:
                                 continue
-                            _pulite.append({
-                                "Atleta": _ath_norm_sc,
-                                "Sessione": sess_clean,
-                                "Ordine": _safe_int(_r_ed.get("Ordine", 1), 1),
-                                "Esercizio": _es_v,
-                                "Serie Target": str(_r_ed.get("Serie Target", "")).strip(),
-                                "Ripetizioni Target": str(_r_ed.get("Ripetizioni Target", "")).strip(),
-                                "RPE / Recupero": str(_r_ed.get("RPE / Recupero", "")).strip(),
-                                "Note Scheda": str(_r_ed.get("Note Scheda", "")).strip(),
+                            _righe_agg.append({
+                                "Atleta": _ath_key,
+                                "Sessione": _sess_attiva,
+                                "Ordine": _safe_int(_rw.get("Ordine", 1), 1),
+                                "Esercizio": _nm,
+                                "Serie Target": str(_rw.get("Serie Target", "")).strip(),
+                                "Ripetizioni Target": str(_rw.get("Ripetizioni Target", "")).strip(),
+                                "RPE / Recupero": str(_rw.get("RPE / Recupero", "")).strip(),
+                                "Note Scheda": str(_rw.get("Note Scheda", "")).strip(),
                             })
-                        _mask_cur_sess = (
-                            (df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_norm_sc)
-                            & (df_scheda["Sessione"].astype(str).str.strip() == sess_clean)
+                        _m_s_cur = (
+                            (df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_key)
+                            & (df_scheda["Sessione"].astype(str).str.strip() == _sess_attiva)
                         )
-                        _rest_df = df_scheda[~_mask_cur_sess].copy()
-                        _nuove_sess_df = pd.DataFrame(_pulite, columns=COLONNE_SCHEDA) if _pulite else pd.DataFrame(columns=COLONNE_SCHEDA)
-                        df_scheda = pd.concat([_rest_df, _nuove_sess_df], ignore_index=True)
+                        _altre_righe = df_scheda[~_m_s_cur].copy()
+                        _sost_righe = pd.DataFrame(_righe_agg, columns=COLONNE_SCHEDA) if _righe_agg else pd.DataFrame(columns=COLONNE_SCHEDA)
+                        df_scheda = pd.concat([_altre_righe, _sost_righe], ignore_index=True)
                         salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                        st.success(f"Sessione '{sess_clean}' salvata ({len(_pulite)} esercizi).")
+                        st.success(f"Salvata '{_sess_attiva}' ({len(_righe_agg)} esercizi).")
                         st.rerun()
 
-                with st.expander("📋 Copia / duplica sessione o scheda · Pulizia", expanded=False):
-                    _tutti_atleti = sorted({
+                # --- COPIA / PULIZIA ---
+                with st.expander("📋 Copia sessione o scheda · Elimina o svuota", expanded=False):
+                    _lista_dest = sorted({
                         str(a).strip().lower()
                         for a in df_utenti.get("Atleta", pd.Series(dtype=str)).dropna()
                         if str(a).strip() and str(a).strip().lower() != "coach"
-                    })
-                    if not _tutti_atleti:
-                        _tutti_atleti = [_ath_norm_sc]
-                    _cp1, _cp2 = st.columns(2)
-                    with _cp1:
-                        _ath_dest = st.selectbox("Atleta destinazione", _tutti_atleti, key=f"cp_sc_ath_{_ath_norm_sc}")
-                        _sess_dest = st.text_input("Sessione destinazione (se copi singola sessione)", value=sess_clean, key=f"cp_sc_sess_{_ath_norm_sc}")
-                    with _cp2:
-                        if st.button("📄 Copia sessione corrente", use_container_width=True, key=f"btn_cp_sess_{_ath_norm_sc}"):
-                            if _df_sess_cur.empty:
-                                st.warning("La sessione corrente è vuota.")
-                            elif not _sess_dest.strip():
+                    }) or [_ath_key]
+                    _cp_l, _cp_r = st.columns(2)
+                    with _cp_l:
+                        _dest_ath = st.selectbox("Atleta di destinazione", _lista_dest, key=f"dest_ath_sc_{_ath_key}")
+                        _dest_sess = st.text_input("Nome sessione copiata", value=_sess_attiva, key=f"dest_sess_sc_{_ath_key}")
+                    with _cp_r:
+                        if st.button("📄 Copia questa sessione", use_container_width=True, key=f"cp_one_sess_{_ath_key}"):
+                            if _df_sess_attiva.empty:
+                                st.warning("La sessione selezionata non ha esercizi.")
+                            elif not _dest_sess.strip():
                                 st.warning("Inserisci il nome della sessione di destinazione.")
                             else:
-                                _rows_cp = _df_sess_cur[COLONNE_SCHEDA].copy()
-                                _rows_cp["Atleta"] = _ath_dest.strip().lower()
-                                _rows_cp["Sessione"] = _sess_dest.strip()
-                                df_scheda = pd.concat([df_scheda, _rows_cp], ignore_index=True)
+                                _c_s = _df_sess_attiva[COLONNE_SCHEDA].copy()
+                                _c_s["Atleta"] = _dest_ath.strip().lower()
+                                _c_s["Sessione"] = _dest_sess.strip()
+                                df_scheda = pd.concat([df_scheda, _c_s], ignore_index=True)
                                 salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                                st.success(f"Sessione copiata su {_ath_dest} ({_sess_dest.strip()}).")
+                                st.success(f"Sessione copiata su {_dest_ath} ({_dest_sess.strip()}).")
                                 st.rerun()
-                        if st.button("📚 Duplica intera scheda atleta", use_container_width=True, key=f"btn_cp_all_{_ath_norm_sc}"):
-                            if _df_ath_sc.empty:
+                        if st.button("📚 Copia tutta la scheda atleta", use_container_width=True, key=f"cp_all_sc_{_ath_key}"):
+                            if _df_ath.empty:
                                 st.warning("L'atleta non ha esercizi in scheda.")
                             else:
-                                _rows_all = _df_ath_sc[COLONNE_SCHEDA].copy()
-                                _rows_all["Atleta"] = _ath_dest.strip().lower()
-                                df_scheda = pd.concat([df_scheda, _rows_all], ignore_index=True)
+                                _c_a = _df_ath[COLONNE_SCHEDA].copy()
+                                _c_a["Atleta"] = _dest_ath.strip().lower()
+                                df_scheda = pd.concat([df_scheda, _c_a], ignore_index=True)
                                 salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                                st.success(f"Intera scheda duplicata su {_ath_dest}.")
+                                st.success(f"Scheda completa copiata su {_dest_ath}.")
                                 st.rerun()
 
                     st.divider()
                     if _sess_esistenti:
-                        _c_d1, _c_d2 = st.columns([2, 1])
-                        with _c_d1:
-                            sess_del_sel = st.selectbox("Elimina una sessione di questo atleta", _sess_esistenti, key=f"del_sess_sc_{_ath_norm_sc}")
-                        with _c_d2:
-                            if st.button("🗑️ Elimina sessione", use_container_width=True, key=f"btn_del_sess_sc_{_ath_norm_sc}"):
-                                _m_del_s = (
-                                    (df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_norm_sc)
-                                    & (df_scheda["Sessione"].astype(str).str.strip() == str(sess_del_sel).strip())
+                        _dl1, _dl2 = st.columns([2, 1])
+                        with _dl1:
+                            _s_del = st.selectbox("Sessione da eliminare", _sess_esistenti, key=f"sel_del_s_{_ath_key}")
+                        with _dl2:
+                            if st.button("🗑️ Elimina sessione", use_container_width=True, key=f"btn_del_s_{_ath_key}"):
+                                _m_del = (
+                                    (df_scheda["Atleta"].astype(str).str.strip().str.lower() == _ath_key)
+                                    & (df_scheda["Sessione"].astype(str).str.strip() == _s_del)
                                 )
-                                df_scheda = df_scheda[~_m_del_s].reset_index(drop=True)
+                                df_scheda = df_scheda[~_m_del].reset_index(drop=True)
                                 salva_csv_sicuro(df_scheda, FILE_SCHEDA)
-                                st.success(f"Sessione '{sess_del_sel}' eliminata.")
+                                st.success(f"Sessione '{_s_del}' eliminata.")
                                 st.rerun()
 
-                    conf_svuota_sc = st.checkbox(f"Confermo di voler svuotare l'intera scheda di {ath_plan}", key=f"conf_del_all_sc_{_ath_norm_sc}")
-                    if st.button(f"⚠️ Svuota tutta la scheda di {ath_plan}", use_container_width=True, key=f"btn_del_all_sc_{_ath_norm_sc}"):
-                        if not conf_svuota_sc:
-                            st.warning("Spunta prima la casella di conferma.")
+                    _conf_sv = st.checkbox(f"Confermo di voler svuotare tutta la scheda di {ath_plan}", key=f"conf_sv_{_ath_key}")
+                    if st.button(f"⚠️ Svuota tutta la scheda di {ath_plan}", use_container_width=True, key=f"btn_sv_{_ath_key}"):
+                        if not _conf_sv:
+                            st.warning("Spunta prima la conferma.")
                         else:
-                            df_scheda = df_scheda[~_mask_ath_sc].reset_index(drop=True)
+                            df_scheda = df_scheda[~_mask_ath].reset_index(drop=True)
                             salva_csv_sicuro(df_scheda, FILE_SCHEDA)
                             st.success(f"Scheda completa di {ath_plan} svuotata.")
                             st.rerun()
