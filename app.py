@@ -4081,17 +4081,6 @@ button[data-baseweb=\"tab\"] {
                     st.success("Le tue misure sono state salvate.")
                     st.rerun()
 
-    tab_carichi, tab_scheda, tab_sessione, tab_check, tab_chat_ath, tab_profilo_ath, tab_info_coach = st.tabs(
-        [
-            "➕ Registra Serie",
-            "Scheda di allenamento",
-            "🩺 Voto, Fatica, Stress & Note",
-            "⚖️ Peso, Altezza & Digestione",
-            "💬 Chat",
-            "👤 Profilo",
-            "ℹ️ Coach & Info",
-        ]
-    )
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
 
 def _rp_ath_sec_0():
