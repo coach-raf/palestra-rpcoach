@@ -450,6 +450,9 @@ def _rp_ath_sec_1():
     else:
         st.info("Il coach non ha ancora caricato esercizi nella tua scheda.")
 
+def riallinea_settimane_atleta(df_dati, df_diario, df_profilo, atleta, giorni_sett):
+    return df_dati, df_diario, df_profilo
+
 def _rp_ath_sec_2():
     global df_dati, df_diario, df_profilo, df_scheda, df_macros
     global df_diario
