@@ -239,6 +239,103 @@ def _rp_ath_sec_0():
             scope_key="oggi",
         )
 
+    st.divider()
+    st.markdown("#### 📅 Sessioni per data (vista compatta)")
+    _df_ath_hist = (
+        df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()].copy()
+        if not df_dati.empty
+        else pd.DataFrame(columns=COLONNE_DATI)
+    )
+    if _df_ath_hist.empty:
+        st.caption("Nessuna sessione registrata finora per questo atleta.")
+    else:
+        _df_ath_hist["_dt_parsed"] = pd.to_datetime(_df_ath_hist["Data"], errors="coerce")
+        _valid_dates = sorted(_df_ath_hist["_dt_parsed"].dropna().dt.date.unique(), reverse=True)
+        _default_cal_date = _valid_dates[0] if _valid_dates else data
+        _c_cal1, _c_cal2 = st.columns([1.4, 2.6])
+        with _c_cal1:
+            _data_cal = st.date_input("Seleziona data sessione", value=_default_cal_date, key=f"cal_sessioni_{atleta}")
+        _recent_str = ", ".join(str(d) for d in _valid_dates[:6])
+        with _c_cal2:
+            st.caption(f"Date allenate recenti ({len(_valid_dates)} totali): **{_recent_str or '—'}**")
+        _df_giorno_sel = _df_ath_hist[_df_ath_hist["_dt_parsed"].dt.date == _data_cal].copy()
+        if _df_giorno_sel.empty:
+            st.info(f"Nessuna serie registrata per il {_data_cal}. Seleziona un'altra data dal calendario.")
+        else:
+            _df_giorno_sel["_p_num"] = pd.to_numeric(_df_giorno_sel["Peso (kg)"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0)
+            _df_giorno_sel["_r_num"] = pd.to_numeric(_df_giorno_sel["Ripetizioni"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0)
+            _df_giorno_sel["_vol_num"] = _df_giorno_sel["_p_num"] * _df_giorno_sel["_r_num"]
+            for (_sett_g, _sess_g), _grp_s in _df_giorno_sel.groupby(["Settimana", "Sessione"], dropna=False, sort=False):
+                _n_es_s = _grp_s["Esercizio"].nunique()
+                _n_ser_s = len(_grp_s)
+                _vol_s = float(_grp_s["_vol_num"].sum())
+                _hdr_s = f"🗓️ {_data_cal} · {_sett_g} · {_sess_g} — {_n_es_s} es. · {_n_ser_s} serie · Vol {_vol_s:,.0f} kg"
+                with st.expander(_hdr_s, expanded=True):
+                    for _es_g, _grp_eg in _grp_s.groupby("Esercizio", sort=False):
+                        _max_p_g = float(_grp_eg["_p_num"].max())
+                        _max_r_g = int(_grp_eg["_r_num"].max())
+                        _vol_eg = float(_grp_eg["_vol_num"].sum())
+                        _chip_items = []
+                        for _, _r in _grp_eg.iterrows():
+                            _ns_raw = pd.to_numeric(str(_r.get("N_Serie", 0) or "0").replace(",", ".").strip(), errors="coerce")
+                            _ns_v = int(float(_ns_raw)) if pd.notna(_ns_raw) else 0
+                            _chip_items.append(f"S{_ns_v}: {float(_r['_p_num']):g}kg×{int(_r['_r_num'])}")
+                        st.markdown(f"- **{_es_g}** (`Max {_max_p_g:g} kg × {_max_r_g} rip` · `Vol {_vol_eg:,.0f} kg`): " + " | ".join(_chip_items))
+
+    st.divider()
+    st.markdown("#### 📈 Progressione carichi & performance per esercizio")
+    if _df_ath_hist.empty:
+        st.caption("Carica almeno due sedute o serie per visualizzare la progressione per esercizio.")
+    else:
+        _df_prog = _df_ath_hist.copy()
+        _df_prog["_p_num"] = pd.to_numeric(_df_prog["Peso (kg)"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0)
+        _df_prog["_r_num"] = pd.to_numeric(_df_prog["Ripetizioni"].astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0)
+        _1rm_col = _df_prog["1RM Stimato (kg)"] if "1RM Stimato (kg)" in _df_prog.columns else pd.Series(0.0, index=_df_prog.index)
+        _df_prog["_1rm_num"] = pd.to_numeric(_1rm_col.astype("string").str.replace(",", ".", regex=False).str.strip(), errors="coerce").fillna(0.0)
+        _df_prog = _df_prog.sort_values(by=["_dt_parsed", "Settimana", "N_Serie"], na_position="last")
+        _prog_rows = []
+        _prog_details = []
+        for _es_name, _g_es in _df_prog.groupby("Esercizio", sort=False):
+            _pesi_val = _g_es[_g_es["_p_num"] > 0]["_p_num"]
+            if _pesi_val.empty:
+                continue
+            _p_start = float(_pesi_val.iloc[0])
+            _p_curr = float(_pesi_val.iloc[-1])
+            _p_max = float(_pesi_val.max())
+            _delta_kg = _p_curr - _p_start
+            _delta_pct = ((_delta_kg / _p_start) * 100.0) if _p_start > 0 else 0.0
+            _max_reps = int(_g_es["_r_num"].max())
+            _best_1rm = float(_g_es["_1rm_num"].max())
+            if _best_1rm <= 0.0:
+                _calc_1rm = _g_es["_p_num"] * (1.0 + (_g_es["_r_num"] / 30.0))
+                _best_1rm = float(_calc_1rm.max()) if not _calc_1rm.empty else 0.0
+            _prog_rows.append({"Esercizio": _es_name, "Peso Iniziale (kg)": round(_p_start, 2), "Peso Attuale (kg)": round(_p_curr, 2), "Peso Max (kg)": round(_p_max, 2), "Delta (kg)": round(_delta_kg, 2), "Delta (%)": round(_delta_pct, 1), "Max Rip": _max_reps, "1RM Best (kg)": round(_best_1rm, 1)})
+            _daily_best = _g_es.groupby(["Data", "Settimana"], dropna=False, sort=False).agg(_p_day=("_p_num", "max"), _r_day=("_r_num", "max"), _1rm_day=("_1rm_num", "max")).reset_index()
+            _milestones = []
+            _prev_p = None
+            _prev_1rm = 0.0
+            for _, _dr in _daily_best.iterrows():
+                _dp = float(_dr["_p_day"])
+                _dr_c = int(_dr["_r_day"])
+                _d1 = float(_dr["_1rm_day"]) if float(_dr["_1rm_day"]) > 0 else (_dp * (1.0 + (_dr_c / 30.0)))
+                _has_inc = (_prev_p is not None and _dp > _prev_p) or (_d1 > _prev_1rm and _prev_1rm > 0)
+                if _prev_p is None or _has_inc:
+                    _diff_s = f" (+{_dp - _prev_p:g} kg)" if (_prev_p is not None and _dp > _prev_p) else ""
+                    _milestones.append(f"{_dr['Data']} ({_dr['Settimana']}): {_dp:g}kg×{_dr_c}{_diff_s} · 1RM~{_d1:.1f}kg")
+                _prev_p = _dp if (_prev_p is None or _dp >= _prev_p) else _prev_p
+                _prev_1rm = max(_prev_1rm, _d1)
+            if _milestones:
+                _prog_details.append((_es_name, _delta_kg, _milestones))
+        if _prog_rows:
+            st.dataframe(pd.DataFrame(_prog_rows), use_container_width=True, hide_index=True)
+            for _es_m, _dkg_m, _ms_list in _prog_details:
+                _badge = f"+{_dkg_m:g} kg" if _dkg_m > 0 else f"{_dkg_m:g} kg"
+                with st.expander(f"🏆 {_es_m} · Variazione {_badge} ({len(_ms_list)} tappe)", expanded=False):
+                    for _m_txt in _ms_list:
+                        st.markdown(f"- {_m_txt}")
+        else:
+            st.caption("Nessun dato di carico numerico disponibile per calcolare la progressione.")
+
 def _rp_ath_sec_1():
     global df_dati
     _c_sh1, _c_sh2 = st.columns([3.5, 1.5])
