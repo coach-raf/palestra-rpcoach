@@ -3648,7 +3648,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     key="sel_ath_edit_data",
                 )
                 row_u_ed = df_utenti[df_utenti["Username"] == ath_edit]
-                g_ed = int(row_u_ed.iloc[0]["GiorniSettimana"]) if not row_u_ed.empty else 4
+                _g_ed_raw = pd.to_numeric(str(row_u_ed.iloc[0].get("GiorniSettimana", 4) or "4").replace(",", ".").strip(), errors="coerce") if not row_u_ed.empty else 4
+                _g_ed_safe = int(float(_g_ed_raw)) if pd.notna(_g_ed_raw) else 4
+                g_ed = _g_ed_safe if not row_u_ed.empty else 4
 
                 sub_ed1, sub_ed2, sub_ed3 = st.tabs(
                     ["🏋️ Serie / Carichi", "🩺 Diario Sessione", "⚖️ Peso & Digestione"]
