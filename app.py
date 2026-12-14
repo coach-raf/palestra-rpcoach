@@ -3438,6 +3438,34 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 st.dataframe(_righe_pers, use_container_width=True, hide_index=True)
             else:
                 st.info("Nessun atleta registrato al momento.")
+        with st.expander("📩 Documenti & Foto Ricevuti dagli Atleti", expanded=True):
+            _base_ric = Path("file_coach")
+            _ric_items = []
+            if _base_ric.exists() and _base_ric.is_dir():
+                for _sub_a in sorted(_base_ric.iterdir(), key=lambda x: x.name.lower()):
+                    if _sub_a.is_dir():
+                        _da_dir = _sub_a / "da_atleta"
+                        if _da_dir.exists() and _da_dir.is_dir():
+                            for _fp_r in sorted(_da_dir.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
+                                if _fp_r.is_file():
+                                    _ric_items.append((_sub_a.name, _fp_r))
+            if _ric_items:
+                for _idx_r, (_ath_r, _fp_r) in enumerate(_ric_items):
+                    _c_r1, _c_r2 = st.columns([4, 1.2])
+                    with _c_r1:
+                        st.markdown(f"**{_ath_r.capitalize()}** — `{_fp_r.name}`")
+                        if _fp_r.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                            st.image(str(_fp_r), caption=f"{_ath_r}: {_fp_r.name}", use_container_width=True)
+                    with _c_r2:
+                        st.download_button(
+                            label="⬇️ Scarica",
+                            data=_fp_r.read_bytes(),
+                            file_name=f"{_ath_r}_{_fp_r.name}",
+                            key=f"coach_bacheca_dl_{_ath_r}_{_idx_r}_{_fp_r.name}",
+                            use_container_width=True,
+                        )
+            else:
+                st.info("Nessun file ricevuto in `file_coach/<atleta>/da_atleta`. Nota: su Streamlit Cloud i file salvati sul disco locale possono sparire al riavvio dell'app.")
         with st.expander("📸 Il mio Profilo Coach (Foto, Email & Contatti)", expanded=False):
             _cp = _carica_profilo_coach()
             if _cp.get("avatar_b64"):
