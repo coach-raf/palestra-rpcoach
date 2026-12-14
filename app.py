@@ -5170,6 +5170,38 @@ button[data-baseweb=\"tab\"] {
                         if _st_nt:
                             st.caption(f"  📝 Note coach: {_st_nt}")
 
+                        if isinstance(df_dati, pd.DataFrame) and not df_dati.empty and _es_top_nome:
+                            _ath_r_k = str(atleta).strip().lower()
+                            _mask_riep = (
+                                (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_r_k)
+                                & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == str(_dt_top_rif)[:10])
+                                & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
+                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
+                            )
+                            _df_riep = df_dati.loc[_mask_riep].copy()
+                            if not _df_riep.empty:
+                                if "N_Serie" in _df_riep.columns:
+                                    _df_riep["_ns_ord"] = pd.to_numeric(_df_riep["N_Serie"], errors="coerce").fillna(999)
+                                    _df_riep = _df_riep.sort_values("_ns_ord")
+                                _voci_riep = []
+                                for _idx_r, _rr in _df_riep.iterrows():
+                                    _ns_v = _rr.get("N_Serie", "")
+                                    _lbl_s = f"S{int(float(_ns_v))}" if str(_ns_v).strip() and pd.notna(pd.to_numeric(_ns_v, errors="coerce")) else "S"
+                                    _kg_v = pd.to_numeric(_rr.get("Peso_Kg", 0), errors="coerce")
+                                    _rp_v = pd.to_numeric(_rr.get("Ripetizioni", 0), errors="coerce")
+                                    _rpe_v = str(_rr.get("RPE", "") or "").strip()
+                                    _nt_v = str(_rr.get("Note", "") or "").strip()
+                                    _kg_s = f"{_kg_v:g}kg" if pd.notna(_kg_v) and _kg_v > 0 else "0kg"
+                                    _rp_s = f"{int(_rp_v)} rep" if pd.notna(_rp_v) and _rp_v > 0 else ""
+                                    _core_s = " × ".join([x for x in [_kg_s, _rp_s] if x])
+                                    if _rpe_v:
+                                        _core_s += f" @{_rpe_v}"
+                                    if _nt_v:
+                                        _core_s += f" ({_nt_v})"
+                                    _voci_riep.append(f"{_lbl_s}: {_core_s}" if _core_s else _lbl_s)
+                                if _voci_riep:
+                                    st.caption("✓ Caricato: " + " · ".join(_voci_riep))
+
                         _n_ser_top = 3
                         import re as _re_top_s
                         _m_top_s = _re_top_s.search(r"(\d+)", str(_st_s or "").strip())
