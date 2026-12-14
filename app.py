@@ -2641,6 +2641,7 @@ def render_allenamento_leggibile(
                                 .sort_values("_ns_ord")
                                 .drop(columns=["_ns_ord"])
                             )
+                            _df_rem_s["N_Serie"] = pd.to_numeric(_df_rem_s["N_Serie"], errors="coerce").astype("Int64")
                             _df_rem_s.loc[_sub_rest.index, "N_Serie"] = list(range(1, len(_sub_rest) + 1))
                         salva_csv_sicuro(_df_rem_s, FILE_DATI)
                         st.session_state.pop("__gs_cache_carichi_atleti", None)
