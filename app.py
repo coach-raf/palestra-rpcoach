@@ -2447,6 +2447,24 @@ def render_allenamento_leggibile(
                             value=str(_row_r["Note"]) if pd.notna(_row_r["Note"]) else "",
                             key=f"ed_n_{_slug_k}_{_n_ser_target}",
                         )
+                    st.divider()
+                    _mask_intero_es = (
+                        (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
+                        & (df_dati_full["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
+                        & (df_dati_full["Sessione"].astype(str).str.strip() == str(sess_g).strip())
+                        & (df_dati_full["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
+                    )
+                    _cnt_es_righe = int(_mask_intero_es.sum())
+                    if _cnt_es_righe > 0 and st.button(
+                        f"🗑️ Elimina intero esercizio ({_cnt_es_righe} serie)",
+                        key=f"del_intero_es_{_slug_k}",
+                        use_container_width=True,
+                    ):
+                        _df_new_es = df_dati_full[~_mask_intero_es].copy()
+                        salva_csv_sicuro(_df_new_es, FILE_DATI)
+                        st.session_state.pop("__gs_cache_carichi_atleti", None)
+                        st.rerun()
+
                         _b_save, _b_del = st.columns(2)
                         with _b_save:
                             if st.button(
