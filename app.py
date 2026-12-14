@@ -42,17 +42,27 @@ def _rp_ath_sec_0():
         f"🗓️ **{settimana_calcolata}** · Sessione: **{sessione_corrente or '—'}**"
     )
 
+    _es_scheda_ath = []
+    if "df_scheda" in globals() and isinstance(df_scheda, pd.DataFrame) and not df_scheda.empty and "Esercizio" in df_scheda.columns:
+        _sub_sch_a = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()] if "Atleta" in df_scheda.columns else df_scheda
+        _es_scheda_ath = [str(x).strip() for x in _sub_sch_a["Esercizio"].dropna().tolist() if str(x).strip()]
+    _pool_esercizi_ui = list(dict.fromkeys(_es_scheda_ath + list(LISTA_ESERCIZI_ESTESA)))
+
     c_ricerca, c_es = st.columns([1.4, 2.6])
     with c_ricerca:
-        filtro_es_testo = st.text_input(
-            "🔍 Filtra esercizio", placeholder="es. leg press, panca..."
-        ).strip().lower()
+        filtro_es_testo = " ".join(
+            st.text_input(
+                "🔍 Filtra esercizio",
+                placeholder="es. leg press, panca...",
+                key=f"flt_es_{atleta}",
+            ).strip().lower().split()
+        )
 
     esercizi_filtrati = [
         e
-        for e in LISTA_ESERCIZI_ESTESA
+        for e in _pool_esercizi_ui
         if not filtro_es_testo
-        or filtro_es_testo in e.lower()
+        or all(tok in " ".join(e.lower().split()) for tok in filtro_es_testo.split())
         or e == "Altro (scrivi tu...)"
     ]
     if not esercizi_filtrati:
@@ -215,6 +225,7 @@ def _rp_ath_sec_0():
                     ],
                     columns=COLONNE_DATI,
                 )
+                nuova_riga["Atleta"] = str(atleta).strip().lower()
                 df_dati = pd.concat([df_dati, nuova_riga], ignore_index=True)
                 salva_csv_sicuro(df_dati, FILE_DATI)
                 st.session_state[_msg_serie_key] = (
@@ -1775,6 +1786,11 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     tmp_path = f"{percorso}.tmp.{secrets.token_hex(6)}"
     df.to_csv(tmp_path, index=False)
     os.replace(tmp_path, percorso)
+    try:
+        _leggi_csv_cached.clear()
+    except Exception:
+        pass
+    st.session_state.pop("__gs_cache_carichi_atleti", None)
     try:
         salva_tabella(df, percorso)
     except Exception as e:
