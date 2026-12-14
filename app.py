@@ -1517,6 +1517,71 @@ _render_lupo_sfondo()
 
 
 
+
+def _rp_elenco_file_drive(athlete_filter: str | None = None):
+    items = []
+    try:
+        folder_id = str(st.secrets.get("DRIVE_FOLDER_ID", "")).strip()
+        sa_raw = st.secrets.get("gcp_service_account", None)
+        if not folder_id or not sa_raw:
+            return items
+        from google.oauth2 import service_account
+        from googleapiclient.discovery import build
+
+        sa_info = dict(sa_raw)
+        if "private_key" in sa_info and isinstance(sa_info["private_key"], str):
+            sa_info["private_key"] = sa_info["private_key"].replace("\\n", "\n")
+
+        creds = service_account.Credentials.from_service_account_info(
+            sa_info,
+            scopes=["https://www.googleapis.com/auth/drive.file"],
+        )
+        svc = build("drive", "v3", credentials=creds, cache_discovery=False)
+
+        filt_clean = "".join(c if c.isalnum() or c in " _-" else "_" for c in str(athlete_filter or "").strip().lower()).strip()
+
+        q_folders = (
+            f"mimeType = 'application/vnd.google-apps.folder' "
+            f"and '{folder_id}' in parents and trashed = false"
+        )
+        res_f = svc.files().list(
+            q=q_folders,
+            spaces="drive",
+            fields="files(id, name)",
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
+        ).execute()
+
+        for fld in res_f.get("files", []):
+            fld_name = str(fld.get("name", "")).strip()
+            fld_norm = "".join(c if c.isalnum() or c in " _-" else "_" for c in fld_name.lower()).strip()
+            if filt_clean and fld_norm != filt_clean:
+                continue
+            q_files = (
+                f"'{fld['id']}' in parents and trashed = false "
+                f"and mimeType != 'application/vnd.google-apps.folder'"
+            )
+            res_files = svc.files().list(
+                q=q_files,
+                spaces="drive",
+                fields="files(id, name, webViewLink, createdTime, mimeType)",
+                orderBy="createdTime desc",
+                supportsAllDrives=True,
+                includeItemsFromAllDrives=True,
+            ).execute()
+            for fobj in res_files.get("files", []):
+                items.append({
+                    "atleta": fld_name or "atleta",
+                    "name": fobj.get("name", "file"),
+                    "id": fobj.get("id", ""),
+                    "url": fobj.get("webViewLink", ""),
+                    "created": fobj.get("createdTime", ""),
+                })
+    except Exception:
+        pass
+    return items
+
+
 def _rp_salva_file_drive(file_bytes: bytes, filename: str, athlete_name: str, mime_type: str = ""):
     try:
         folder_id = str(st.secrets.get("DRIVE_FOLDER_ID", "")).strip()
@@ -3564,11 +3629,12 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             for _fp_r in sorted(_da_dir.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
                                 if _fp_r.is_file():
                                     _ric_items.append((_sub_a.name, _fp_r))
+            _drive_ric = _rp_elenco_file_drive()
             if _ric_items:
                 for _idx_r, (_ath_r, _fp_r) in enumerate(_ric_items):
                     _c_r1, _c_r2 = st.columns([4, 1.2])
                     with _c_r1:
-                        st.markdown(f"**{_ath_r.capitalize()}** — `{_fp_r.name}`")
+                        st.markdown(f"**{_ath_r.capitalize()}** — `{_fp_r.name}` *(locale)*")
                         if _fp_r.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
                             st.image(str(_fp_r), caption=f"{_ath_r}: {_fp_r.name}", use_container_width=True)
                     with _c_r2:
@@ -3579,8 +3645,18 @@ elif st.session_state.utente_loggato in COACH_USERS:
                             key=f"coach_bacheca_dl_{_ath_r}_{_idx_r}_{_fp_r.name}",
                             use_container_width=True,
                         )
-            else:
-                st.info("Nessun file ricevuto in `file_coach/<atleta>/da_atleta`. Nota: su Streamlit Cloud i file salvati sul disco locale possono sparire al riavvio dell'app.")
+            if _drive_ric:
+                st.markdown("**☁️ Archiviati su Google Drive:**")
+                for _idx_d, _df_item in enumerate(_drive_ric):
+                    _dc1, _dc2 = st.columns([4, 1.2])
+                    with _dc1:
+                        _dt_lbl = f" · {str(_df_item.get('created', ''))[:10]}" if _df_item.get("created") else ""
+                        st.markdown(f"**{str(_df_item.get('atleta', '')).capitalize()}** — `{_df_item.get('name', 'file')}`{_dt_lbl}")
+                    with _dc2:
+                        if _df_item.get("url"):
+                            st.link_button("🔗 Apri Drive", _df_item["url"], use_container_width=True)
+            if not _ric_items and not _drive_ric:
+                st.info("Nessun file ricevuto in locale (`file_coach/<atleta>/da_atleta`) né su Google Drive.")
         with st.expander("📸 Il mio Profilo Coach (Foto, Email & Contatti)", expanded=False):
             _cp = _carica_profilo_coach()
             if _cp.get("avatar_b64"):
