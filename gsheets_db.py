@@ -155,7 +155,13 @@ def salva_tabella(df: pd.DataFrame, percorso: str) -> None:
         ws.clear()
         ws.update("A1", [cols] + clean.values.tolist())
         _scarica_tab_remota.clear()
-        st.session_state[f"__gs_cache_{tab}"] = clean.copy()
-        st.session_state.pop(f"__df_norm_{nome_file}", None)
+        try:
+            st.session_state[f"__gs_cache_{tab}"] = clean.copy()
+            st.session_state.pop(f"__df_norm_{nome_file}", None)
+        except Exception:
+            pass
     except Exception as e:
-        st.error(f"Salvataggio Google Sheets ({tab}) non riuscito: {e}")
+        try:
+            st.error(f"Salvataggio Google Sheets ({tab}) non riuscito: {e}")
+        except Exception:
+            print(f"[ERR] Salvataggio Google Sheets ({tab}) non riuscito: {e}")
