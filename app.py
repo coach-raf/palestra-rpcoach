@@ -5279,7 +5279,7 @@ button[data-baseweb=\"tab\"] {
                                         df_dati = pd.concat([df_dati, pd.DataFrame(_righe_nuove_t, columns=COLONNE_DATI)], ignore_index=True)
                                         salva_csv_sicuro(df_dati, FILE_DATI)
                                         st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                        st.success(f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top}).")
+                                        st.session_state["_rp_serie_salvate_ok"] = f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
                                         st.rerun()
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
@@ -5388,7 +5388,14 @@ button[data-baseweb=\"tab\"] {
             _cur_after=st.session_state.get("nav_ath_attiva")
             for _c in range(2):
                 if _r+_c<len(_v) and _cur_after==_v[_r+_c]:
+                    _msg_ok_s = st.session_state.pop("_rp_serie_salvate_ok", None)
+                    if _msg_ok_s:
+                        st.toast(_msg_ok_s, icon="✅")
+                        st.success(f"✅ {_msg_ok_s}")
                     _sec_fns[_v[_r+_c]]()
+                    if st.button("🔼 Chiudi tendina", key=f"close_tendina_{_r}_{_c}", use_container_width=True):
+                        st.session_state["nav_ath_attiva"] = None
+                        st.rerun(scope="fragment")
     _rp_ath_accordion()
     render_box_vitastrong()
 
