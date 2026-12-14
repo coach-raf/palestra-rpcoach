@@ -462,14 +462,9 @@ def _rp_ath_sec_1():
                             st.caption(f"  📝 Note coach: {not_v}")
                         _es_nome_s = str(r_es.get("Esercizio", "")).strip()
                         import re as _re_ser
-                        _m_ser = _re_ser.search(r"(\d+)", str(ser_v))
-                        _n_ser_base = max(1, int(_m_ser.group(1))) if _m_ser else 3
-                        try:
-                            _digits_s = "".join(ch for ch in ser_v if ch.isdigit())
-                            if _digits_s:
-                                _n_ser_target = max(1, min(12, int(_digits_s)))
-                        except Exception:
-                            _n_ser_target = 3
+                        _ser_str = str(ser_v or "").strip()
+                        _m_ser = _re_ser.search(r"(\d+)", _ser_str)
+                        _n_ser_base = max(1, min(8, int(_m_ser.group(1)))) if _m_ser else 3
                         with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
                             _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
                             _key_box_s = f"wf_qser_{_wf_k0}"
@@ -5050,15 +5045,28 @@ button[data-baseweb=\"tab\"] {
                             st.caption(f"  📝 Note coach: {_st_nt}")
 
                         _n_ser_top = 3
-                        try:
-                            _dig_top = "".join(ch for ch in _st_s if ch.isdigit())
-                            if _dig_top:
-                                _n_ser_top = max(1, min(12, int(_dig_top)))
-                        except Exception:
-                            _n_ser_top = 3
+                        import re as _re_top_s
+                        _m_top_s = _re_top_s.search(r"(\d+)", str(_st_s or "").strip())
+                        _n_ser_top_base = max(1, min(8, int(_m_top_s.group(1)))) if _m_top_s else 3
 
                         with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
                             _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
+                            _top_extra_k = f"{_k_top_base}_extra_ser"
+                            if _top_extra_k not in st.session_state:
+                                st.session_state[_top_extra_k] = 0
+                            _top_extra_val = max(0, int(st.session_state.get(_top_extra_k, 0) or 0))
+                            _n_ser_top = _n_ser_top_base + _top_extra_val
+                            _tc_add, _tc_rem, _tc_inf = st.columns([1.4, 1.4, 2.2])
+                            with _tc_add:
+                                if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
+                                    st.session_state[_top_extra_k] = _top_extra_val + 1
+                                    st.rerun()
+                            with _tc_rem:
+                                if _top_extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_k_top_base}_rem", use_container_width=True):
+                                    st.session_state[_top_extra_k] = _top_extra_val - 1
+                                    st.rerun()
+                            with _tc_inf:
+                                st.caption(f"Serie in scheda: {_n_ser_top_base}" + (f" (+{_top_extra_val} extra)" if _top_extra_val else ""))
                             with st.form(key=f"{_k_top_base}_form", clear_on_submit=False):
                                 _top_rows_save = []
                                 for _idx_t in range(1, _n_ser_top + 1):
