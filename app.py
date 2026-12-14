@@ -5213,7 +5213,6 @@ button[data-baseweb=\"tab\"] {
                             st.session_state[_ser_min_k] = False
                         with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
                             if st.session_state.get(_ser_min_k, False):
-                                st.info("Campi serie compattati per questo esercizio.")
                                 if st.button("🔽 Espandi campi serie", key=f"{_k_top_base}_expand_fields", use_container_width=True):
                                     st.session_state[_ser_min_k] = False
                                     st.rerun()
