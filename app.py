@@ -5218,11 +5218,69 @@ button[data-baseweb=\"tab\"] {
                                     st.session_state[_ser_min_k] = False
                                     st.rerun()
                             else:
+                                _ath_pre_k = str(atleta).strip().lower()
+                                _df_pre = pd.DataFrame()
+                                if isinstance(df_dati, pd.DataFrame) and not df_dati.empty and _es_top_nome:
+                                    _mask_pre = (
+                                        (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_pre_k)
+                                        & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == str(_dt_top_rif)[:10])
+                                        & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
+                                        & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
+                                    )
+                                    _df_pre = df_dati.loc[_mask_pre].copy()
+                                    if not _df_pre.empty and "N_Serie" in _df_pre.columns:
+                                        _df_pre["_ns_ord"] = pd.to_numeric(_df_pre["N_Serie"], errors="coerce").fillna(999)
+                                        _df_pre = _df_pre.sort_values("_ns_ord")
+
+                                _pre_by_idx = {}
+                                _max_pre_idx = 0
+                                if not _df_pre.empty:
+                                    for _pos_i, (_, _r_pre) in enumerate(_df_pre.iterrows(), start=1):
+                                        _ns_num = pd.to_numeric(_r_pre.get("N_Serie", _pos_i), errors="coerce")
+                                        _s_idx = int(_ns_num) if pd.notna(_ns_num) and int(_ns_num) >= 1 else _pos_i
+                                        _pre_by_idx[_s_idx] = _r_pre
+                                        if _s_idx > _max_pre_idx:
+                                            _max_pre_idx = _s_idx
+
                                 _top_extra_k = f"{_k_top_base}_extra_ser"
+                                _min_extra_needed = max(0, _max_pre_idx - _n_ser_top_base)
                                 if _top_extra_k not in st.session_state:
-                                    st.session_state[_top_extra_k] = 0
+                                    st.session_state[_top_extra_k] = _min_extra_needed
+                                elif int(st.session_state.get(_top_extra_k, 0) or 0) < _min_extra_needed:
+                                    st.session_state[_top_extra_k] = _min_extra_needed
                                 _top_extra_val = max(0, int(st.session_state.get(_top_extra_k, 0) or 0))
                                 _n_ser_top = _n_ser_top_base + _top_extra_val
+
+                                _pre_sig = "|".join(
+                                    f"{k}:{v.get('Peso (kg)','')}:{v.get('Ripetizioni','')}:{v.get('RPE / RIR','')}:{v.get('Note','')}"
+                                    for k, v in sorted(_pre_by_idx.items())
+                                )
+                                _prefill_sig_k = f"{_k_top_base}_prefill_sig"
+                                if st.session_state.get(_prefill_sig_k) != _pre_sig:
+                                    st.session_state[_prefill_sig_k] = _pre_sig
+                                    for _s_i in range(1, max(_n_ser_top, _max_pre_idx) + 1):
+                                        _row_s = _pre_by_idx.get(_s_i)
+                                        _kg_init = ""
+                                        _rp_init = ""
+                                        _rpe_init = ""
+                                        _nt_init = ""
+                                        if _row_s is not None:
+                                            _kg_num = pd.to_numeric(_row_s.get("Peso (kg)", ""), errors="coerce")
+                                            if pd.notna(_kg_num) and _kg_num > 0:
+                                                _kg_init = f"{_kg_num:g}"
+                                            _rp_num = pd.to_numeric(_row_s.get("Ripetizioni", ""), errors="coerce")
+                                            if pd.notna(_rp_num) and _rp_num > 0:
+                                                _rp_init = f"{int(_rp_num)}"
+                                            _rpe_raw = str(_row_s.get("RPE / RIR", "") or "").strip()
+                                            if _rpe_raw and _rpe_raw.lower() != "nan":
+                                                _rpe_init = _rpe_raw
+                                            _nt_raw = str(_row_s.get("Note", "") or "").strip()
+                                            if _nt_raw and _nt_raw.lower() != "nan":
+                                                _nt_init = _nt_raw
+                                        st.session_state[f"{_k_top_base}_kg_{_s_i}"] = _kg_init
+                                        st.session_state[f"{_k_top_base}_rp_{_s_i}"] = _rp_init
+                                        st.session_state[f"{_k_top_base}_rpe_{_s_i}"] = _rpe_init
+                                        st.session_state[f"{_k_top_base}_nt_{_s_i}"] = _nt_init
                                 _tc_add, _tc_rem, _tc_inf = st.columns([1.4, 1.4, 2.2])
                                 with _tc_add:
                                     if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
@@ -5297,11 +5355,9 @@ button[data-baseweb=\"tab\"] {
                                                 & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
                                                 & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
                                             )
-                                            _max_ns_t = pd.to_numeric(df_dati.loc[_mask_t, "N_Serie"], errors="coerce").max()
-                                            _n_esist_t = int(_max_ns_t) if pd.notna(_max_ns_t) else 0
+                                            df_dati = df_dati.loc[~_mask_t].copy()
                                             _righe_nuove_t = []
-                                            for _off_t, (_, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
-                                                _ns_t = _n_esist_t + _off_t
+                                            for _ns_t, (_idx_orig_s, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
                                                 _1rm_t = calcola_1rm(_pk, _pr)
                                                 _righe_nuove_t.append([
                                                     _ath_c_t,
@@ -5320,7 +5376,8 @@ button[data-baseweb=\"tab\"] {
                                             df_dati = pd.concat([df_dati, pd.DataFrame(_righe_nuove_t, columns=COLONNE_DATI)], ignore_index=True)
                                             salva_csv_sicuro(df_dati, FILE_DATI)
                                             st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                            st.session_state["_rp_serie_salvate_ok"] = f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
+                                            st.session_state.pop(f"{_k_top_base}_prefill_sig", None)
+                                            st.session_state["_rp_serie_salvate_ok"] = f"Aggiornate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
                                             st.rerun()
                                 if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
                                     st.session_state[_ser_min_k] = True
