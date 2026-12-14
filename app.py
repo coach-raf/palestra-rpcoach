@@ -5390,7 +5390,7 @@ button[data-baseweb=\"tab\"] {
                                         )
                                     _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
 
-                                    if st.form_submit_button(f"Salva serie {_es_top_nome}", use_container_width=True):
+                                    if st.form_submit_button(f"Salva serie {_es_top_nome}", key=f"{_k_top_base}_sub_{_ptok}", use_container_width=True):
                                         _da_salvare_t = [
                                             r for r in _top_rows_save if (r[1] > 0 or r[2] > 0 or r[3] or r[4])
                                         ]
