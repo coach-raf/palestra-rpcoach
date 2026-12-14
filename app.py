@@ -476,14 +476,64 @@ def _rp_ath_sec_1():
                         _ser_str = str(ser_v or "").strip()
                         _m_ser = _re_ser.search(r"(\d+)", _ser_str)
                         _n_ser_base = max(1, min(8, int(_m_ser.group(1)))) if _m_ser else 3
+                        _dt_low_rif = str(data) if "data" in locals() and data else str(datetime.date.today())
+                        _ath_low_k = str(atleta).strip().lower()
+                        _df_low_pre = pd.DataFrame()
+                        if isinstance(df_dati, pd.DataFrame) and not df_dati.empty and _es_nome_s:
+                            _mask_low = (
+                                (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_low_k)
+                                & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_low_rif[:10])
+                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_nome_s.strip().lower())
+                            )
+                            _df_low_pre = df_dati.loc[_mask_low].copy()
+                            if not _df_low_pre.empty and "N_Serie" in _df_low_pre.columns:
+                                _df_low_pre["_ns_ord"] = pd.to_numeric(_df_low_pre["N_Serie"], errors="coerce").fillna(999)
+                                _df_low_pre = _df_low_pre.sort_values("_ns_ord")
+                            if not _df_low_pre.empty:
+                                _voci_low = []
+                                for _, _rl in _df_low_pre.iterrows():
+                                    _ns_l = _rl.get("N_Serie", "")
+                                    _lbl_l = f"S{int(float(_ns_l))}" if str(_ns_l).strip() and pd.notna(pd.to_numeric(_ns_l, errors="coerce")) else "S"
+                                    _kg_l = pd.to_numeric(_rl.get("Peso (kg)", 0), errors="coerce")
+                                    _rp_l = pd.to_numeric(_rl.get("Ripetizioni", 0), errors="coerce")
+                                    _rpe_l = str(_rl.get("RPE / RIR", "") or "").strip()
+                                    _nt_l = str(_rl.get("Note", "") or "").strip()
+                                    _kg_ls = f"{_kg_l:g}kg" if pd.notna(_kg_l) and _kg_l > 0 else "0kg"
+                                    _rp_ls = f"{int(_rp_l)} rep" if pd.notna(_rp_l) and _rp_l > 0 else ""
+                                    _core_l = " × ".join([x for x in [_kg_ls, _rp_ls] if x])
+                                    if _rpe_l:
+                                        _core_l += f" @{_rpe_l}"
+                                    if _nt_l:
+                                        _core_l += f" ({_nt_l})"
+                                    _voci_low.append(f"{_lbl_l}: {_core_l}" if _core_l else _lbl_l)
+                                if _voci_low:
+                                    st.caption("✓ Caricato: " + " · ".join(_voci_low))
+
                         with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
+                            _low_by_idx = {}
+                            _max_low_idx = 0
+                            if not _df_low_pre.empty:
+                                for _pos_l, (_, _rl_p) in enumerate(_df_low_pre.iterrows(), start=1):
+                                    _ns_ln = pd.to_numeric(_rl_p.get("N_Serie", _pos_l), errors="coerce")
+                                    _s_li = int(_ns_ln) if pd.notna(_ns_ln) and int(_ns_ln) >= 1 else _pos_l
+                                    _low_by_idx[_s_li] = _rl_p
+                                    if _s_li > _max_low_idx:
+                                        _max_low_idx = _s_li
                             _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
                             _key_box_s = f"wf_qser_{_wf_k0}"
                             _extra_k = f"{_key_box_s}_extra_ser"
+                            _min_extra_l = max(0, _max_low_idx - _n_ser_base)
                             if _extra_k not in st.session_state:
-                                st.session_state[_extra_k] = 0
+                                st.session_state[_extra_k] = _min_extra_l
+                            elif int(st.session_state.get(_extra_k, 0) or 0) < _min_extra_l:
+                                st.session_state[_extra_k] = _min_extra_l
                             _extra_val = max(0, int(st.session_state.get(_extra_k, 0) or 0))
                             _n_ser_target = _n_ser_base + _extra_val
+                            _low_sig = "|".join(
+                                f"{k}:{v.get('Peso (kg)','')}:{v.get('Ripetizioni','')}:{v.get('RPE / RIR','')}:{v.get('Note','')}"
+                                for k, v in sorted(_low_by_idx.items())
+                            )
+                            _ltok = hashlib.md5(_low_sig.encode("utf-8")).hexdigest()[:8] if _low_sig else "empty"
                             _c_add_s, _c_rem_s, _c_inf_s = st.columns([1.4, 1.4, 2.2])
                             with _c_add_s:
                                 if st.button("➕ Serie extra", key=f"{_key_box_s}_add", use_container_width=True):
@@ -495,28 +545,46 @@ def _rp_ath_sec_1():
                                     st.rerun()
                             with _c_inf_s:
                                 st.caption(f"Serie in scheda: {_n_ser_base}" + (f" (+{_extra_val} extra)" if _extra_val else ""))
-                            with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
+                            with st.form(key=f"{_key_box_s}_form_{_ltok}", clear_on_submit=False):
                                 _st_rows_s = []
                                 for _idx_sr in range(1, _n_ser_target + 1):
+                                    _rl_s = _low_by_idx.get(_idx_sr)
+                                    _kg_li = ""
+                                    _rp_li = ""
+                                    _rpe_li = ""
+                                    _nt_li = ""
+                                    if _rl_s is not None:
+                                        _kgl_n = pd.to_numeric(_rl_s.get("Peso (kg)", ""), errors="coerce")
+                                        if pd.notna(_kgl_n) and _kgl_n > 0:
+                                            _kg_li = f"{_kgl_n:g}"
+                                        _rpl_n = pd.to_numeric(_rl_s.get("Ripetizioni", ""), errors="coerce")
+                                        if pd.notna(_rpl_n) and _rpl_n > 0:
+                                            _rp_li = f"{int(_rpl_n)}"
+                                        _rpel_r = str(_rl_s.get("RPE / RIR", "") or "").strip()
+                                        if _rpel_r and _rpel_r.lower() != "nan":
+                                            _rpe_li = _rpel_r
+                                        _ntl_r = str(_rl_s.get("Note", "") or "").strip()
+                                        if _ntl_r and _ntl_r.lower() != "nan":
+                                            _nt_li = _ntl_r
                                     st.markdown(f"**Serie {_idx_sr}**")
                                     _c_kg, _c_rp = st.columns(2)
                                     with _c_kg:
-                                        _kg_raw = st.text_input("Peso (kg)", value="", placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}")
+                                        _kg_raw = st.text_input("Peso (kg)", value=_kg_li, placeholder="es. 60 o 62.5", key=f"{_key_box_s}_kg_{_idx_sr}_{_ltok}")
                                         try:
                                             _kg_v = max(0.0, float(str(_kg_raw).strip().replace(",", "."))) if str(_kg_raw).strip() else 0.0
                                         except ValueError:
                                             _kg_v = 0.0
                                     with _c_rp:
-                                        _rp_raw = st.text_input("Ripetizioni", value="", placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}")
+                                        _rp_raw = st.text_input("Ripetizioni", value=_rp_li, placeholder="es. 8", key=f"{_key_box_s}_rp_{_idx_sr}_{_ltok}")
                                         try:
                                             _rp_v = max(0, int(float(str(_rp_raw).strip().replace(",", ".")))) if str(_rp_raw).strip() else 0
                                         except ValueError:
                                             _rp_v = 0
                                     _c_rpe, _c_nt = st.columns([1, 2])
                                     with _c_rpe:
-                                        _rpe_v = st.text_input("RPE / RIR", value="", placeholder="es. 8", key=f"{_key_box_s}_rpe_{_idx_sr}")
+                                        _rpe_v = st.text_input("RPE / RIR", value=_rpe_li, placeholder="es. 8", key=f"{_key_box_s}_rpe_{_idx_sr}_{_ltok}")
                                     with _c_nt:
-                                        _nt_v = st.text_input(f"Nota Serie {_idx_sr}", value="", placeholder="Facoltativa...", key=f"{_key_box_s}_nt_{_idx_sr}")
+                                        _nt_v = st.text_input(f"Nota Serie {_idx_sr}", value=_nt_li, placeholder="Facoltativa...", key=f"{_key_box_s}_nt_{_idx_sr}_{_ltok}")
                                     _st_rows_s.append((_idx_sr, float(_kg_v), int(_rp_v), _rpe_v.strip(), _nt_v.strip()))
                                 _sub_s = st.form_submit_button(f"Salva serie {_es_nome_s}", use_container_width=True)
                                 if _sub_s:
@@ -5208,132 +5276,119 @@ button[data-baseweb=\"tab\"] {
                         _n_ser_top_base = max(1, min(8, int(_m_top_s.group(1)))) if _m_top_s else 3
 
                         _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
-                        _ser_min_k = f"{_k_top_base}_minimized"
-                        if _ser_min_k not in st.session_state:
-                            st.session_state[_ser_min_k] = False
                         with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
-                            if st.session_state.get(_ser_min_k, False):
-                                if st.button("🔽 Espandi campi serie", key=f"{_k_top_base}_expand_fields", use_container_width=True):
-                                    st.session_state[_ser_min_k] = False
-                                    st.rerun()
-                            else:
-                                _ath_pre_k = str(atleta).strip().lower()
-                                _df_pre = pd.DataFrame()
-                                if isinstance(df_dati, pd.DataFrame) and not df_dati.empty and _es_top_nome:
-                                    _mask_pre = (
-                                        (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_pre_k)
-                                        & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == str(_dt_top_rif)[:10])
-                                        & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
-                                        & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
-                                    )
-                                    _df_pre = df_dati.loc[_mask_pre].copy()
-                                    if not _df_pre.empty and "N_Serie" in _df_pre.columns:
-                                        _df_pre["_ns_ord"] = pd.to_numeric(_df_pre["N_Serie"], errors="coerce").fillna(999)
-                                        _df_pre = _df_pre.sort_values("_ns_ord")
-
-                                _pre_by_idx = {}
-                                _max_pre_idx = 0
-                                if not _df_pre.empty:
-                                    for _pos_i, (_, _r_pre) in enumerate(_df_pre.iterrows(), start=1):
-                                        _ns_num = pd.to_numeric(_r_pre.get("N_Serie", _pos_i), errors="coerce")
-                                        _s_idx = int(_ns_num) if pd.notna(_ns_num) and int(_ns_num) >= 1 else _pos_i
-                                        _pre_by_idx[_s_idx] = _r_pre
-                                        if _s_idx > _max_pre_idx:
-                                            _max_pre_idx = _s_idx
-
-                                _top_extra_k = f"{_k_top_base}_extra_ser"
-                                _min_extra_needed = max(0, _max_pre_idx - _n_ser_top_base)
-                                if _top_extra_k not in st.session_state:
-                                    st.session_state[_top_extra_k] = _min_extra_needed
-                                elif int(st.session_state.get(_top_extra_k, 0) or 0) < _min_extra_needed:
-                                    st.session_state[_top_extra_k] = _min_extra_needed
-                                _top_extra_val = max(0, int(st.session_state.get(_top_extra_k, 0) or 0))
-                                _n_ser_top = _n_ser_top_base + _top_extra_val
-
-                                _pre_sig = "|".join(
-                                    f"{k}:{v.get('Peso (kg)','')}:{v.get('Ripetizioni','')}:{v.get('RPE / RIR','')}:{v.get('Note','')}"
-                                    for k, v in sorted(_pre_by_idx.items())
+                            _ath_pre_k = str(atleta).strip().lower()
+                            _df_pre = pd.DataFrame()
+                            if isinstance(df_dati, pd.DataFrame) and not df_dati.empty and _es_top_nome:
+                                _mask_pre = (
+                                    (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_pre_k)
+                                    & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == str(_dt_top_rif)[:10])
+                                    & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
+                                    & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
                                 )
-                                _prefill_sig_k = f"{_k_top_base}_prefill_sig"
-                                if st.session_state.get(_prefill_sig_k) != _pre_sig:
-                                    st.session_state[_prefill_sig_k] = _pre_sig
-                                    for _s_i in range(1, max(_n_ser_top, _max_pre_idx) + 1):
-                                        _row_s = _pre_by_idx.get(_s_i)
-                                        _kg_init = ""
-                                        _rp_init = ""
-                                        _rpe_init = ""
-                                        _nt_init = ""
-                                        if _row_s is not None:
-                                            _kg_num = pd.to_numeric(_row_s.get("Peso (kg)", ""), errors="coerce")
-                                            if pd.notna(_kg_num) and _kg_num > 0:
-                                                _kg_init = f"{_kg_num:g}"
-                                            _rp_num = pd.to_numeric(_row_s.get("Ripetizioni", ""), errors="coerce")
-                                            if pd.notna(_rp_num) and _rp_num > 0:
-                                                _rp_init = f"{int(_rp_num)}"
-                                            _rpe_raw = str(_row_s.get("RPE / RIR", "") or "").strip()
-                                            if _rpe_raw and _rpe_raw.lower() != "nan":
-                                                _rpe_init = _rpe_raw
-                                            _nt_raw = str(_row_s.get("Note", "") or "").strip()
-                                            if _nt_raw and _nt_raw.lower() != "nan":
-                                                _nt_init = _nt_raw
-                                        st.session_state[f"{_k_top_base}_kg_{_s_i}"] = _kg_init
-                                        st.session_state[f"{_k_top_base}_rp_{_s_i}"] = _rp_init
-                                        st.session_state[f"{_k_top_base}_rpe_{_s_i}"] = _rpe_init
-                                        st.session_state[f"{_k_top_base}_nt_{_s_i}"] = _nt_init
-                                _tc_add, _tc_rem, _tc_inf = st.columns([1.4, 1.4, 2.2])
-                                with _tc_add:
-                                    if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
-                                        st.session_state[_top_extra_k] = _top_extra_val + 1
-                                        st.rerun()
-                                with _tc_rem:
-                                    if _top_extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_k_top_base}_rem", use_container_width=True):
-                                        st.session_state[_top_extra_k] = max(0, _top_extra_val - 1)
-                                        st.rerun()
-                                with _tc_inf:
-                                    st.caption(f"Serie in scheda: {_n_ser_top_base}" + (f" (+{_top_extra_val} extra)" if _top_extra_val else ""))
-                                with st.form(key=f"{_k_top_base}_form", clear_on_submit=False):
-                                    _top_rows_save = []
-                                    for _idx_t in range(1, _n_ser_top + 1):
-                                        st.markdown(f"**Serie {_idx_t}**")
-                                        _tc1, _tc2 = st.columns(2)
-                                        with _tc1:
-                                            _t_kg_raw = st.text_input(
-                                                "Peso (kg)",
-                                                value="",
-                                                placeholder="es. 60 o 62.5",
-                                                key=f"{_k_top_base}_kg_{_idx_t}",
-                                            )
-                                            try:
-                                                _t_kg = max(0.0, float(str(_t_kg_raw).strip().replace(",", "."))) if str(_t_kg_raw).strip() else 0.0
-                                            except ValueError:
-                                                _t_kg = 0.0
-                                        with _tc2:
-                                            _t_rp_raw = st.text_input(
-                                                "Ripetizioni",
-                                                value="",
-                                                placeholder="es. 8",
-                                                key=f"{_k_top_base}_rp_{_idx_t}",
-                                            )
-                                            try:
-                                                _t_rp = max(0, int(float(str(_t_rp_raw).strip().replace(",", ".")))) if str(_t_rp_raw).strip() else 0
-                                            except ValueError:
-                                                _t_rp = 0
-                                        _tc3, _tc4 = st.columns([1, 2])
-                                        with _tc3:
-                                            _t_rpe = st.text_input(
-                                                "RPE / RIR",
-                                                value="",
-                                                placeholder="es. 8",
-                                                key=f"{_k_top_base}_rpe_{_idx_t}",
-                                            )
-                                        with _tc4:
-                                            _t_nt = st.text_input(
-                                                f"Nota Serie {_idx_t}",
-                                                value="",
-                                                placeholder="Facoltativa...",
-                                                key=f"{_k_top_base}_nt_{_idx_t}",
-                                            )
-                                        _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
+                                _df_pre = df_dati.loc[_mask_pre].copy()
+                                if not _df_pre.empty and "N_Serie" in _df_pre.columns:
+                                    _df_pre["_ns_ord"] = pd.to_numeric(_df_pre["N_Serie"], errors="coerce").fillna(999)
+                                    _df_pre = _df_pre.sort_values("_ns_ord")
+
+                            _pre_by_idx = {}
+                            _max_pre_idx = 0
+                            if not _df_pre.empty:
+                                for _pos_i, (_, _r_pre) in enumerate(_df_pre.iterrows(), start=1):
+                                    _ns_num = pd.to_numeric(_r_pre.get("N_Serie", _pos_i), errors="coerce")
+                                    _s_idx = int(_ns_num) if pd.notna(_ns_num) and int(_ns_num) >= 1 else _pos_i
+                                    _pre_by_idx[_s_idx] = _r_pre
+                                    if _s_idx > _max_pre_idx:
+                                        _max_pre_idx = _s_idx
+
+                            _top_extra_k = f"{_k_top_base}_extra_ser"
+                            _min_extra_needed = max(0, _max_pre_idx - _n_ser_top_base)
+                            if _top_extra_k not in st.session_state:
+                                st.session_state[_top_extra_k] = _min_extra_needed
+                            elif int(st.session_state.get(_top_extra_k, 0) or 0) < _min_extra_needed:
+                                st.session_state[_top_extra_k] = _min_extra_needed
+                            _top_extra_val = max(0, int(st.session_state.get(_top_extra_k, 0) or 0))
+                            _n_ser_top = _n_ser_top_base + _top_extra_val
+
+                            _pre_sig = "|".join(
+                                f"{k}:{v.get('Peso (kg)','')}:{v.get('Ripetizioni','')}:{v.get('RPE / RIR','')}:{v.get('Note','')}"
+                                for k, v in sorted(_pre_by_idx.items())
+                            )
+                            _ptok = hashlib.md5(_pre_sig.encode("utf-8")).hexdigest()[:8] if _pre_sig else "empty"
+
+                            _tc_add, _tc_rem, _tc_inf = st.columns([1.4, 1.4, 2.2])
+                            with _tc_add:
+                                if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
+                                    st.session_state[_top_extra_k] = _top_extra_val + 1
+                                    st.rerun()
+                            with _tc_rem:
+                                if _top_extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_k_top_base}_rem", use_container_width=True):
+                                    st.session_state[_top_extra_k] = max(0, _top_extra_val - 1)
+                                    st.rerun()
+                            with _tc_inf:
+                                st.caption(f"Serie in scheda: {_n_ser_top_base}" + (f" (+{_top_extra_val} extra)" if _top_extra_val else ""))
+
+                            with st.form(key=f"{_k_top_base}_form_{_ptok}", clear_on_submit=False):
+                                _top_rows_save = []
+                                for _idx_t in range(1, _n_ser_top + 1):
+                                    _row_s = _pre_by_idx.get(_idx_t)
+                                    _kg_init = ""
+                                    _rp_init = ""
+                                    _rpe_init = ""
+                                    _nt_init = ""
+                                    if _row_s is not None:
+                                        _kg_num = pd.to_numeric(_row_s.get("Peso (kg)", ""), errors="coerce")
+                                        if pd.notna(_kg_num) and _kg_num > 0:
+                                            _kg_init = f"{_kg_num:g}"
+                                        _rp_num = pd.to_numeric(_row_s.get("Ripetizioni", ""), errors="coerce")
+                                        if pd.notna(_rp_num) and _rp_num > 0:
+                                            _rp_init = f"{int(_rp_num)}"
+                                        _rpe_raw = str(_row_s.get("RPE / RIR", "") or "").strip()
+                                        if _rpe_raw and _rpe_raw.lower() != "nan":
+                                            _rpe_init = _rpe_raw
+                                        _nt_raw = str(_row_s.get("Note", "") or "").strip()
+                                        if _nt_raw and _nt_raw.lower() != "nan":
+                                            _nt_init = _nt_raw
+                                    st.markdown(f"**Serie {_idx_t}**")
+                                    _tc1, _tc2 = st.columns(2)
+                                    with _tc1:
+                                        _t_kg_raw = st.text_input(
+                                            "Peso (kg)",
+                                            value=_kg_init,
+                                            placeholder="es. 60 o 62.5",
+                                            key=f"{_k_top_base}_kg_{_idx_t}_{_ptok}",
+                                        )
+                                        try:
+                                            _t_kg = max(0.0, float(str(_t_kg_raw).strip().replace(",", "."))) if str(_t_kg_raw).strip() else 0.0
+                                        except ValueError:
+                                            _t_kg = 0.0
+                                    with _tc2:
+                                        _t_rp_raw = st.text_input(
+                                            "Ripetizioni",
+                                            value=_rp_init,
+                                            placeholder="es. 8",
+                                            key=f"{_k_top_base}_rp_{_idx_t}_{_ptok}",
+                                        )
+                                        try:
+                                            _t_rp = max(0, int(float(str(_t_rp_raw).strip().replace(",", ".")))) if str(_t_rp_raw).strip() else 0
+                                        except ValueError:
+                                            _t_rp = 0
+                                    _tc3, _tc4 = st.columns([1, 2])
+                                    with _tc3:
+                                        _t_rpe = st.text_input(
+                                            "RPE / RIR",
+                                            value=_rpe_init,
+                                            placeholder="es. 8",
+                                            key=f"{_k_top_base}_rpe_{_idx_t}_{_ptok}",
+                                        )
+                                    with _tc4:
+                                        _t_nt = st.text_input(
+                                            f"Nota Serie {_idx_t}",
+                                            value=_nt_init,
+                                            placeholder="Facoltativa...",
+                                            key=f"{_k_top_base}_nt_{_idx_t}_{_ptok}",
+                                        )
+                                    _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
 
                                     if st.form_submit_button(f"Salva serie {_es_top_nome}", use_container_width=True):
                                         _da_salvare_t = [
