@@ -4284,8 +4284,25 @@ elif st.session_state.utente_loggato in COACH_USERS:
                     ]
                     st.caption(
                         f"**{len(_df_ath_ed)} esercizi** su **{len(_sessioni_ath_ed)} sessioni** — "
-                        "modifica le celle direttamente da tastiera e poi premi **Salva modifiche scheda** in basso."
+                        "le celle restano in bozza finché non premi **Salva tutte le modifiche scheda**."
                     )
+                    _btn_top_col1, _btn_top_col2 = st.columns([3, 1])
+                    with _btn_top_col1:
+                        _save_top_clicked = st.button(
+                            f"💾 Salva tutte le modifiche scheda di {ath_plan}",
+                            type="primary",
+                            use_container_width=True,
+                            key=f"btn_save_top_scheda_{_ath_key}",
+                        )
+                    with _btn_top_col2:
+                        if st.button(
+                            "↩️ Annulla",
+                            use_container_width=True,
+                            key=f"btn_reset_scheda_{_ath_key}",
+                        ):
+                            for _k_ed in [k for k in list(st.session_state.keys()) if str(k).startswith(f"full_ed_{_ath_key}_")]:
+                                st.session_state.pop(_k_ed, None)
+                            st.rerun()
 
                     _cols_scheda_ed = [
                         c for c in ["Ordine", "Esercizio", "Serie Target", "Ripetizioni Target", "RPE / Recupero", "Note Scheda"]
@@ -4317,12 +4334,13 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 key=f"full_ed_{_ath_key}_{_idx_s}_{_s_nome}",
                             )
 
-                    if st.button(
+                    _save_bot_clicked = st.button(
                         f"💾 Salva tutte le modifiche scheda di {ath_plan}",
                         type="primary",
                         use_container_width=True,
                         key=f"btn_save_full_scheda_{_ath_key}",
-                    ):
+                    )
+                    if _save_top_clicked or _save_bot_clicked:
                         _righe_nuove_ath = []
                         for _s_nome, _df_ed_out in _edited_by_sess.items():
                             for _, _rw in _df_ed_out.iterrows():
