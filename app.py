@@ -5187,9 +5187,9 @@ button[data-baseweb=\"tab\"] {
                                 for _idx_r, _rr in _df_riep.iterrows():
                                     _ns_v = _rr.get("N_Serie", "")
                                     _lbl_s = f"S{int(float(_ns_v))}" if str(_ns_v).strip() and pd.notna(pd.to_numeric(_ns_v, errors="coerce")) else "S"
-                                    _kg_v = pd.to_numeric(_rr.get("Peso_Kg", 0), errors="coerce")
+                                    _kg_v = pd.to_numeric(_rr.get("Peso (kg)", 0), errors="coerce")
                                     _rp_v = pd.to_numeric(_rr.get("Ripetizioni", 0), errors="coerce")
-                                    _rpe_v = str(_rr.get("RPE", "") or "").strip()
+                                    _rpe_v = str(_rr.get("RPE / RIR", "") or "").strip()
                                     _nt_v = str(_rr.get("Note", "") or "").strip()
                                     _kg_s = f"{_kg_v:g}kg" if pd.notna(_kg_v) and _kg_v > 0 else "0kg"
                                     _rp_s = f"{int(_rp_v)} rep" if pd.notna(_rp_v) and _rp_v > 0 else ""
