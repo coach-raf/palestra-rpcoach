@@ -1909,7 +1909,21 @@ def _calcola_pacchetto_atleta(
     }
 
 
+_GS_SYNC_LOCKS: dict[str, "threading.Lock"] = {}
+
+
+def _sync_gs_background(df_snap: pd.DataFrame, percorso: str):
+    import threading
+    lock = _GS_SYNC_LOCKS.setdefault(str(percorso), threading.Lock())
+    with lock:
+        try:
+            salva_tabella(df_snap, percorso)
+        except Exception as e:
+            print(f"[WARN] Sync Google Sheets ({percorso}) fallita: {e}")
+
+
 def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
+    import threading
     _nome_f = Path(str(percorso)).name
     for _k in list(st.session_state.keys()):
         if isinstance(_k, str) and _k.startswith("__df_norm_") and _nome_f in _k:
@@ -1920,15 +1934,12 @@ def salva_csv_sicuro(df: pd.DataFrame, percorso: str):
     tmp_path = f"{percorso}.tmp.{secrets.token_hex(6)}"
     df.to_csv(tmp_path, index=False)
     os.replace(tmp_path, percorso)
-    try:
-        _leggi_csv_cached.clear()
-    except Exception:
-        pass
     st.session_state.pop("__gs_cache_carichi_atleti", None)
-    try:
-        salva_tabella(df, percorso)
-    except Exception as e:
-        st.warning(f"Sync Google Sheets ({percorso}) fallita: {e}")
+    threading.Thread(
+        target=_sync_gs_background,
+        args=(df.copy(), percorso),
+        daemon=True,
+    ).start()
 
 
 # === HELPER CSV CACHED ===
