@@ -4632,6 +4632,10 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 _base_sess = list(globals().get("sess_opts_pl") or globals().get("opzioni_sessioni") or ["Giorno 1", "Giorno 2", "Giorno 3", "Giorno 4", "Giorno 5", "Giorno 6"])
                 _sess_opzioni = list(dict.fromkeys(_base_sess + _sess_esistenti + ["Nuova sessione..."]))
 
+                st.markdown(
+                    f'<div style="background:rgba(217,35,68,0.14);border-left:4px solid #ff3b5c;padding:8px 12px;border-radius:6px;margin-bottom:8px;">\U0001f3cb\ufe0f Programmazione di <strong>{ath_plan}</strong></div>',
+                    unsafe_allow_html=True,
+                )
                 _sc_col1, _sc_col2 = st.columns([2, 1])
                 with _sc_col1:
                     _sess_scelta = st.selectbox(
@@ -4665,7 +4669,7 @@ elif st.session_state.utente_loggato in COACH_USERS:
                 )
 
                 # --- 2. COMPILARE: AGGIUNGI ESERCIZIO ---
-                st.markdown(f"##### ➕ Aggiungi esercizio a **{_sess_attiva or 'Sessione'}**")
+                st.markdown(f"##### ➕ Aggiungi esercizio a **{_sess_attiva or 'Sessione'}** — *{ath_plan}*")
                 _cat_es = list(globals().get("LISTA_ESERCIZI_ESTESA") or [])
                 _opts_es = ["— Scrivi a mano —"] + _cat_es
 
