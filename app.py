@@ -461,7 +461,9 @@ def _rp_ath_sec_1():
                         if not_v:
                             st.caption(f"  📝 Note coach: {not_v}")
                         _es_nome_s = str(r_es.get("Esercizio", "")).strip()
-                        _n_ser_target = 3
+                        import re as _re_ser
+                        _m_ser = _re_ser.search(r"(\d+)", str(ser_v))
+                        _n_ser_base = max(1, int(_m_ser.group(1))) if _m_ser else 3
                         try:
                             _digits_s = "".join(ch for ch in ser_v if ch.isdigit())
                             if _digits_s:
@@ -471,6 +473,22 @@ def _rp_ath_sec_1():
                         with st.expander(f"🏋️ Carica serie: {_es_nome_s}", expanded=False):
                             _wf_k0 = f"{_slug_k(atleta)}_{_slug_k(giorno_scelto)}_{_slug_k(_es_nome_s)}_{r_es.name}"
                             _key_box_s = f"wf_qser_{_wf_k0}"
+                            _extra_k = f"{_key_box_s}_extra_ser"
+                            if _extra_k not in st.session_state:
+                                st.session_state[_extra_k] = 0
+                            _extra_val = max(0, int(st.session_state.get(_extra_k, 0) or 0))
+                            _n_ser_target = _n_ser_base + _extra_val
+                            _c_add_s, _c_rem_s, _c_inf_s = st.columns([1.4, 1.4, 2.2])
+                            with _c_add_s:
+                                if st.button("➕ Serie extra", key=f"{_key_box_s}_add", use_container_width=True):
+                                    st.session_state[_extra_k] = _extra_val + 1
+                                    st.rerun()
+                            with _c_rem_s:
+                                if _extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_key_box_s}_rem", use_container_width=True):
+                                    st.session_state[_extra_k] = _extra_val - 1
+                                    st.rerun()
+                            with _c_inf_s:
+                                st.caption(f"Serie in scheda: {_n_ser_base}" + (f" (+{_extra_val} extra)" if _extra_val else ""))
                             with st.form(key=f"{_key_box_s}_form", clear_on_submit=False):
                                 _st_rows_s = []
                                 for _idx_sr in range(1, _n_ser_target + 1):
