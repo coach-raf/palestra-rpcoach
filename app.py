@@ -4468,8 +4468,9 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                 if in_d.exists() and in_d.is_dir():
                                     ricevuti.extend([f for f in in_d.iterdir() if f.is_file()])
                     ricevuti = sorted(ricevuti, key=lambda x: x.stat().st_mtime, reverse=True)
-                    if ricevuti:
-                        st.markdown(f"**📩 Ricevuti dall'atleta ({len(ricevuti)}):**")
+                    _drv_sing = _rp_elenco_file_drive(ath_key)
+                    if ricevuti or _drv_sing:
+                        st.markdown(f"**📩 Ricevuti dall'atleta ({len(ricevuti) + len(_drv_sing)}):**")
                         for fi in ricevuti:
                             ra1, ra2 = st.columns([4, 1])
                             with ra1:
@@ -4485,8 +4486,18 @@ elif st.session_state.utente_loggato in COACH_USERS:
                                         st.rerun()
                                     else:
                                         st.error(msg)
-                    else:
-                        st.caption(f"Nessun file ricevuto da {ath_plan} in da_atleta.")
+                    if _drv_sing:
+                        st.markdown("**☁️ Su Google Drive:**")
+                        for _idx_ds, _di_s in enumerate(_drv_sing):
+                            _ds1, _ds2 = st.columns([4, 1.2])
+                            with _ds1:
+                                _dt_s = f" · {str(_di_s.get('created', ''))[:10]}" if _di_s.get("created") else ""
+                                st.markdown(f"`{_di_s.get('name', 'file')}`{_dt_s}")
+                            with _ds2:
+                                if _di_s.get("url"):
+                                    st.link_button("🔗 Apri", _di_s["url"], use_container_width=True, key=f"drv_sing_{ath_key}_{_idx_ds}")
+                    if not ricevuti and not _drv_sing:
+                        st.caption(f"Nessun file ricevuto da {ath_plan}.")
                 st.divider()
                 st.markdown(f"##### ✏️ Scheda completa modificabile di **{ath_plan}**")
                 _ath_key = str(ath_plan).strip().lower()
@@ -5171,9 +5182,11 @@ button[data-baseweb=\"tab\"] {
                             with _tc_add:
                                 if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
                                     st.session_state[_top_extra_k] = _top_extra_val + 1
+                                    st.rerun()
                             with _tc_rem:
                                 if _top_extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_k_top_base}_rem", use_container_width=True):
                                     st.session_state[_top_extra_k] = max(0, _top_extra_val - 1)
+                                    st.rerun()
                             with _tc_inf:
                                 st.caption(f"Serie in scheda: {_n_ser_top_base}" + (f" (+{_top_extra_val} extra)" if _top_extra_val else ""))
                             with st.form(key=f"{_k_top_base}_form", clear_on_submit=False):
