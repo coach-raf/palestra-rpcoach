@@ -5175,8 +5175,11 @@ button[data-baseweb=\"tab\"] {
                         _m_top_s = _re_top_s.search(r"(\d+)", str(_st_s or "").strip())
                         _n_ser_top_base = max(1, min(8, int(_m_top_s.group(1)))) if _m_top_s else 3
 
-                        with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
-                            _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
+                        _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
+                        _exp_ex_k = f"{_k_top_base}_exp_open"
+                        if _exp_ex_k not in st.session_state:
+                            st.session_state[_exp_ex_k] = False
+                        with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=bool(st.session_state.get(_exp_ex_k, False))):
                             _top_extra_k = f"{_k_top_base}_extra_ser"
                             if _top_extra_k not in st.session_state:
                                 st.session_state[_top_extra_k] = 0
@@ -5281,6 +5284,9 @@ button[data-baseweb=\"tab\"] {
                                         st.session_state.pop("__gs_cache_carichi_atleti", None)
                                         st.session_state["_rp_serie_salvate_ok"] = f"Salvate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
                                         st.rerun()
+                            if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
+                                st.session_state[_exp_ex_k] = False
+                                st.rerun()
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
@@ -5393,9 +5399,6 @@ button[data-baseweb=\"tab\"] {
                         st.toast(_msg_ok_s, icon="✅")
                         st.success(f"✅ {_msg_ok_s}")
                     _sec_fns[_v[_r+_c]]()
-                    if st.button("🔼 Chiudi tendina", key=f"close_tendina_{_r}_{_c}", use_container_width=True):
-                        st.session_state["nav_ath_attiva"] = None
-                        st.rerun(scope="fragment")
     _rp_ath_accordion()
     render_box_vitastrong()
 
