@@ -5407,7 +5407,7 @@ button[data-baseweb=\"tab\"] {
                                         )
                                     _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
 
-                                if st.form_submit_button(f"Salva serie {_es_top_nome}", key=f'{_k_top_base}_sub_{_ptok}_{_next_run_seq("top_sub")}', use_container_width=True):
+                                if st.form_submit_button(f"Salva serie {_es_top_nome}", key=f"{_k_top_base}_sub_{_ptok}", use_container_width=True):
                                     _da_salvare_t = [
                                         r for r in _top_rows_save if (r[1] > 0 or r[2] > 0 or r[3] or r[4])
                                     ]
@@ -5450,9 +5450,9 @@ button[data-baseweb=\"tab\"] {
                                         st.session_state.pop(f"{_k_top_base}_prefill_sig", None)
                                         st.session_state["_rp_serie_salvate_ok"] = f"Aggiornate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
                                         st.rerun()
-                                if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
-                                    st.session_state[_ser_min_k] = True
-                                    st.rerun()
+                            if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
+                                st.session_state[_ser_min_k] = True
+                                st.rerun()
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
