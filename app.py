@@ -5508,9 +5508,6 @@ button[data-baseweb=\"tab\"] {
                                         st.session_state.pop(f"{_k_top_base}_prefill_sig", None)
                                         st.session_state["_rp_serie_salvate_ok"] = f"Aggiornate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
                                         st.rerun()
-                            if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
-                                st.session_state[f"{_k_top_base}_minimized"] = True
-                                st.rerun()
     render_cronometro()
     render_box_macros_atleta(df_macros, atleta)
 
