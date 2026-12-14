@@ -2611,7 +2611,33 @@ def render_allenamento_leggibile(
                             value=str(_row_r["Note"]) if pd.notna(_row_r["Note"]) else "",
                             key=f"ed_n_{_slug_k}_{_n_ser_target}",
                         )
-                    st.divider()
+                    _mask_singola_ser = (
+                        (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
+                        & (df_dati_full["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
+                        & (df_dati_full["Sessione"].astype(str).str.strip() == str(sess_g).strip())
+                        & (df_dati_full["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
+                        & (pd.to_numeric(df_dati_full["N_Serie"], errors="coerce").fillna(0).astype(int) == int(_n_ser_target))
+                    )
+                    if int(_mask_singola_ser.sum()) > 0 and st.button(
+                        f"🗑️ Elimina serie S{_n_ser_target}",
+                        key=f"del_sing_ser_{_slug_k}_{_n_ser_target}",
+                        use_container_width=True,
+                    ):
+                        _df_rem_s = df_dati_full[~_mask_singola_ser].copy()
+                        _mask_rest_es = (
+                            (_df_rem_s["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
+                            & (_df_rem_s["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
+                            & (_df_rem_s["Sessione"].astype(str).str.strip() == str(sess_g).strip())
+                            & (_df_rem_s["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
+                        )
+                        if int(_mask_rest_es.sum()) > 0:
+                            _sub_rest = _df_rem_s.loc[_mask_rest_es].sort_values(
+                                by=pd.to_numeric(_df_rem_s.loc[_mask_rest_es, "N_Serie"], errors="coerce").fillna(9999).index
+                            )
+                            _df_rem_s.loc[_sub_rest.index, "N_Serie"] = list(range(1, len(_sub_rest) + 1))
+                        salva_csv_sicuro(_df_rem_s, FILE_DATI)
+                        st.session_state.pop("__gs_cache_carichi_atleti", None)
+                        st.rerun()
                     _mask_intero_es = (
                         (df_dati_full["Atleta"].astype(str).str.strip().str.lower() == _ath_sess)
                         & (df_dati_full["Data"].astype(str).str.strip().str.slice(0, 10) == str(data_g)[:10])
