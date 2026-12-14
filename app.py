@@ -1518,6 +1518,7 @@ _render_lupo_sfondo()
 
 
 
+@st.cache_data(ttl=60, show_spinner=False)
 def _rp_elenco_file_drive(athlete_filter: str | None = None):
     items = []
     try:
