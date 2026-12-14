@@ -5171,11 +5171,9 @@ button[data-baseweb=\"tab\"] {
                             with _tc_add:
                                 if st.button("➕ Serie extra", key=f"{_k_top_base}_add", use_container_width=True):
                                     st.session_state[_top_extra_k] = _top_extra_val + 1
-                                    st.rerun()
                             with _tc_rem:
                                 if _top_extra_val > 0 and st.button("➖ Rimuovi extra", key=f"{_k_top_base}_rem", use_container_width=True):
-                                    st.session_state[_top_extra_k] = _top_extra_val - 1
-                                    st.rerun()
+                                    st.session_state[_top_extra_k] = max(0, _top_extra_val - 1)
                             with _tc_inf:
                                 st.caption(f"Serie in scheda: {_n_ser_top_base}" + (f" (+{_top_extra_val} extra)" if _top_extra_val else ""))
                             with st.form(key=f"{_k_top_base}_form", clear_on_submit=False):
