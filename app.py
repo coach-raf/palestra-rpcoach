@@ -1492,6 +1492,74 @@ _render_lupo_sfondo()
 
 
 
+
+def _rp_salva_file_drive(file_bytes: bytes, filename: str, athlete_name: str, mime_type: str = ""):
+    try:
+        folder_id = str(st.secrets.get("DRIVE_FOLDER_ID", "")).strip()
+        sa_raw = st.secrets.get("gcp_service_account", None)
+        if not folder_id or not sa_raw:
+            return False, "DRIVE_FOLDER_ID o gcp_service_account non configurati in st.secrets"
+        from google.oauth2 import service_account
+        from googleapiclient.discovery import build
+        from googleapiclient.http import MediaIoBaseUpload
+        import io
+
+        sa_info = dict(sa_raw)
+        if "private_key" in sa_info and isinstance(sa_info["private_key"], str):
+            sa_info["private_key"] = sa_info["private_key"].replace("\\n", "\n")
+
+        creds = service_account.Credentials.from_service_account_info(
+            sa_info,
+            scopes=["https://www.googleapis.com/auth/drive.file"],
+        )
+        svc = build("drive", "v3", credentials=creds, cache_discovery=False)
+
+        ath_clean = "".join(c if c.isalnum() or c in " _-" else "_" for c in str(athlete_name).strip()).strip() or "atleta"
+        ath_q_name = ath_clean.replace("'", "\\'")
+        q = (
+            f"name = '{ath_q_name}' and mimeType = 'application/vnd.google-apps.folder' "
+            f"and '{folder_id}' in parents and trashed = false"
+        )
+        res = svc.files().list(
+            q=q,
+            spaces="drive",
+            fields="files(id, name)",
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
+        ).execute()
+        files_found = res.get("files", [])
+        if files_found:
+            target_parent = files_found[0]["id"]
+        else:
+            meta_folder = {
+                "name": ath_clean,
+                "mimeType": "application/vnd.google-apps.folder",
+                "parents": [folder_id],
+            }
+            created_folder = svc.files().create(
+                body=meta_folder,
+                fields="id",
+                supportsAllDrives=True,
+            ).execute()
+            target_parent = created_folder["id"]
+
+        safe_name = "".join(c if c.isalnum() or c in "._- " else "_" for c in str(filename).strip()) or "allegato.bin"
+        meta_file = {"name": safe_name, "parents": [target_parent]}
+        media = MediaIoBaseUpload(
+            io.BytesIO(file_bytes),
+            mimetype=(mime_type or "application/octet-stream"),
+            resumable=False,
+        )
+        uploaded = svc.files().create(
+            body=meta_file,
+            media_body=media,
+            fields="id, webViewLink",
+            supportsAllDrives=True,
+        ).execute()
+        return True, uploaded.get("webViewLink") or uploaded.get("id", "OK")
+    except Exception as _e_drv:
+        return False, str(_e_drv)
+
 def _elimina_file_sicuro(target: Path) -> tuple[bool, str]:
     try:
         if not target.exists():
@@ -5124,11 +5192,31 @@ button[data-baseweb=\"tab\"] {
             out_d = Path("file_coach") / str(atleta).strip().lower() / "da_atleta"
             out_d.mkdir(parents=True, exist_ok=True)
             tg = "".join(c if c.isalnum() or c in "_-" else "_" for c in n_in.strip()).strip("_")
+            _drv_ok_cnt = 0
+            _drv_errs = []
             for idx, obj in enumerate(u_in, 1):
                 ext = Path(obj.name).suffix.lower() or ".pdf"
                 nm = f"{datetime.date.today().isoformat()}_{tg}_{idx}" if tg else f"{datetime.date.today().isoformat()}_{idx}_{Path(obj.name).stem}"
-                (out_d / ("".join(c if c.isalnum() or c in "_-" else "_" for c in nm) + ext)).write_bytes(obj.getvalue())
-            st.success("Inviato al Coach!"); st.rerun()
+                _final_name = "".join(c if c.isalnum() or c in "_-" else "_" for c in nm) + ext
+                _raw_bytes = obj.getvalue()
+                (out_d / _final_name).write_bytes(_raw_bytes)
+                _ok_d, _info_d = _rp_salva_file_drive(
+                    _raw_bytes,
+                    _final_name,
+                    str(atleta).strip().lower(),
+                    getattr(obj, "type", "") or "",
+                )
+                if _ok_d:
+                    _drv_ok_cnt += 1
+                else:
+                    _drv_errs.append(f"{_final_name}: {_info_d}")
+            if _drv_ok_cnt == len(u_in):
+                st.success(f"Inviato al Coach e salvato su Google Drive ({_drv_ok_cnt} file)!")
+            elif _drv_ok_cnt > 0:
+                st.warning(f"Salvato in locale ({len(u_in)} file), ma {len(_drv_errs)} non caricato/i su Drive: {'; '.join(_drv_errs)}")
+            else:
+                st.warning(f"File salvati in locale, ma caricamento su Google Drive non riuscito: {'; '.join(_drv_errs)}")
+            st.rerun()
 # --- TAB 1: REGISTRAZIONE SINGOLE SERIE ---
     _v=["➕ Registra Serie","🏋️ Scheda di allenamento","🩺 Voto, Fatica, Stress & Note","⚖️ Peso, Altezza & Digestione","💬 Chat","👤 Profilo","ℹ️ Coach & Info"]
     if "nav_ath_attiva" not in st.session_state: st.session_state["nav_ath_attiva"]=None
