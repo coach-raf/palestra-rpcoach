@@ -2631,8 +2631,15 @@ def render_allenamento_leggibile(
                             & (_df_rem_s["Esercizio"].astype(str).str.strip() == str(_es_n).strip())
                         )
                         if int(_mask_rest_es.sum()) > 0:
-                            _sub_rest = _df_rem_s.loc[_mask_rest_es].sort_values(
-                                by=pd.to_numeric(_df_rem_s.loc[_mask_rest_es, "N_Serie"], errors="coerce").fillna(9999).index
+                            _sub_rest = (
+                                _df_rem_s.loc[_mask_rest_es]
+                                .assign(
+                                    _ns_ord=pd.to_numeric(
+                                        _df_rem_s.loc[_mask_rest_es, "N_Serie"], errors="coerce"
+                                    ).fillna(9999)
+                                )
+                                .sort_values("_ns_ord")
+                                .drop(columns=["_ns_ord"])
                             )
                             _df_rem_s.loc[_sub_rest.index, "N_Serie"] = list(range(1, len(_sub_rest) + 1))
                         salva_csv_sicuro(_df_rem_s, FILE_DATI)
