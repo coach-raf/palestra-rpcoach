@@ -5275,7 +5275,9 @@ button[data-baseweb=\"tab\"] {
                         _m_top_s = _re_top_s.search(r"(\d+)", str(_st_s or "").strip())
                         _n_ser_top_base = max(1, min(8, int(_m_top_s.group(1)))) if _m_top_s else 3
 
-                        _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}"
+                        _uid_top = st.session_state.get("_wf_topser_seq", 0) + 1
+                        st.session_state["_wf_topser_seq"] = _uid_top
+                        _k_top_base = f"wf_topser_{_slug_k(atleta)}_{_slug_k(_sel_top)}_{_slug_k(_es_top_nome)}_{_rt.name}_{_uid_top}"
                         with st.expander(f"🏋️ Carica serie: {_es_top_nome}", expanded=False):
                             _ath_pre_k = str(atleta).strip().lower()
                             _df_pre = pd.DataFrame()
