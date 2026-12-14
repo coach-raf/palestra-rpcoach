@@ -913,6 +913,7 @@ def _rp_ath_sec_5():
                     st.rerun()
 
 def _rp_ath_sec_6():
+    global df_profilo
     _cp_view = _carica_profilo_coach()
 
     with st.expander("📧 Email account & Recupero password", expanded=False):
