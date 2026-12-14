@@ -2369,6 +2369,20 @@ def grafico_mobile_pulito(serie_or_df, y_col: str, titolo_y: str):
 
 
 
+def _next_run_seq(b: str) -> int:
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        rid = getattr(get_script_run_ctx(), 'id', 'run')
+    except Exception:
+        rid = 'run'
+    m = st.session_state.get('_wf_run_seq_store')
+    if not isinstance(m, dict) or m.get('_rid') != rid:
+        m = {'_rid': rid}
+        st.session_state['_wf_run_seq_store'] = m
+    v = int(m.get(b, 0)) + 1
+    m[b] = v
+    return v
+
 def _slug_k(val: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_]+", "_", str(val or "").strip()).strip("_") or "item"
 
@@ -5393,49 +5407,49 @@ button[data-baseweb=\"tab\"] {
                                         )
                                     _top_rows_save.append((_idx_t, float(_t_kg), int(_t_rp), _t_rpe.strip(), _t_nt.strip()))
 
-                                    if st.form_submit_button(f"Salva serie {_es_top_nome}", key=f"{_k_top_base}_sub_{_ptok}", use_container_width=True):
-                                        _da_salvare_t = [
-                                            r for r in _top_rows_save if (r[1] > 0 or r[2] > 0 or r[3] or r[4])
-                                        ]
-                                        if not _da_salvare_t:
-                                            st.warning("Compila almeno una serie prima di salvare.")
-                                        else:
-                                            _ath_c_t = str(atleta).strip().lower()
-                                            _pool_ath_t = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t]
-                                            _dt_pool_t = sorted(
-                                                set([str(d) for d in _pool_ath_t["Data"].dropna().tolist() if str(d)] + [_dt_top_rif])
-                                            )
-                                            _sett_t = calcola_settimana_atleta(_dt_top_rif, giorni_sett_attuale, _dt_pool_t)
-                                            _mask_t = (
-                                                (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t)
-                                                & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_top_rif[:10])
-                                                & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
-                                                & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
-                                            )
-                                            df_dati = df_dati.loc[~_mask_t].copy()
-                                            _righe_nuove_t = []
-                                            for _ns_t, (_idx_orig_s, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
-                                                _1rm_t = calcola_1rm(_pk, _pr)
-                                                _righe_nuove_t.append([
-                                                    _ath_c_t,
-                                                    _sett_t,
-                                                    str(_sel_top).strip(),
-                                                    _es_top_nome,
-                                                    _ns_t,
-                                                    _pk,
-                                                    1,
-                                                    _pr,
-                                                    _prpe,
-                                                    _1rm_t,
-                                                    _dt_top_rif,
-                                                    _pnt,
-                                                ])
-                                            df_dati = pd.concat([df_dati, pd.DataFrame(_righe_nuove_t, columns=COLONNE_DATI)], ignore_index=True)
-                                            salva_csv_sicuro(df_dati, FILE_DATI)
-                                            st.session_state.pop("__gs_cache_carichi_atleti", None)
-                                            st.session_state.pop(f"{_k_top_base}_prefill_sig", None)
-                                            st.session_state["_rp_serie_salvate_ok"] = f"Aggiornate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
-                                            st.rerun()
+                                if st.form_submit_button(f"Salva serie {_es_top_nome}", key=f'{_k_top_base}_sub_{_ptok}_{_next_run_seq("top_sub")}', use_container_width=True):
+                                    _da_salvare_t = [
+                                        r for r in _top_rows_save if (r[1] > 0 or r[2] > 0 or r[3] or r[4])
+                                    ]
+                                    if not _da_salvare_t:
+                                        st.warning("Compila almeno una serie prima di salvare.")
+                                    else:
+                                        _ath_c_t = str(atleta).strip().lower()
+                                        _pool_ath_t = df_dati[df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t]
+                                        _dt_pool_t = sorted(
+                                            set([str(d) for d in _pool_ath_t["Data"].dropna().tolist() if str(d)] + [_dt_top_rif])
+                                        )
+                                        _sett_t = calcola_settimana_atleta(_dt_top_rif, giorni_sett_attuale, _dt_pool_t)
+                                        _mask_t = (
+                                            (df_dati["Atleta"].astype(str).str.strip().str.lower() == _ath_c_t)
+                                            & (df_dati["Data"].astype(str).str.strip().str.slice(0, 10) == _dt_top_rif[:10])
+                                            & (df_dati["Sessione"].astype(str).str.strip() == str(_sel_top).strip())
+                                            & (df_dati["Esercizio"].astype(str).str.strip().str.lower() == _es_top_nome.lower())
+                                        )
+                                        df_dati = df_dati.loc[~_mask_t].copy()
+                                        _righe_nuove_t = []
+                                        for _ns_t, (_idx_orig_s, _pk, _pr, _prpe, _pnt) in enumerate(_da_salvare_t, start=1):
+                                            _1rm_t = calcola_1rm(_pk, _pr)
+                                            _righe_nuove_t.append([
+                                                _ath_c_t,
+                                                _sett_t,
+                                                str(_sel_top).strip(),
+                                                _es_top_nome,
+                                                _ns_t,
+                                                _pk,
+                                                1,
+                                                _pr,
+                                                _prpe,
+                                                _1rm_t,
+                                                _dt_top_rif,
+                                                _pnt,
+                                            ])
+                                        df_dati = pd.concat([df_dati, pd.DataFrame(_righe_nuove_t, columns=COLONNE_DATI)], ignore_index=True)
+                                        salva_csv_sicuro(df_dati, FILE_DATI)
+                                        st.session_state.pop("__gs_cache_carichi_atleti", None)
+                                        st.session_state.pop(f"{_k_top_base}_prefill_sig", None)
+                                        st.session_state["_rp_serie_salvate_ok"] = f"Aggiornate {len(_da_salvare_t)} serie per {_es_top_nome} ({_sel_top})!"
+                                        st.rerun()
                                 if st.button("🔼 Chiudi esercizio", key=f"{_k_top_base}_close_ex", use_container_width=True):
                                     st.session_state[_ser_min_k] = True
                                     st.rerun()
