@@ -5222,6 +5222,7 @@ button[data-baseweb=\"tab\"] {
                     )
                     _righe_top = _sc_top[_sc_top["Sessione"].astype(str).str.strip() == _sel_top]
                     _dt_top_rif = str(datetime.date.today())
+                    st.session_state["_wf_topser_seq"] = 0
                     for _, _rt in _righe_top.iterrows():
                         _st_s = str(_rt.get("Serie Target", "")).strip()
                         _st_r = str(_rt.get("Ripetizioni Target", "")).strip()
