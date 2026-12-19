@@ -2032,6 +2032,20 @@ def imposta_sessione_persistente(username: str, df_utenti: pd.DataFrame):
     st.query_params["rp_t"] = genera_auth_token(u, pin_hash)
 
 
+
+def forza_refresh_dati() -> None:
+    try:
+        from gsheets_db import _scarica_tab_remota
+        _scarica_tab_remota.clear()
+    except Exception:
+        pass
+    for k in list(st.session_state.keys()):
+        if k.startswith("__gs_cache_") or k.startswith("__df_norm_"):
+            st.session_state.pop(k, None)
+    st.session_state.pop("__df_carichi_live", None)
+    st.rerun()
+
+
 def pulisci_sessione_persistente():
     st.session_state.utente_loggato = None
     for k in ["rp_u", "rp_t"]:
@@ -5279,6 +5293,8 @@ button[data-baseweb=\"tab\"] {
                 _r_u_atleta.iloc[0].get("NotaScadenza", ""),
                 per_coach=False,
             )
+    if st.button("🔄 Aggiorna dati", key="btn_refresh_atleta", use_container_width=True):
+        forza_refresh_dati()
     if "df_scheda" in locals() and isinstance(df_scheda, pd.DataFrame) and not df_scheda.empty:
         _sc_top = df_scheda[df_scheda["Atleta"].astype(str).str.strip().str.lower() == str(atleta).strip().lower()].copy()
         if not _sc_top.empty:
