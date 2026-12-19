@@ -3284,10 +3284,12 @@ if "login_blocco_fino" not in st.session_state:
 if st.session_state.utente_loggato is None:
     qp_user = str(st.query_params.get("rp_u", "")).strip().lower()
     qp_token = str(st.query_params.get("rp_t", "")).strip()
-    if qp_user and qp_token and verifica_auth_token(qp_user, qp_token, df_utenti):
-        st.session_state.utente_loggato = qp_user
-    elif qp_user or qp_token:
-        pulisci_sessione_persistente()
+    if qp_user and qp_token:
+        if isinstance(df_utenti, pd.DataFrame) and not df_utenti.empty:
+            if verifica_auth_token(qp_user, qp_token, df_utenti):
+                st.session_state.utente_loggato = qp_user
+            else:
+                pulisci_sessione_persistente()
 
 st.markdown(
     f"""
